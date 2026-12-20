@@ -1,0 +1,88 @@
+# D&D 5e Character Sheet
+
+A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It will calculate all derived values, explain how each one came about, and export the result as a filled-in character sheet PDF.
+
+**Status:** project scaffold (milestone M0). The app starts, but has no features yet.
+
+| Milestone | Content                                       | Done |
+| --------- | --------------------------------------------- | ---- |
+| M0        | Project scaffold                              | ✔    |
+| M1        | Rules engine                                  |      |
+| M2        | Open5e content provider with database cache   |      |
+| M3        | Character API and frontend                    |      |
+| M4        | PDF export                                    |      |
+| M5        | Optional Wikidot content provider             |      |
+| M6        | Login and deployment                          |      |
+| M7        | Polish, offline mode                          |      |
+
+## Getting started
+
+Requirements: JDK 21 or newer, Maven 3.9, Node.js 24, Docker.
+
+Run all commands from the repository root.
+
+1. Copy `.env.example` to `.env` and set a password.
+2. Start PostgreSQL:
+
+   ```sh
+   docker compose up -d
+   ```
+
+3. Build and start the backend on <http://localhost:8081>:
+
+   ```sh
+   mvn -f backend package -DskipTests
+   java -jar backend/app/target/charsheet-app-0.1.0-SNAPSHOT.jar
+   ```
+
+4. Start the frontend on <http://localhost:5173>:
+
+   ```sh
+   npm --prefix frontend ci
+   npm --prefix frontend run dev
+   ```
+
+### Checks
+
+These are the same checks the CI runs. The backend tests start their own PostgreSQL in Docker.
+
+```sh
+mvn -f backend verify
+npm --prefix frontend run lint
+npm --prefix frontend run check
+npm --prefix frontend run build
+```
+
+## Architecture
+
+A modular monolith with ports and adapters. The target structure:
+
+```mermaid
+flowchart LR
+  web[frontend<br/>SvelteKit SPA] -->|REST| character
+  subgraph app [backend/app, Spring Boot]
+    character --> content
+    export --> character
+    content --> open5e[Open5e adapter]
+    content --> wikidot[Wikidot adapter<br/>off by default]
+  end
+  app --> rules[backend/rules<br/>pure Java]
+  app --> db[(PostgreSQL)]
+```
+
+`backend/rules` is a separate Maven module without Spring on its classpath, so the compiler guarantees that the rules engine stays independent of framework, database and network.
+
+Decisions and their reasons are recorded in [docs/adr](docs/adr).
+
+## Data sources and licences
+
+No game content is included yet. Planned sources:
+
+| Source                                      | Use                          | Licence                              |
+| ------------------------------------------- | ---------------------------- | ------------------------------------ |
+| [Open5e API](https://open5e.com), SRD 5.1   | Default, always active       | CC-BY-4.0, attribution added with M2 |
+| [dnd5e.wikidot.com](https://dnd5e.wikidot.com) | Optional, **off by default** | Not openly licensed                  |
+
+The Wikidot adapter is off by default because that site contains material beyond the openly licensed SRD. It is meant for private instances only; the public demo runs without it, and content fetched from there is never committed to this repository.
+
+The official character sheet PDF is copyrighted and is not part of this repository either.
