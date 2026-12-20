@@ -5,7 +5,7 @@ node_modules/
 # Secrets
 .env
 
-# The official character sheet is copyrighted and must never be committed
+# Character sheet templates are copyrighted and must never be committed
 *.pdf
 
 # IDE

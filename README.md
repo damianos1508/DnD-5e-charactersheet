@@ -85,4 +85,4 @@ No game content is included yet. Planned sources:
 
 The Wikidot adapter is off by default because that site contains material beyond the openly licensed SRD. It is meant for private instances only; the public demo runs without it, and content fetched from there is never committed to this repository.
 
-The official character sheet PDF is copyrighted and is not part of this repository either.
+The PDF export will fill the German character sheet by André Taendler (v2.8.2, © 2022). The sheet is copyrighted and not part of this repository, so you need your own copy.
