@@ -104,8 +104,11 @@ public final class RulesEngine {
         int spellcastingClasses = 0;
         for (ClassLevel classLevel : build.classLevels()) {
             var progression = classLevel.characterClass().progression();
-            if (progression == CharacterClass.Progression.FULL || progression == CharacterClass.Progression.HALF
-                    || progression == CharacterClass.Progression.THIRD) {
+            int level = classLevel.level();
+            // Only classes that already have the Spellcasting feature count, see the class tables.
+            if (progression == CharacterClass.Progression.FULL
+                    || (progression == CharacterClass.Progression.HALF && level >= 2)
+                    || (progression == CharacterClass.Progression.THIRD && level >= 3)) {
                 spellcastingClasses++;
             }
         }

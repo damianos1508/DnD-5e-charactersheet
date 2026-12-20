@@ -350,6 +350,15 @@ class RulesEngineTest {
                 .containsExactly(0, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
+    @Test
+    void classesWithoutSpellcastingYetDoNotMakeAMulticlassCaster() {
+        // Paladins cast from level 2, Eldritch Knights from level 3. Below that the other class uses its own table.
+        assertThat(slotsFor(new ClassLevel(PALADIN, 1), new ClassLevel(ELDRITCH_KNIGHT, 7)))
+                .containsExactly(4, 2, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(slotsFor(new ClassLevel(PALADIN, 3), new ClassLevel(ELDRITCH_KNIGHT, 2)))
+                .containsExactly(3, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
     static Map<Ability, Integer> scores(int str, int dex, int con, int intelligence, int wis, int cha) {
         return Map.of(STRENGTH, str, DEXTERITY, dex, CONSTITUTION, con,
                 INTELLIGENCE, intelligence, WISDOM, wis, CHARISMA, cha);
