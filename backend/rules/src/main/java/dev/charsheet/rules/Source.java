@@ -4,6 +4,6 @@ package dev.charsheet.rules;
 public record Source(Type type, String name) implements Origin {
 
     public enum Type {
-        RACE, CLASS, SUBCLASS, BACKGROUND, ITEM, FEAT, MANUAL
+        RACE, CLASS, SUBCLASS, BACKGROUND, ITEM, FEAT, SPELL, MANUAL
     }
 }

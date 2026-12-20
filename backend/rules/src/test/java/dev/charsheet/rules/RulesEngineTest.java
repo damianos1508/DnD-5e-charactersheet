@@ -8,6 +8,7 @@ import static dev.charsheet.rules.Ability.STRENGTH;
 import static dev.charsheet.rules.Ability.WISDOM;
 import static dev.charsheet.rules.Operation.ADD;
 import static dev.charsheet.rules.Operation.ADVANTAGE;
+import static dev.charsheet.rules.Operation.DISADVANTAGE;
 import static dev.charsheet.rules.Operation.EXPERTISE;
 import static dev.charsheet.rules.Operation.MINIMUM;
 import static dev.charsheet.rules.Operation.PROFICIENCY;
@@ -19,6 +20,7 @@ import dev.charsheet.rules.Target.AbilityScore;
 import dev.charsheet.rules.Target.SavingThrow;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +33,9 @@ class RulesEngineTest {
     private static final Source ITEM = new Source(Source.Type.ITEM, "Magic item");
     private static final Source OTHER_ITEM = new Source(Source.Type.ITEM, "Other magic item");
     private static final Source MANUAL = new Source(Source.Type.MANUAL, "House rule");
+    private static final Source BARBARIAN = new Source(Source.Type.CLASS, "Barbarian");
+    private static final Source MAGE_ARMOR = new Source(Source.Type.SPELL, "Mage Armor");
+    private static final Source SHIELD = new Source(Source.Type.ITEM, "Shield");
 
     @ParameterizedTest
     @CsvSource({"1,-5", "7,-2", "8,-1", "9,-1", "10,0", "11,0", "12,1", "18,4", "30,10"})
@@ -46,8 +51,8 @@ class RulesEngineTest {
 
     @Test
     void proficiencyBonusUsesTotalLevelOfAllClasses() {
-        var build = new CharacterBuild(scores(10, 10, 10, 10, 10, 10),
-                List.of(new ClassLevel("Warlock", 3), new ClassLevel("Bard", 2)), false, List.of());
+        var build = build(scores(10, 10, 10, 10, 10, 10),
+                List.of(new ClassLevel("Warlock", 3, 8), new ClassLevel("Bard", 2, 8)));
 
         assertThat(new RulesEngine(build).proficiencyBonus()).isEqualTo(3);
     }
@@ -94,7 +99,7 @@ class RulesEngineTest {
     @Test
     void jackOfAllTradesAddsHalfProficiencyRoundedDownToUntrainedSkillsOnly() {
         var engine = new RulesEngine(new CharacterBuild(scores(10, 10, 10, 10, 10, 10),
-                List.of(new ClassLevel("Bard", 5)), true, List.of(
+                List.of(new ClassLevel("Bard", 5, 8)), true, Optional.empty(), List.of(), List.of(
                 new Modifier(CLASS, Skill.DECEPTION, PROFICIENCY),
                 new Modifier(CLASS, Skill.PERSUASION, EXPERTISE))));
 
@@ -103,6 +108,8 @@ class RulesEngineTest {
         assertThat(engine.derive(Skill.DECEPTION).total()).isEqualTo(3);
         assertThat(engine.derive(Skill.PERSUASION).total()).isEqualTo(6);
         assertThat(engine.derive(new SavingThrow(DEXTERITY)).total()).isZero();
+        assertThat(engine.derive(Stat.INITIATIVE).parts())
+                .containsExactly(new Part(DEXTERITY, 0), new Part(Rule.JACK_OF_ALL_TRADES, 1));
     }
 
     @Test
@@ -132,8 +139,89 @@ class RulesEngineTest {
         var engine = engine(1, 10, new Modifier(ITEM, Skill.DECEPTION, ADVANTAGE));
 
         assertThat(engine.derive(Skill.DECEPTION)).isEqualTo(
-                new DerivedValue(List.of(new Part(CHARISMA, 0)), true));
+                new DerivedValue(List.of(new Part(CHARISMA, 0)), true, false));
         assertThat(engine.derive(Skill.PERSUASION).advantage()).isFalse();
+    }
+
+    @Test
+    void advantageAndDisadvantageCancelOut() {
+        var both = engine(1, 10, new Modifier(ITEM, Skill.DECEPTION, ADVANTAGE),
+                new Modifier(OTHER_ITEM, Skill.DECEPTION, DISADVANTAGE)).derive(Skill.DECEPTION);
+        var onlyDisadvantage = engine(1, 10, new Modifier(ITEM, Skill.DECEPTION, DISADVANTAGE)).derive(Skill.DECEPTION);
+
+        assertThat(both.advantage()).isFalse();
+        assertThat(both.disadvantage()).isFalse();
+        assertThat(onlyDisadvantage.disadvantage()).isTrue();
+    }
+
+    @Test
+    void withoutArmorTheBestFormulaWins() {
+        var mageArmor = new ArmorClassFormula(MAGE_ARMOR, 13, List.of(DEXTERITY));
+        var unarmoredDefense = new ArmorClassFormula(BARBARIAN, 10, List.of(DEXTERITY, CONSTITUTION));
+        var tough = scores(10, 14, 18, 10, 10, 10);
+        var frail = scores(10, 14, 8, 10, 10, 10);
+
+        assertThat(armorClass(tough, Optional.empty(), List.of()).parts())
+                .containsExactly(new Part(Rule.BASE, 10), new Part(DEXTERITY, 2));
+        assertThat(armorClass(tough, Optional.empty(), List.of(mageArmor, unarmoredDefense)).parts())
+                .containsExactly(new Part(BARBARIAN, 10), new Part(DEXTERITY, 2), new Part(CONSTITUTION, 4));
+        assertThat(armorClass(frail, Optional.empty(), List.of(unarmoredDefense)).parts())
+                .containsExactly(new Part(Rule.BASE, 10), new Part(DEXTERITY, 2));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LIGHT,11,15", "MEDIUM,13,15", "HEAVY,16,16"})
+    void armorCategoryLimitsDexterityAndReplacesUnarmoredFormulas(Armor.Category category, int base, int expected) {
+        var armor = new Armor(ITEM, category, base, 0, false);
+        var mageArmor = new ArmorClassFormula(MAGE_ARMOR, 13, List.of(DEXTERITY));
+
+        assertThat(armorClass(scores(10, 18, 10, 10, 10, 10), Optional.of(armor), List.of(mageArmor)).total())
+                .isEqualTo(expected);
+    }
+
+    @Test
+    void shieldAddsToArmorClass() {
+        var value = engine(1, 10, new Modifier(SHIELD, Stat.ARMOR_CLASS, ADD, 2)).derive(Stat.ARMOR_CLASS);
+
+        assertThat(value.parts())
+                .containsExactly(new Part(Rule.BASE, 10), new Part(DEXTERITY, 0), new Part(SHIELD, 2));
+    }
+
+    @Test
+    void heavyArmorSlowsTooWeakWearersAndCanHamperStealth() {
+        var chainMail = new Armor(ITEM, Armor.Category.HEAVY, 16, 13, true);
+        var racialSpeed = new Modifier(RACE, Stat.SPEED, ADD, 30);
+
+        var weak = new RulesEngine(new CharacterBuild(scores(12, 10, 10, 10, 10, 10), List.of(warlock(1)), false,
+                Optional.of(chainMail), List.of(), List.of(racialSpeed)));
+        var strong = new RulesEngine(new CharacterBuild(scores(13, 10, 10, 10, 10, 10), List.of(warlock(1)), false,
+                Optional.of(chainMail), List.of(), List.of(racialSpeed)));
+
+        assertThat(weak.derive(Stat.SPEED).parts()).containsExactly(new Part(RACE, 30), new Part(ITEM, -10));
+        assertThat(strong.derive(Stat.SPEED).total()).isEqualTo(30);
+        assertThat(strong.derive(Skill.STEALTH).disadvantage()).isTrue();
+    }
+
+    @Test
+    void hitPointsUseTheFullDieOnceThenRollsThenAverages() {
+        var engine = new RulesEngine(build(scores(10, 10, 14, 10, 10, 10), List.of(
+                new ClassLevel("Fighter", 3, 10, List.of(7)), new ClassLevel("Wizard", 2, 6, List.of(2)))));
+
+        assertThat(engine.derive(Stat.HIT_POINT_MAXIMUM).parts()).containsExactly(
+                new Part(new Source(Source.Type.CLASS, "Fighter"), 10 + 7 + 6),
+                new Part(new Source(Source.Type.CLASS, "Wizard"), 2 + 4),
+                new Part(CONSTITUTION, 2 * 5));
+        assertThat(engine.hitDice()).containsExactly(Map.entry(6, 2), Map.entry(10, 3));
+    }
+
+    @Test
+    void attackAddsProficiencyOnlyWhenProficientDamageNever() {
+        var engine = engine(5, 18);
+
+        assertThat(engine.attackBonus(CHARISMA, true).parts())
+                .containsExactly(new Part(CHARISMA, 4), new Part(Rule.PROFICIENCY_BONUS, 3));
+        assertThat(engine.attackBonus(CHARISMA, false).total()).isEqualTo(4);
+        assertThat(engine.damageBonus(CHARISMA).parts()).containsExactly(new Part(CHARISMA, 4));
     }
 
     /**
@@ -144,9 +232,13 @@ class RulesEngineTest {
         Stream<Target> proficiencies = Stream.of(
                 new SavingThrow(WISDOM), new SavingThrow(CHARISMA), Skill.DECEPTION, Skill.INSIGHT,
                 Skill.INTIMIDATION, Skill.INVESTIGATION, Skill.PERCEPTION, Skill.PERSUASION, Skill.SLEIGHT_OF_HAND);
+        var chainShirt = new Armor(new Source(Source.Type.ITEM, "Chain shirt"), Armor.Category.MEDIUM, 13, 0, false);
+        var modifiers = Stream.concat(
+                proficiencies.map(target -> new Modifier(CLASS, target, PROFICIENCY)),
+                Stream.of(new Modifier(RACE, Stat.SPEED, ADD, 30))).toList();
         var engine = new RulesEngine(new CharacterBuild(scores(7, 16, 15, 10, 12, 18),
-                List.of(new ClassLevel("Warlock", 1), new ClassLevel("Bard", 1)), false,
-                proficiencies.map(target -> new Modifier(CLASS, target, PROFICIENCY)).toList()));
+                List.of(new ClassLevel("Warlock", 1, 8), new ClassLevel("Bard", 1, 8, List.of(1))), false,
+                Optional.of(chainShirt), List.of(), modifiers));
 
         Map<Target, Integer> expected = Map.ofEntries(
                 Map.entry(new SavingThrow(STRENGTH), -2), Map.entry(new SavingThrow(DEXTERITY), 3),
@@ -161,6 +253,17 @@ class RulesEngineTest {
 
         assertThat(engine.proficiencyBonus()).isEqualTo(2);
         assertThat(engine.passivePerception().total()).isEqualTo(13);
+        assertThat(engine.derive(Stat.ARMOR_CLASS).total()).isEqualTo(15);
+        assertThat(engine.derive(Stat.INITIATIVE).total()).isEqualTo(3);
+        assertThat(engine.derive(Stat.SPEED).total()).isEqualTo(30);
+        assertThat(engine.derive(Stat.HIT_POINT_MAXIMUM).total()).isEqualTo(13);
+        assertThat(engine.hitDice()).containsExactly(Map.entry(8, 2));
+        assertThat(engine.attackBonus(CHARISMA, true).total()).as("spear").isEqualTo(6);
+        assertThat(engine.damageBonus(CHARISMA).total()).as("spear").isEqualTo(4);
+        assertThat(engine.attackBonus(DEXTERITY, true).total()).as("light crossbow").isEqualTo(5);
+        assertThat(engine.damageBonus(DEXTERITY).total()).as("light crossbow").isEqualTo(3);
+        assertThat(engine.carryingCapacity()).isEqualTo(105);
+        assertThat(engine.pushDragLiftLimit()).isEqualTo(210);
         assertThat(expected).allSatisfy((target, total) ->
                 assertThat(engine.derive(target).total()).as(target.toString()).isEqualTo(total));
     }
@@ -176,13 +279,34 @@ class RulesEngineTest {
                         new Part(Rule.ADVANTAGE, 5));
     }
 
+    @Test
+    void passivePerceptionLosesFiveFromDisadvantage() {
+        var engine = engine(1, 10, new Modifier(ITEM, Skill.PERCEPTION, DISADVANTAGE));
+
+        assertThat(engine.passivePerception().parts())
+                .containsExactly(new Part(Rule.BASE, 10), new Part(WISDOM, 0), new Part(Rule.DISADVANTAGE, -5));
+    }
+
     static Map<Ability, Integer> scores(int str, int dex, int con, int intelligence, int wis, int cha) {
         return Map.of(STRENGTH, str, DEXTERITY, dex, CONSTITUTION, con,
                 INTELLIGENCE, intelligence, WISDOM, wis, CHARISMA, cha);
     }
 
+    static CharacterBuild build(Map<Ability, Integer> scores, List<ClassLevel> classLevels, Modifier... modifiers) {
+        return new CharacterBuild(scores, classLevels, false, Optional.empty(), List.of(), List.of(modifiers));
+    }
+
+    private static ClassLevel warlock(int level) {
+        return new ClassLevel("Warlock", level, 8);
+    }
+
     private static RulesEngine engine(int level, int charisma, Modifier... modifiers) {
-        return new RulesEngine(new CharacterBuild(scores(10, 10, 10, 10, 10, charisma),
-                List.of(new ClassLevel("Warlock", level)), false, List.of(modifiers)));
+        return new RulesEngine(build(scores(10, 10, 10, 10, 10, charisma), List.of(warlock(level)), modifiers));
+    }
+
+    private static DerivedValue armorClass(
+            Map<Ability, Integer> scores, Optional<Armor> armor, List<ArmorClassFormula> formulas) {
+        return new RulesEngine(new CharacterBuild(scores, List.of(warlock(1)), false, armor, formulas, List.of()))
+                .derive(Stat.ARMOR_CLASS);
     }
 }

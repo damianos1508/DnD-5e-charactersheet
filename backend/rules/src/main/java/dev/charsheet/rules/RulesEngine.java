@@ -4,6 +4,9 @@ import dev.charsheet.rules.DerivedValue.Part;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -11,10 +14,16 @@ import java.util.stream.Stream;
  */
 public final class RulesEngine {
 
+    private static final int MEDIUM_ARMOR_DEXTERITY_CAP = 2;
+
     private final CharacterBuild build;
+    private List<Modifier> modifiers;
 
     public RulesEngine(CharacterBuild build) {
         this.build = build;
+        this.modifiers = build.modifiers();
+        // Armor effects depend on Strength, which never depends on armor, so they can be derived without them.
+        this.modifiers = Stream.concat(modifiers.stream(), armorEffects().stream()).toList();
     }
 
     public int proficiencyBonus() {
@@ -23,45 +32,20 @@ public final class RulesEngine {
 
     public int abilityModifier(Ability ability) {
         // The rules round down: a score of 7 gives -2, plain integer division would give -1.
-        return Math.floorDiv(derive(new Target.AbilityScore(ability)).total() - 10, 2);
+        return Math.floorDiv(score(ability) - 10, 2);
     }
 
     public DerivedValue derive(Target target) {
         return switch (target) {
             case Target.AbilityScore(Ability ability) ->
-                    applyModifiers(target, new Part(Rule.BASE, build.baseScores().get(ability)));
-            case Target.SavingThrow(Ability ability) -> applyModifiers(target, modifierPart(ability));
-            case Skill skill -> applyModifiers(target, modifierPart(skill.ability()));
+                    applyModifiers(target, List.of(new Part(Rule.BASE, build.baseScores().get(ability))));
+            case Target.SavingThrow(Ability ability) -> applyModifiers(target, List.of(modifierPart(ability)));
+            case Skill skill -> applyModifiers(target, List.of(modifierPart(skill.ability())));
+            case Stat.ARMOR_CLASS -> applyModifiers(target, armorClassBase());
+            case Stat.INITIATIVE -> applyModifiers(target, List.of(modifierPart(Ability.DEXTERITY)));
+            case Stat.SPEED -> applyModifiers(target, List.of());
+            case Stat.HIT_POINT_MAXIMUM -> applyModifiers(target, hitPointBase());
         };
-    }
-
-    private Part modifierPart(Ability ability) {
-        return new Part(ability, abilityModifier(ability));
-    }
-
-    private DerivedValue applyModifiers(Target target, Part base) {
-        List<Modifier> modifiers = build.modifiers().stream().filter(m -> m.target().equals(target)).toList();
-
-        List<Part> parts = new ArrayList<>();
-        parts.add(base);
-        if (has(modifiers, Operation.EXPERTISE)) {
-            parts.add(new Part(Rule.PROFICIENCY_BONUS, proficiencyBonus()));
-            parts.add(new Part(Rule.EXPERTISE, proficiencyBonus()));
-        } else if (has(modifiers, Operation.PROFICIENCY)) {
-            parts.add(new Part(Rule.PROFICIENCY_BONUS, proficiencyBonus()));
-        } else if (build.jackOfAllTrades() && target instanceof Skill) {
-            parts.add(new Part(Rule.JACK_OF_ALL_TRADES, proficiencyBonus() / 2));
-        }
-        partsOf(modifiers, Operation.ADD).forEach(parts::add);
-
-        int sum = parts.stream().mapToInt(Part::value).sum();
-        List<Part> result = partsOf(modifiers, Operation.SET).reduce((earlier, later) -> later)
-                .or(() -> partsOf(modifiers, Operation.MINIMUM)
-                        .filter(minimum -> minimum.value() > sum)
-                        .max(Comparator.comparingInt(Part::value)))
-                .map(List::of)
-                .orElse(parts);
-        return new DerivedValue(result, has(modifiers, Operation.ADVANTAGE));
     }
 
     public DerivedValue passivePerception() {
@@ -71,8 +55,128 @@ public final class RulesEngine {
         parts.addAll(perception.parts());
         if (perception.advantage()) {
             parts.add(new Part(Rule.ADVANTAGE, 5));
+        } else if (perception.disadvantage()) {
+            parts.add(new Part(Rule.DISADVANTAGE, -5));
         }
-        return new DerivedValue(parts, false);
+        return new DerivedValue(parts);
+    }
+
+    /** Hit dice by size, for example {@code {8=2}} for 2d8. */
+    public SortedMap<Integer, Integer> hitDice() {
+        return build.classLevels().stream().collect(
+                Collectors.groupingBy(ClassLevel::hitDie, TreeMap::new, Collectors.summingInt(ClassLevel::level)));
+    }
+
+    public DerivedValue attackBonus(Ability ability, boolean proficient) {
+        return new DerivedValue(proficient
+                ? List.of(modifierPart(ability), new Part(Rule.PROFICIENCY_BONUS, proficiencyBonus()))
+                : List.of(modifierPart(ability)));
+    }
+
+    public DerivedValue damageBonus(Ability ability) {
+        return new DerivedValue(List.of(modifierPart(ability)));
+    }
+
+    /** In pounds. */
+    public int carryingCapacity() {
+        // shortcut: assumes a Small or Medium character like every PHB race, add the size multiplier for Tiny or Large.
+        return 15 * score(Ability.STRENGTH);
+    }
+
+    /** In pounds. Above the carrying capacity, speed drops to 5 feet. */
+    public int pushDragLiftLimit() {
+        return 2 * carryingCapacity();
+    }
+
+    private int score(Ability ability) {
+        return derive(new Target.AbilityScore(ability)).total();
+    }
+
+    private Part modifierPart(Ability ability) {
+        return new Part(ability, abilityModifier(ability));
+    }
+
+    private List<Modifier> armorEffects() {
+        List<Modifier> effects = new ArrayList<>();
+        build.armor().ifPresent(armor -> {
+            if (armor.strengthRequirement() > score(Ability.STRENGTH)) {
+                effects.add(new Modifier(armor.source(), Stat.SPEED, Operation.ADD, -10));
+            }
+            if (armor.stealthDisadvantage()) {
+                effects.add(new Modifier(armor.source(), Skill.STEALTH, Operation.DISADVANTAGE));
+            }
+        });
+        return effects;
+    }
+
+    private List<Part> armorClassBase() {
+        return build.armor().map(this::armorParts).orElseGet(this::bestUnarmoredParts);
+    }
+
+    private List<Part> armorParts(Armor armor) {
+        Part base = new Part(armor.source(), armor.baseArmorClass());
+        Part dexterity = modifierPart(Ability.DEXTERITY);
+        return switch (armor.category()) {
+            case LIGHT -> List.of(base, dexterity);
+            case MEDIUM -> List.of(base,
+                    new Part(Ability.DEXTERITY, Math.min(dexterity.value(), MEDIUM_ARMOR_DEXTERITY_CAP)));
+            case HEAVY -> List.of(base);
+        };
+    }
+
+    private List<Part> bestUnarmoredParts() {
+        List<Part> unarmored = List.of(new Part(Rule.BASE, 10), modifierPart(Ability.DEXTERITY));
+        return build.armorClassFormulas().stream()
+                .map(formula -> Stream.concat(Stream.of(new Part(formula.source(), formula.base())),
+                        formula.abilities().stream().map(this::modifierPart)).toList())
+                .reduce(unarmored, (best, candidate) -> sum(candidate) > sum(best) ? candidate : best);
+    }
+
+    private List<Part> hitPointBase() {
+        List<Part> parts = new ArrayList<>();
+        List<ClassLevel> classes = build.classLevels();
+        for (int i = 0; i < classes.size(); i++) {
+            ClassLevel classLevel = classes.get(i);
+            // The very first character level always gets the full hit die, every other level a roll or the average.
+            int maximumLevels = i == 0 ? 1 : 0;
+            int averageLevels = classLevel.level() - maximumLevels - classLevel.hitPointRolls().size();
+            int hitPoints = maximumLevels * classLevel.hitDie()
+                    + classLevel.hitPointRolls().stream().mapToInt(Integer::intValue).sum()
+                    + averageLevels * (classLevel.hitDie() / 2 + 1);
+            parts.add(new Part(new Source(Source.Type.CLASS, classLevel.className()), hitPoints));
+        }
+        parts.add(new Part(Ability.CONSTITUTION, abilityModifier(Ability.CONSTITUTION) * build.totalLevel()));
+        return parts;
+    }
+
+    private DerivedValue applyModifiers(Target target, List<Part> base) {
+        List<Modifier> applicable = modifiers.stream().filter(m -> m.target().equals(target)).toList();
+
+        List<Part> parts = new ArrayList<>(base);
+        if (has(applicable, Operation.EXPERTISE)) {
+            parts.add(new Part(Rule.PROFICIENCY_BONUS, proficiencyBonus()));
+            parts.add(new Part(Rule.EXPERTISE, proficiencyBonus()));
+        } else if (has(applicable, Operation.PROFICIENCY)) {
+            parts.add(new Part(Rule.PROFICIENCY_BONUS, proficiencyBonus()));
+        } else if (build.jackOfAllTrades() && (target instanceof Skill || target == Stat.INITIATIVE)) {
+            parts.add(new Part(Rule.JACK_OF_ALL_TRADES, proficiencyBonus() / 2));
+        }
+        partsOf(applicable, Operation.ADD).forEach(parts::add);
+
+        int sum = sum(parts);
+        List<Part> result = partsOf(applicable, Operation.SET).reduce((earlier, later) -> later)
+                .or(() -> partsOf(applicable, Operation.MINIMUM)
+                        .filter(minimum -> minimum.value() > sum)
+                        .max(Comparator.comparingInt(Part::value)))
+                .map(List::of)
+                .orElse(parts);
+        boolean advantage = has(applicable, Operation.ADVANTAGE);
+        boolean disadvantage = has(applicable, Operation.DISADVANTAGE);
+        return new DerivedValue(result, advantage && !disadvantage, disadvantage && !advantage);
+    }
+
+    private static int sum(List<Part> parts) {
+        return parts.stream().mapToInt(Part::value).sum();
     }
 
     private static boolean has(List<Modifier> modifiers, Operation operation) {

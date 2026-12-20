@@ -2,12 +2,18 @@ package dev.charsheet.rules;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
-/** Everything the player chose: the only input of the rules engine. */
+/**
+ * Everything the player chose: the only input of the rules engine. The first class level is the class the character
+ * started with. {@code armorClassFormulas} only apply while no armor is worn.
+ */
 public record CharacterBuild(
         Map<Ability, Integer> baseScores,
         List<ClassLevel> classLevels,
         boolean jackOfAllTrades,
+        Optional<Armor> armor,
+        List<ArmorClassFormula> armorClassFormulas,
         List<Modifier> modifiers) {
 
     private static final int MAX_LEVEL = 20;
@@ -15,13 +21,19 @@ public record CharacterBuild(
     public CharacterBuild {
         baseScores = Map.copyOf(baseScores);
         classLevels = List.copyOf(classLevels);
+        armorClassFormulas = List.copyOf(armorClassFormulas);
         modifiers = List.copyOf(modifiers);
         if (baseScores.size() != Ability.values().length) {
             throw new IllegalArgumentException("All six ability scores are required, got " + baseScores.keySet());
         }
         int totalLevel = totalLevel(classLevels);
-        if (classLevels.stream().anyMatch(c -> c.level() < 1) || totalLevel < 1 || totalLevel > MAX_LEVEL) {
-            throw new IllegalArgumentException("Class levels must be positive and add up to 1-20, got " + classLevels);
+        if (totalLevel < 1 || totalLevel > MAX_LEVEL) {
+            throw new IllegalArgumentException("Class levels must add up to 1-20, got " + classLevels);
+        }
+        ClassLevel startingClass = classLevels.getFirst();
+        if (startingClass.hitPointRolls().size() >= startingClass.level()) {
+            throw new IllegalArgumentException("The first character level always has maximum hit points, so "
+                    + startingClass.className() + " allows one roll less than its levels");
         }
     }
 

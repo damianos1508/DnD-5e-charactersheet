@@ -12,5 +12,7 @@ public enum Operation {
     /** Adds twice the proficiency bonus, replaces {@link #PROFICIENCY}. */
     EXPERTISE,
     /** Marks rolls with this value as made with advantage. */
-    ADVANTAGE
+    ADVANTAGE,
+    /** Marks rolls with this value as made with disadvantage. Cancels out with advantage. */
+    DISADVANTAGE
 }
