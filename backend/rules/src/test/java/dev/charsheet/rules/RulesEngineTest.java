@@ -17,11 +17,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.charsheet.rules.DerivedValue.Part;
 import dev.charsheet.rules.Target.AbilityScore;
 import dev.charsheet.rules.Target.SavingThrow;
-
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
