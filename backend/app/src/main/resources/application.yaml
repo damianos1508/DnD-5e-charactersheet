@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: charsheet
+  config:
+    # Local development: reuse the .env file of Docker Compose when started from the repository root.
+    import: "optional:file:.env[.properties]"
+  datasource:
+    url: "jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB}"
+    username: "${POSTGRES_USER}"
+    password: "${POSTGRES_PASSWORD}"
+server:
+  # Not 8080, which other local services commonly occupy. Override with SERVER_PORT.
+  port: 8081
