@@ -2,12 +2,12 @@
 
 A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It will calculate all derived values, explain how each one came about, and export the result as a filled-in character sheet PDF.
 
-**Status:** project scaffold (milestone M0). The app starts, but has no features yet.
+**Status:** the rules engine is done (M1), SRD content from Open5e is in progress (M2). There is no user interface yet.
 
 | Milestone | Content                                       | Done |
 | --------- | --------------------------------------------- | ---- |
 | M0        | Project scaffold                              | ✔    |
-| M1        | Rules engine                                  |      |
+| M1        | Rules engine                                  | ✔    |
 | M2        | Open5e content provider with database cache   |      |
 | M3        | Character API and frontend                    |      |
 | M4        | PDF export                                    |      |
@@ -34,6 +34,8 @@ Run all commands from the repository root.
    mvn -f backend package -DskipTests
    java -jar backend/app/target/charsheet-app-0.1.0-SNAPSHOT.jar
    ```
+
+   The first start copies the SRD 5.1 (about 600 entries) from Open5e into the database, which takes a few seconds and needs internet access once. Later starts use the copy. Set `CONTENT_OPEN5E_MIRROR_ON_STARTUP=false` to skip this.
 
 4. Start the frontend on <http://localhost:5173>:
 
@@ -76,12 +78,14 @@ Decisions and their reasons are recorded in [docs/adr](docs/adr).
 
 ## Data sources and licences
 
-No game content is included yet. Planned sources:
+Game content comes from content providers and is cached in PostgreSQL with its source, fetch date and licence note, so the app keeps working when a source is down.
 
-| Source                                      | Use                          | Licence                              |
-| ------------------------------------------- | ---------------------------- | ------------------------------------ |
-| [Open5e API](https://open5e.com), SRD 5.1   | Default, always active       | CC-BY-4.0, attribution added with M2 |
-| [dnd5e.wikidot.com](https://dnd5e.wikidot.com) | Optional, **off by default** | Not openly licensed                  |
+| Source                                         | Use                          | Licence             |
+| ---------------------------------------------- | ---------------------------- | ------------------- |
+| [Open5e API](https://open5e.com), SRD 5.1      | Default, always active       | CC-BY-4.0           |
+| [dnd5e.wikidot.com](https://dnd5e.wikidot.com) | Optional, **off by default** | Not openly licensed |
+
+This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <https://dnd.wizards.com/resources/systems-reference-document>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <https://creativecommons.org/licenses/by/4.0/legalcode>. The app fetches it through the [Open5e API](https://open5e.com). The test data in `backend/app/src/test/resources/open5e` holds short excerpts under the same licence.
 
 The Wikidot adapter is off by default because that site contains material beyond the openly licensed SRD. It is meant for private instances only; the public demo runs without it, and content fetched from there is never committed to this repository.
 
