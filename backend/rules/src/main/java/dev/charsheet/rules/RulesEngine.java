@@ -1,12 +1,15 @@
 package dev.charsheet.rules;
 
 import dev.charsheet.rules.DerivedValue.Part;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Derives every value from a {@link CharacterBuild}. Nothing is cached or stored. */
+/**
+ * Derives every value from a {@link CharacterBuild}. Nothing is cached or stored.
+ */
 public final class RulesEngine {
 
     private final CharacterBuild build;
@@ -60,6 +63,17 @@ public final class RulesEngine {
                 .map(List::of)
                 .orElse(parts);
         return new DerivedValue(result, has(modifiers, Operation.ADVANTAGE));
+    }
+
+    public DerivedValue passivePerception() {
+        var perception = derive(Skill.PERCEPTION);
+        List<Part> parts = new ArrayList<>();
+        parts.add(new Part(Rule.BASE, 10));
+        parts.addAll(perception.parts());
+        if (perception.advantage()) {
+            parts.add(new Part(Rule.ADVANTAGE, 5));
+        }
+        return new DerivedValue(parts, false);
     }
 
     private static boolean has(List<Modifier> modifiers, Operation operation) {

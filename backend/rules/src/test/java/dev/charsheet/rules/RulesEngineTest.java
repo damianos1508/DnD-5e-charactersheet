@@ -17,9 +17,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.charsheet.rules.DerivedValue.Part;
 import dev.charsheet.rules.Target.AbilityScore;
 import dev.charsheet.rules.Target.SavingThrow;
+
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -95,8 +97,8 @@ class RulesEngineTest {
     void jackOfAllTradesAddsHalfProficiencyRoundedDownToUntrainedSkillsOnly() {
         var engine = new RulesEngine(new CharacterBuild(scores(10, 10, 10, 10, 10, 10),
                 List.of(new ClassLevel("Bard", 5)), true, List.of(
-                        new Modifier(CLASS, Skill.DECEPTION, PROFICIENCY),
-                        new Modifier(CLASS, Skill.PERSUASION, EXPERTISE))));
+                new Modifier(CLASS, Skill.DECEPTION, PROFICIENCY),
+                new Modifier(CLASS, Skill.PERSUASION, EXPERTISE))));
 
         assertThat(engine.derive(Skill.STEALTH).parts())
                 .containsExactly(new Part(DEXTERITY, 0), new Part(Rule.JACK_OF_ALL_TRADES, 1));
@@ -136,7 +138,9 @@ class RulesEngineTest {
         assertThat(engine.derive(Skill.PERSUASION).advantage()).isFalse();
     }
 
-    /** Expected values are copied from an existing character sheet: Hexblade 1 / Bard 1. */
+    /**
+     * Expected values are copied from an existing character sheet: Hexblade 1 / Bard 1.
+     */
     @Test
     void matchesRealMulticlassSheet() {
         Stream<Target> proficiencies = Stream.of(
@@ -158,8 +162,20 @@ class RulesEngineTest {
                 Map.entry(Skill.SLEIGHT_OF_HAND, 5), Map.entry(Skill.STEALTH, 3), Map.entry(Skill.SURVIVAL, 1));
 
         assertThat(engine.proficiencyBonus()).isEqualTo(2);
+        assertThat(engine.passivePerception().total()).isEqualTo(13);
         assertThat(expected).allSatisfy((target, total) ->
                 assertThat(engine.derive(target).total()).as(target.toString()).isEqualTo(total));
+    }
+
+    @Test
+    void passivePerceptionGainsFiveFromAdvantage() {
+        var engine = engine(1, 10, new Modifier(ITEM, Skill.PERCEPTION, ADVANTAGE));
+
+        assertThat(engine.passivePerception().parts())
+                .containsExactly(
+                        new Part(Rule.BASE, 10),
+                        new Part(WISDOM, 0),
+                        new Part(Rule.ADVANTAGE, 5));
     }
 
     static Map<Ability, Integer> scores(int str, int dex, int con, int intelligence, int wis, int cha) {
