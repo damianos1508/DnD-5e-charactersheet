@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class CharacterBuildTest {
@@ -36,6 +37,13 @@ class CharacterBuildTest {
                 () -> withLevels(new ClassLevel(WARLOCK, 1, List.of(5)), new ClassLevel(BARD, 1)));
         assertThatNoException().isThrownBy(
                 () -> withLevels(new ClassLevel(WARLOCK, 1), new ClassLevel(BARD, 1, List.of(5))));
+    }
+
+    @Test
+    void rejectsNegativeCoins() {
+        assertThatIllegalArgumentException().isThrownBy(() -> new CharacterBuild(
+                RulesEngineTest.scores(10, 10, 10, 10, 10, 10), List.of(new ClassLevel(BARD, 1)), false,
+                Optional.empty(), List.of(), List.of(), List.of(), -1));
     }
 
     private static CharacterBuild withLevels(ClassLevel... levels) {
