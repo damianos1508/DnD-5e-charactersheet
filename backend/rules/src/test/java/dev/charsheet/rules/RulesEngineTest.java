@@ -13,6 +13,11 @@ import static dev.charsheet.rules.Operation.EXPERTISE;
 import static dev.charsheet.rules.Operation.MINIMUM;
 import static dev.charsheet.rules.Operation.PROFICIENCY;
 import static dev.charsheet.rules.Operation.SET;
+import static dev.charsheet.rules.TestClasses.BARD;
+import static dev.charsheet.rules.TestClasses.FIGHTER;
+import static dev.charsheet.rules.TestClasses.PALADIN;
+import static dev.charsheet.rules.TestClasses.WARLOCK;
+import static dev.charsheet.rules.TestClasses.WIZARD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.charsheet.rules.DerivedValue.Part;
@@ -52,7 +57,7 @@ class RulesEngineTest {
     @Test
     void proficiencyBonusUsesTotalLevelOfAllClasses() {
         var build = build(scores(10, 10, 10, 10, 10, 10),
-                List.of(new ClassLevel("Warlock", 3, 8), new ClassLevel("Bard", 2, 8)));
+                List.of(new ClassLevel(WARLOCK, 3), new ClassLevel(BARD, 2)));
 
         assertThat(new RulesEngine(build).proficiencyBonus()).isEqualTo(3);
     }
@@ -99,7 +104,7 @@ class RulesEngineTest {
     @Test
     void jackOfAllTradesAddsHalfProficiencyRoundedDownToUntrainedSkillsOnly() {
         var engine = new RulesEngine(new CharacterBuild(scores(10, 10, 10, 10, 10, 10),
-                List.of(new ClassLevel("Bard", 5, 8)), true, Optional.empty(), List.of(), List.of(
+                List.of(new ClassLevel(BARD, 5)), true, Optional.empty(), List.of(), List.of(
                 new Modifier(CLASS, Skill.DECEPTION, PROFICIENCY),
                 new Modifier(CLASS, Skill.PERSUASION, EXPERTISE))));
 
@@ -205,7 +210,7 @@ class RulesEngineTest {
     @Test
     void hitPointsUseTheFullDieOnceThenRollsThenAverages() {
         var engine = new RulesEngine(build(scores(10, 10, 14, 10, 10, 10), List.of(
-                new ClassLevel("Fighter", 3, 10, List.of(7)), new ClassLevel("Wizard", 2, 6, List.of(2)))));
+                new ClassLevel(FIGHTER, 3, List.of(7)), new ClassLevel(WIZARD, 2, List.of(2)))));
 
         assertThat(engine.derive(Stat.HIT_POINT_MAXIMUM).parts()).containsExactly(
                 new Part(new Source(Source.Type.CLASS, "Fighter"), 10 + 7 + 6),
@@ -237,7 +242,7 @@ class RulesEngineTest {
                 proficiencies.map(target -> new Modifier(CLASS, target, PROFICIENCY)),
                 Stream.of(new Modifier(RACE, Stat.SPEED, ADD, 30))).toList();
         var engine = new RulesEngine(new CharacterBuild(scores(7, 16, 15, 10, 12, 18),
-                List.of(new ClassLevel("Warlock", 1, 8), new ClassLevel("Bard", 1, 8, List.of(1))), false,
+                List.of(new ClassLevel(WARLOCK, 1), new ClassLevel(BARD, 1, List.of(1))), false,
                 Optional.of(chainShirt), List.of(), modifiers));
 
         Map<Target, Integer> expected = Map.ofEntries(
@@ -264,8 +269,48 @@ class RulesEngineTest {
         assertThat(engine.damageBonus(DEXTERITY).total()).as("light crossbow").isEqualTo(3);
         assertThat(engine.carryingCapacity()).isEqualTo(105);
         assertThat(engine.pushDragLiftLimit()).isEqualTo(210);
+        assertThat(engine.spellSaveDc(CHARISMA).total()).isEqualTo(14);
+        assertThat(engine.spellAttackBonus(CHARISMA).total()).isEqualTo(6);
+        assertThat(engine.pactMagic()).contains(new PactMagic(1, 1));
+        assertThat(engine.unmetMulticlassRequirements()).isEmpty();
         assertThat(expected).allSatisfy((target, total) ->
                 assertThat(engine.derive(target).total()).as(target.toString()).isEqualTo(total));
+    }
+
+    @Test
+    void spellSaveDcAndAttackUseTheGivenAbility() {
+        var engine = engine(5, 18);
+
+        assertThat(engine.spellSaveDc(CHARISMA).parts()).containsExactly(
+                new Part(Rule.BASE, 8), new Part(Rule.PROFICIENCY_BONUS, 3), new Part(CHARISMA, 4));
+        assertThat(engine.spellAttackBonus(CHARISMA).parts())
+                .containsExactly(new Part(CHARISMA, 4), new Part(Rule.PROFICIENCY_BONUS, 3));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,1,1", "2,2,1", "3,2,2", "9,2,5", "10,2,5", "11,3,5", "16,3,5", "17,4,5", "20,4,5"})
+    void pactMagicFollowsWarlockLevelsOnly(int warlockLevel, int slots, int slotLevel) {
+        assertThat(engine(warlockLevel, 10).pactMagic()).contains(new PactMagic(slots, slotLevel));
+    }
+
+    @Test
+    void noPactMagicWithoutWarlockLevels() {
+        assertThat(new RulesEngine(build(scores(10, 10, 10, 10, 10, 10), List.of(new ClassLevel(BARD, 3))))
+                .pactMagic()).isEmpty();
+    }
+
+    @Test
+    void reportsClassesWhoseMulticlassRequirementIsNotMet() {
+        var noRequirement = new CharacterClass("Homebrew", 8, Optional.empty(), CharacterClass.Progression.NONE,
+                List.of());
+        var levels = List.of(new ClassLevel(FIGHTER, 1), new ClassLevel(WIZARD, 1), new ClassLevel(PALADIN, 1),
+                new ClassLevel(noRequirement, 1));
+
+        // Fighter is met through DEX 13 alone, Paladin needs STR and CHA.
+        assertThat(new RulesEngine(build(scores(12, 13, 10, 12, 10, 13), levels)).unmetMulticlassRequirements())
+                .containsExactly(WIZARD, PALADIN);
+        assertThat(new RulesEngine(build(scores(8, 8, 8, 8, 8, 8), List.of(new ClassLevel(WIZARD, 2))))
+                .unmetMulticlassRequirements()).isEmpty();
     }
 
     @Test
@@ -297,7 +342,7 @@ class RulesEngineTest {
     }
 
     private static ClassLevel warlock(int level) {
-        return new ClassLevel("Warlock", level, 8);
+        return new ClassLevel(WARLOCK, level);
     }
 
     private static RulesEngine engine(int level, int charisma, Modifier... modifiers) {

@@ -4,6 +4,7 @@ import dev.charsheet.rules.DerivedValue.Part;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -15,6 +16,7 @@ import java.util.stream.Stream;
 public final class RulesEngine {
 
     private static final int MEDIUM_ARMOR_DEXTERITY_CAP = 2;
+    private static final int MULTICLASS_MINIMUM_SCORE = 13;
 
     private final CharacterBuild build;
     private List<Modifier> modifiers;
@@ -63,8 +65,8 @@ public final class RulesEngine {
 
     /** Hit dice by size, for example {@code {8=2}} for 2d8. */
     public SortedMap<Integer, Integer> hitDice() {
-        return build.classLevels().stream().collect(
-                Collectors.groupingBy(ClassLevel::hitDie, TreeMap::new, Collectors.summingInt(ClassLevel::level)));
+        return build.classLevels().stream().collect(Collectors.groupingBy(
+                c -> c.characterClass().hitDie(), TreeMap::new, Collectors.summingInt(ClassLevel::level)));
     }
 
     public DerivedValue attackBonus(Ability ability, boolean proficient) {
@@ -77,6 +79,40 @@ public final class RulesEngine {
         return new DerivedValue(List.of(modifierPart(ability)));
     }
 
+    /** For the spellcasting ability of one class. Multiclass characters can have several. */
+    public DerivedValue spellSaveDc(Ability spellcastingAbility) {
+        return new DerivedValue(List.of(new Part(Rule.BASE, 8),
+                new Part(Rule.PROFICIENCY_BONUS, proficiencyBonus()), modifierPart(spellcastingAbility)));
+    }
+
+    public DerivedValue spellAttackBonus(Ability spellcastingAbility) {
+        return attackBonus(spellcastingAbility, true);
+    }
+
+    /** Only warlock levels count. Empty without them. */
+    public Optional<PactMagic> pactMagic() {
+        int level = levelsWith(CharacterClass.Progression.PACT);
+        if (level == 0) {
+            return Optional.empty();
+        }
+        // The warlock table of the Player's Handbook.
+        int slots = level == 1 ? 1 : level < 11 ? 2 : level < 17 ? 3 : 4;
+        return Optional.of(new PactMagic(slots, Math.min(5, (level + 1) / 2)));
+    }
+
+    /** Classes whose multiclass requirement is not met. A single class never has one. */
+    public List<CharacterClass> unmetMulticlassRequirements() {
+        if (build.classLevels().size() < 2) {
+            return List.of();
+        }
+        return build.classLevels().stream()
+                .map(ClassLevel::characterClass)
+                .filter(c -> !c.multiclassRequirement().isEmpty() && c.multiclassRequirement().stream()
+                        .noneMatch(abilities -> abilities.stream()
+                                .allMatch(ability -> score(ability) >= MULTICLASS_MINIMUM_SCORE)))
+                .toList();
+    }
+
     /** In pounds. */
     public int carryingCapacity() {
         // shortcut: assumes a Small or Medium character like every PHB race, add the size multiplier for Tiny or Large.
@@ -86,6 +122,13 @@ public final class RulesEngine {
     /** In pounds. Above the carrying capacity, speed drops to 5 feet. */
     public int pushDragLiftLimit() {
         return 2 * carryingCapacity();
+    }
+
+    private int levelsWith(CharacterClass.Progression progression) {
+        return build.classLevels().stream()
+                .filter(c -> c.characterClass().progression() == progression)
+                .mapToInt(ClassLevel::level)
+                .sum();
     }
 
     private int score(Ability ability) {
@@ -140,10 +183,11 @@ public final class RulesEngine {
             // The very first character level always gets the full hit die, every other level a roll or the average.
             int maximumLevels = i == 0 ? 1 : 0;
             int averageLevels = classLevel.level() - maximumLevels - classLevel.hitPointRolls().size();
-            int hitPoints = maximumLevels * classLevel.hitDie()
+            int hitDie = classLevel.characterClass().hitDie();
+            int hitPoints = maximumLevels * hitDie
                     + classLevel.hitPointRolls().stream().mapToInt(Integer::intValue).sum()
-                    + averageLevels * (classLevel.hitDie() / 2 + 1);
-            parts.add(new Part(new Source(Source.Type.CLASS, classLevel.className()), hitPoints));
+                    + averageLevels * (hitDie / 2 + 1);
+            parts.add(new Part(new Source(Source.Type.CLASS, classLevel.characterClass().name()), hitPoints));
         }
         parts.add(new Part(Ability.CONSTITUTION, abilityModifier(Ability.CONSTITUTION) * build.totalLevel()));
         return parts;

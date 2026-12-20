@@ -33,7 +33,7 @@ public record CharacterBuild(
         ClassLevel startingClass = classLevels.getFirst();
         if (startingClass.hitPointRolls().size() >= startingClass.level()) {
             throw new IllegalArgumentException("The first character level always has maximum hit points, so "
-                    + startingClass.className() + " allows one roll less than its levels");
+                    + startingClass.characterClass().name() + " allows one roll less than its levels");
         }
     }
 

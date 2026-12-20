@@ -1,5 +1,7 @@
 package dev.charsheet.rules;
 
+import static dev.charsheet.rules.TestClasses.BARD;
+import static dev.charsheet.rules.TestClasses.WARLOCK;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNoException;
@@ -12,29 +14,28 @@ class CharacterBuildTest {
 
     @Test
     void totalLevelIsTheSumOfAllClassLevels() {
-        assertThat(withLevels(new ClassLevel("Warlock", 3, 8), new ClassLevel("Bard", 2, 8)).totalLevel())
-                .isEqualTo(5);
+        assertThat(withLevels(new ClassLevel(WARLOCK, 3), new ClassLevel(BARD, 2)).totalLevel()).isEqualTo(5);
     }
 
     @Test
     void rejectsMissingAbilityScores() {
-        assertThatIllegalArgumentException().isThrownBy(() -> RulesEngineTest.build(
-                Map.of(Ability.STRENGTH, 10), List.of(new ClassLevel("Bard", 1, 8))));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> RulesEngineTest.build(Map.of(Ability.STRENGTH, 10), List.of(new ClassLevel(BARD, 1))));
     }
 
     @Test
     void rejectsTotalLevelsOutsideOneToTwenty() {
         assertThatIllegalArgumentException().isThrownBy(CharacterBuildTest::withLevels);
         assertThatIllegalArgumentException().isThrownBy(
-                () -> withLevels(new ClassLevel("Warlock", 11, 8), new ClassLevel("Bard", 10, 8)));
+                () -> withLevels(new ClassLevel(WARLOCK, 11), new ClassLevel(BARD, 10)));
     }
 
     @Test
     void onlyTheStartingClassHasNoRollForItsFirstLevel() {
         assertThatIllegalArgumentException().isThrownBy(
-                () -> withLevels(new ClassLevel("Warlock", 1, 8, List.of(5)), new ClassLevel("Bard", 1, 8)));
+                () -> withLevels(new ClassLevel(WARLOCK, 1, List.of(5)), new ClassLevel(BARD, 1)));
         assertThatNoException().isThrownBy(
-                () -> withLevels(new ClassLevel("Warlock", 1, 8), new ClassLevel("Bard", 1, 8, List.of(5))));
+                () -> withLevels(new ClassLevel(WARLOCK, 1), new ClassLevel(BARD, 1, List.of(5))));
     }
 
     private static CharacterBuild withLevels(ClassLevel... levels) {
