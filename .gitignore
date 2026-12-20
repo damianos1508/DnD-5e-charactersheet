@@ -1,0 +1,17 @@
+# Build output
+target/
+node_modules/
+
+# Secrets
+.env
+
+# The official character sheet is copyrighted and must never be committed
+*.pdf
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
