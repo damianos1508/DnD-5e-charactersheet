@@ -1,0 +1,179 @@
+{
+ "count": 4,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "key": "srd_elf",
+   "is_subspecies": false,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "traits": [
+    {
+     "name": "Ability Score Increase",
+     "desc": "Your Dexterity score increases by 2.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Speed",
+     "desc": "Your base walking speed is 30 feet.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Darkvision",
+     "desc": "Accustomed to twilit forests and the night sky, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern …",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Size",
+     "desc": "Elves range from under 5 to over 6 feet tall and have slender builds. Your size is Medium.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Keen Senses",
+     "desc": "You have proficiency in the Perception skill.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Fey Ancestry",
+     "desc": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Trance",
+     "desc": "Elves don't need to sleep. Instead, they meditate deeply, remaining semiconscious, for 4 hours a day. (The Common word for such meditation is “trance.”) While meditating, you can dream after a fashion; such dreams are actually mental …",
+     "type": null,
+     "order": null
+    }
+   ],
+   "name": "Elf",
+   "desc": "Your elf character has a variety of natural abilities, the result of thousands of years of elven refinement.",
+   "subspecies_of": null
+  },
+  {
+   "key": "srd_high-elf",
+   "is_subspecies": true,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "traits": [
+    {
+     "name": "Ability Score Increase",
+     "desc": "Your Intelligence score increases by 1.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Elf Weapon Training",
+     "desc": "You have proficiency with the longsword, shortsword, shortbow, and longbow.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Cantrip",
+     "desc": "You know one cantrip of your choice from the wizard spell list. Intelligence is your spellcasting ability for it.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Extra Language",
+     "desc": "You can speak, read, and write one extra language of your choice.",
+     "type": null,
+     "order": null
+    }
+   ],
+   "name": "High Elf",
+   "desc": "As a high elf, you have a keen mind and a mastery of at least the basics of magic. In many fantasy gaming worlds, there are two kinds of high elves. One type is haughty and reclusive, believing themselves to be superior to non-elves and …",
+   "subspecies_of": "srd_elf"
+  },
+  {
+   "key": "srd_human",
+   "is_subspecies": false,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "traits": [
+    {
+     "name": "Ability Score Increase",
+     "desc": "Your ability scores each increase by 1.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Speed",
+     "desc": "Your base walking speed is 30 feet.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Size",
+     "desc": "Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium.",
+     "type": null,
+     "order": null
+    }
+   ],
+   "name": "Human",
+   "desc": "It’s hard to make generalizations about humans, but your human character has these traits.",
+   "subspecies_of": null
+  },
+  {
+   "key": "srd_half-elf",
+   "is_subspecies": false,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "traits": [
+    {
+     "name": "Ability Score Increase",
+     "desc": "Your Charisma score increases by 2, and two other ability scores of your choice increase by 1.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Speed",
+     "desc": "Your base walking speed is 30 feet.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Darkvision",
+     "desc": "Thanks to your elf blood, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only …",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Size",
+     "desc": "Half-elves are about the same size as humans, ranging from 5 to 6 feet tall. Your size is Medium.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Fey Ancestry",
+     "desc": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+     "type": null,
+     "order": null
+    },
+    {
+     "name": "Skill Versatility",
+     "desc": "You gain proficiency in two skills of your choice.",
+     "type": null,
+     "order": null
+    }
+   ],
+   "name": "Half-Elf",
+   "desc": "Your half-elf character has some qualities in common with elves and some that are unique to half-elves.",
+   "subspecies_of": null
+  }
+ ]
+}

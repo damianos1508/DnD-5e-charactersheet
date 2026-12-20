@@ -11,3 +11,8 @@ spring:
 server:
   # Not 8080, which other local services commonly occupy. Override with SERVER_PORT.
   port: 8081
+content:
+  open5e:
+    base-url: "https://api.open5e.com/v2"
+    # Copies the SRD 5.1 into the cache on startup wherever the cache is still empty.
+    mirror-on-startup: true

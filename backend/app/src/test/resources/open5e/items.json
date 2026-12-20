@@ -1,0 +1,113 @@
+{
+ "count": 3,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "key": "srd_chain-shirt",
+   "name": "Chain Shirt",
+   "desc": "Made of interlocking metal rings, a chain shirt is worn between layers of clothing or leather. This armor offers modest protection to the wearer's upper body and allows the sound of the rings rubbing against one another to be muffled by …",
+   "category": {
+    "name": "Armor",
+    "key": "armor"
+   },
+   "weapon": null,
+   "armor": {
+    "name": "Chain Shirt",
+    "key": "srd_chain-shirt",
+    "category": "medium",
+    "ac_base": 13,
+    "ac_display": "13 + Dex modifier (max 2)",
+    "ac_add_dexmod": true,
+    "ac_cap_dexmod": 2,
+    "grants_stealth_disadvantage": false,
+    "strength_score_required": null
+   },
+   "size": {
+    "name": "Tiny",
+    "key": "tiny"
+   },
+   "weight": "20.000",
+   "weight_unit": "lb",
+   "cost": "50.00",
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   }
+  },
+  {
+   "key": "srd_spear",
+   "name": "Spear",
+   "desc": "A spear.",
+   "category": {
+    "name": "Weapon",
+    "key": "weapon"
+   },
+   "weapon": {
+    "name": "Spear",
+    "key": "srd_spear",
+    "damage_type": {
+     "name": "Piercing",
+     "key": "piercing"
+    },
+    "damage_dice": "1d6",
+    "properties": [
+     {
+      "property": {
+       "name": "Thrown",
+       "type": null,
+       "desc": "If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the …"
+      },
+      "detail": "range 20/60"
+     },
+     {
+      "property": {
+       "name": "Versatile",
+       "type": null,
+       "desc": "This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack."
+      },
+      "detail": "1d8"
+     }
+    ],
+    "is_simple": true,
+    "is_martial": false,
+    "is_improvised": false,
+    "distance_unit": "feet"
+   },
+   "armor": null,
+   "size": {
+    "name": "Tiny",
+    "key": "tiny"
+   },
+   "weight": "3.000",
+   "weight_unit": "lb",
+   "cost": "1.00",
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   }
+  },
+  {
+   "key": "srd_shield",
+   "name": "Shield",
+   "desc": "A shield is made from wood or metal and is carried in one hand. Wielding a shield increases your Armor Class by 2. You can benefit from only one shield at a time.",
+   "category": {
+    "name": "Shield",
+    "key": "shield"
+   },
+   "weapon": null,
+   "armor": null,
+   "size": {
+    "name": "Tiny",
+    "key": "tiny"
+   },
+   "weight": "6.000",
+   "weight_unit": "lb",
+   "cost": "10.00",
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   }
+  }
+ ]
+}

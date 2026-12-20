@@ -1,0 +1,43 @@
+{
+ "count": 1,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "key": "srd_acolyte",
+   "benefits": [
+    {
+     "name": "Equipment",
+     "desc": "A holy symbol (a gift to you when you entered the priesthood), a prayer book or prayer wheel, 5 sticks of incense, vestments, a set of common clothes, and a pouch containing 15 gp",
+     "type": "equipment"
+    },
+    {
+     "name": "Languages",
+     "desc": "Two of your choice",
+     "type": "language"
+    },
+    {
+     "name": "Shelter of the Faithful",
+     "desc": "As an acolyte, you command the respect of those who share your faith, and you can perform the religious ceremonies of your deity. You and your adventuring companions can expect to receive free healing and care at a temple, shrine, or other …",
+     "type": "feature"
+    },
+    {
+     "name": "Skill Proficiencies",
+     "desc": "Insight, Religion",
+     "type": "skill_proficiency"
+    },
+    {
+     "name": "Suggested Characteristics",
+     "desc": "Acolytes are shaped by their experience in temples or other religious communities. Their study of the history and tenets of their faith and their relationships to temples, shrines, or hierarchies affect their mannerisms and ideals. Their …",
+     "type": "suggested_characteristics"
+    }
+   ],
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "name": "Acolyte",
+   "desc": "You have spent your life in the service of a temple to a specific god or pantheon of gods. You act as an intermediary between the realm of the holy and the mortal world, performing sacred rites and offering sacrifices in order to conduct …"
+  }
+ ]
+}

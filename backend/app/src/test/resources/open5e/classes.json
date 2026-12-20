@@ -1,0 +1,228 @@
+{
+ "count": 4,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "key": "srd_warlock",
+   "features": [
+    {
+     "key": "srd_warlock_eldritch-invocations",
+     "name": "Eldritch Invocations",
+     "desc": "In your study of occult lore, you have unearthed eldritch invocations, fragments of forbidden knowledge that imbue you with an abiding magical ability.\r\n\r\nAt 2nd level, you gain two eldritch invocations of your choice. Your invocation …",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 2,
+       "detail": null
+      }
+     ]
+    },
+    {
+     "key": "srd_warlock_otherworldly-patron",
+     "name": "Otherworldly Patron",
+     "desc": "At 1st level, you have struck a bargain with an otherworldly being of your choice: the Archfey, the Fiend, or the Great Old One, each of which is detailed at the end of the class description. Your choice grants you features at 1st level …",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 1,
+       "detail": null
+      }
+     ]
+    },
+    {
+     "key": "srd_warlock_pact-magic",
+     "name": "Pact Magic",
+     "desc": "Your arcane research and the magic bestowed on you by your patron have given you facility with spells.\r\n\r\n### Cantrips\r\n\r\nYou know two cantrips of your choice from the warlock spell list. You learn additional warlock cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Warlock table.\r\nSpell Slots\r\n\r\nThe Warlock table shows how many spell slots you have. The table also shows what the level of those slots is; all of your spell slots are the same level. To cast one of your warlock spells of 1st level or higher, you must expend a spell slot. You regain all expended spell slots when you finish a short or long rest.\r\n\r\nFor example, when you are 5th level, you have two 3rd-level spell slots. To cast the 1st-level spell thunderwave, you must spend one of those slots, and you cast it as a 3rd-level spell.\r\n\r\n### Spells Known of 1st Level and Higher\r\n\r\nAt 1st level, you know two 1st-level spells of your choice from the warlock spell list.\r\n\r\nThe Spells Known column of the Warlock table shows when you learn more warlock spells of your choice of 1st level and higher. A spell you choose must be of a level no higher than what's shown in the table's Slot Level column for your level. When you reach 6th level, for example, you learn a new warlock spell, which can be 1st, 2nd, or 3rd level.\r\n\r\nAdditionally, when you gain a level in this class, you can choose one of the warlock spells you know and replace it with another spell from the warlock spell list, which also must be of a level for which you have spell slots.\r\n\r\n### Spellcasting Ability\r\n\r\nCharisma is your spellcasting ability for your warlock spells, so you use your Charisma whenever a spell refers to your spellcasting ability.",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 1,
+       "detail": null
+      }
+     ]
+    },
+    {
+     "key": "srd_warlock_spell-slots",
+     "name": "Spell Slots",
+     "desc": "[Column data]",
+     "feature_type": "CLASS_TABLE_DATA",
+     "gained_at": []
+    }
+   ],
+   "hit_points": {
+    "hit_dice": "D8",
+    "hit_dice_name": "1D8 per Warlock level",
+    "hit_points_at_1st_level": "8 + your Constitution modifier",
+    "hit_points_at_higher_levels": "1D8 (or 5) + your Constitution modifier per warlock level after 1st"
+   },
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "saving_throws": [
+    {
+     "name": "Charisma"
+    },
+    {
+     "name": "Wisdom"
+    }
+   ],
+   "subclass_of": null,
+   "name": "Warlock",
+   "desc": "",
+   "hit_dice": "D8",
+   "caster_type": null,
+   "primary_abilities": []
+  },
+  {
+   "key": "srd_paladin",
+   "features": [
+    {
+     "key": "srd_paladin_divine-sense",
+     "name": "Divine Sense",
+     "desc": "The presence of strong evil registers on your senses like a noxious odor, and powerful good rings like heavenly music in your ears. As an action, you can open your awareness to detect such forces. Until the end of your next turn, you know …",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 1,
+       "detail": null
+      }
+     ]
+    },
+    {
+     "key": "srd_paladin_fighting-style",
+     "name": "Fighting Style",
+     "desc": "At 2nd level, you adopt a style of fighting as your specialty. Choose one of the following options. You can't take a Fighting Style option more than once, even if you later get to choose again.\r\n\r\n### Defense\r\n\r\nWhile you are wearing …",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 2,
+       "detail": null
+      }
+     ]
+    },
+    {
+     "key": "srd_paladin_spellcasting",
+     "name": "Spellcasting",
+     "desc": "By 2nd level, you have learned to draw on divine magic through meditation and prayer to cast spells as a cleric does.\r\n\r\n### Preparing and Casting Spells\r\n\r\nThe Paladin table shows how many spell slots you have to cast your spells. To cast one of your paladin spells of 1st level or higher, you must expend a slot of the spell's level or higher. You regain all expended spell slots when you finish a long rest.\r\n\r\nYou prepare the list of paladin spells that are available for you to cast, choosing from the paladin spell list. When you do so, choose a number of paladin spells equal to your Charisma modifier + half your paladin level, rounded down (minimum of one spell). The spells must be of a level for which you have spell slots.\r\n\r\nFor example, if you are a 5th-level paladin, you have four 1st-level and two 2nd-level spell slots. With a Charisma of 14, your list of prepared spells can include four spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell cure wounds, you can cast it using a 1st-level or a 2nd-level slot. Casting the spell doesn't remove it from your list of prepared spells.\r\n\r\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of paladin spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\r\n\r\n### Spellcasting Ability\r\n\r\nCharisma is your spellcasting ability for your paladin spells, since their power derives from the strength of your convictions.",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 2,
+       "detail": null
+      }
+     ]
+    }
+   ],
+   "hit_points": {
+    "hit_dice": "D10",
+    "hit_dice_name": "1D10 per Paladin level",
+    "hit_points_at_1st_level": "10 + your Constitution modifier",
+    "hit_points_at_higher_levels": "1D10 (or 6) + your Constitution modifier per paladin level after 1st"
+   },
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "saving_throws": [
+    {
+     "name": "Charisma"
+    },
+    {
+     "name": "Wisdom"
+    }
+   ],
+   "subclass_of": null,
+   "name": "Paladin",
+   "desc": "",
+   "hit_dice": "D10",
+   "caster_type": null,
+   "primary_abilities": []
+  },
+  {
+   "key": "srd_fighter",
+   "features": [
+    {
+     "key": "srd_fighter_fighting-style",
+     "name": "Fighting Style",
+     "desc": "You adopt a particular style of fighting as your specialty. Choose one of the following options. You can't take a Fighting Style option more than once, even if you later get to choose again.\r\n\r\n###Archery\r\n\r\nYou gain a +2 bonus to attack …",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 1,
+       "detail": null
+      }
+     ]
+    },
+    {
+     "key": "srd_fighter_second-wind",
+     "name": "Second Wind",
+     "desc": "You have a limited well of stamina that you can draw on to protect yourself from harm. On your turn, you can use a bonus action to regain hit points equal to 1d10 + your fighter level. Once you use this feature, you must finish a short or …",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 1,
+       "detail": null
+      }
+     ]
+    }
+   ],
+   "hit_points": {
+    "hit_dice": "D10",
+    "hit_dice_name": "1D10 per Fighter level",
+    "hit_points_at_1st_level": "10 + your Constitution modifier",
+    "hit_points_at_higher_levels": "1D10 (or 6) + your Constitution modifier per fighter level after 1st"
+   },
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "saving_throws": [
+    {
+     "name": "Constitution"
+    },
+    {
+     "name": "Strength"
+    }
+   ],
+   "subclass_of": null,
+   "name": "Fighter",
+   "desc": "",
+   "hit_dice": "D10",
+   "caster_type": null,
+   "primary_abilities": []
+  },
+  {
+   "key": "srd_the-fiend",
+   "features": [
+    {
+     "key": "srd_the-fiend_dark-ones-blessing",
+     "name": "Dark One's Blessing",
+     "desc": "Starting at 1st level, when you reduce a hostile creature to 0 hit points, you gain temporary hit points equal to your Charisma modifier + your warlock level (minimum of 1).",
+     "feature_type": "CLASS_LEVEL_FEATURE",
+     "gained_at": [
+      {
+       "level": 1,
+       "detail": null
+      }
+     ]
+    }
+   ],
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1"
+   },
+   "saving_throws": [],
+   "subclass_of": {
+    "name": "Warlock",
+    "key": "srd_warlock"
+   },
+   "name": "The Fiend",
+   "desc": "",
+   "hit_dice": null,
+   "caster_type": null,
+   "primary_abilities": []
+  }
+ ]
+}
