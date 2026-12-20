@@ -22,6 +22,8 @@ Setup:
 
 Svelte 5 with SvelteKit, server-side rendering switched off (`ssr = false`), built to static files.
 
+Svelte was chosen over React because it feels simpler to work with, and deliberately because it is not the default choice.
+
 ## Consequences
 
 - Production needs no Node.js server, any web server can deliver the files. It must answer unknown paths with `index.html`.
