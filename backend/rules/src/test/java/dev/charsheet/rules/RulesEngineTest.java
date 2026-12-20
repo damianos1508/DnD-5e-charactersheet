@@ -14,6 +14,7 @@ import static dev.charsheet.rules.Operation.MINIMUM;
 import static dev.charsheet.rules.Operation.PROFICIENCY;
 import static dev.charsheet.rules.Operation.SET;
 import static dev.charsheet.rules.TestClasses.BARD;
+import static dev.charsheet.rules.TestClasses.ELDRITCH_KNIGHT;
 import static dev.charsheet.rules.TestClasses.FIGHTER;
 import static dev.charsheet.rules.TestClasses.PALADIN;
 import static dev.charsheet.rules.TestClasses.WARLOCK;
@@ -275,6 +276,7 @@ class RulesEngineTest {
         assertThat(engine.unmetMulticlassRequirements()).isEmpty();
         assertThat(expected).allSatisfy((target, total) ->
                 assertThat(engine.derive(target).total()).as(target.toString()).isEqualTo(total));
+        assertThat(engine.spellSlots()).containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
     @Test
@@ -332,6 +334,22 @@ class RulesEngineTest {
                 .containsExactly(new Part(Rule.BASE, 10), new Part(WISDOM, 0), new Part(Rule.DISADVANTAGE, -5));
     }
 
+    @Test
+    void spellSlotsAddUpCasterLevels() {
+        assertThat(slotsFor(new ClassLevel(WIZARD, 3), new ClassLevel(PALADIN, 4)))
+                .containsExactly(4, 3, 2, 0, 0, 0, 0, 0, 0);
+        assertThat(slotsFor(new ClassLevel(PALADIN, 5), new ClassLevel(ELDRITCH_KNIGHT, 3)))
+                .containsExactly(4, 2, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(slotsFor(new ClassLevel(PALADIN, 5), new ClassLevel(FIGHTER, 3)))
+                .containsExactly(4, 2, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(slotsFor(new ClassLevel(PALADIN, 1)))
+                .containsExactly(0, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(slotsFor(new ClassLevel(ELDRITCH_KNIGHT, 3)))
+                .containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(slotsFor(new ClassLevel(ELDRITCH_KNIGHT, 2)))
+                .containsExactly(0, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
     static Map<Ability, Integer> scores(int str, int dex, int con, int intelligence, int wis, int cha) {
         return Map.of(STRENGTH, str, DEXTERITY, dex, CONSTITUTION, con,
                 INTELLIGENCE, intelligence, WISDOM, wis, CHARISMA, cha);
@@ -347,6 +365,10 @@ class RulesEngineTest {
 
     private static RulesEngine engine(int level, int charisma, Modifier... modifiers) {
         return new RulesEngine(build(scores(10, 10, 10, 10, 10, charisma), List.of(warlock(level)), modifiers));
+    }
+
+    private static List<Integer> slotsFor(ClassLevel... levels) {
+        return new RulesEngine(build(scores(10, 10, 10, 10, 10, 10), List.of(levels))).spellSlots();
     }
 
     private static DerivedValue armorClass(

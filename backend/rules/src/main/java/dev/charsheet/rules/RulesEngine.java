@@ -100,6 +100,47 @@ public final class RulesEngine {
         return Optional.of(new PactMagic(slots, Math.min(5, (level + 1) / 2)));
     }
 
+    public List<Integer> spellSlots() {
+        int spellcastingClasses = 0;
+        for (ClassLevel classLevel : build.classLevels()) {
+            var progression = classLevel.characterClass().progression();
+            if (progression == CharacterClass.Progression.FULL || progression == CharacterClass.Progression.HALF
+                    || progression == CharacterClass.Progression.THIRD) {
+                spellcastingClasses++;
+            }
+        }
+        boolean multiclass = spellcastingClasses > 1;
+
+        int casterLevel = 0;
+        int halfProgression = 0;
+        int thirdProgression = 0;
+        for (ClassLevel classLevel : build.classLevels()) {
+            int level = classLevel.level();
+            if (multiclass) {
+                halfProgression = level / 2;
+            } else if (level < 2) {
+                halfProgression = 0;
+            } else {
+                halfProgression = Math.ceilDiv(level, 2);
+            }
+            if (multiclass) {
+                thirdProgression = level / 3;
+            } else if (level < 3) {
+                thirdProgression = 0;
+            } else {
+                thirdProgression = Math.ceilDiv(level, 3);
+            }
+            casterLevel += switch (classLevel.characterClass().progression()) {
+                case FULL -> level;
+                case HALF -> halfProgression;
+                case THIRD -> thirdProgression;
+                case NONE, PACT -> 0;
+            };
+        }
+
+        return SpellSlotTable.forCasterLevel(casterLevel);
+    }
+
     /** Classes whose multiclass requirement is not met. A single class never has one. */
     public List<CharacterClass> unmetMulticlassRequirements() {
         if (build.classLevels().size() < 2) {
