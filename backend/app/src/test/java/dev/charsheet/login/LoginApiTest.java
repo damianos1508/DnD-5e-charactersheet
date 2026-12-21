@@ -75,6 +75,8 @@ class LoginApiTest {
         assertThat(post("/api/characters", "{}")).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(post("/api/sheet", "{}")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(mvc.get().uri("/api/content/search?type=RACE&query=elf")).hasStatusOk();
+        // The pages of the frontend are open to everyone; a reload of one gets the app.
+        assertThat(mvc.get().uri("/characters/new")).hasForwardedUrl("/index.html");
         assertThat(mvc.get().uri("/api/pdf")).hasStatusOk();
     }
 
