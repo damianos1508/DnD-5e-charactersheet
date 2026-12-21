@@ -9,6 +9,7 @@
 	import { leftOver, POINT_BUY_BUDGET, pointBuyCost, STANDARD_ARRAY } from '#lib/abilities.js';
 	import {
 		ABILITIES,
+		calculate,
 		createCharacter,
 		getBackground,
 		getClass,
@@ -75,7 +76,7 @@
 		try {
 			error = '';
 			const details = await classInfo;
-			const { id } = await createCharacter({
+			const character = {
 				name: name.trim(),
 				race,
 				background,
@@ -87,6 +88,12 @@
 				armor,
 				shield,
 				inventory
+			};
+			// A new character starts unhurt.
+			const { sheet } = await calculate(JSON.stringify(character));
+			const { id } = await createCharacter({
+				...character,
+				currentHitPoints: sheet?.hitPointMaximum.total ?? 0
 			});
 			await goto(resolve('/characters/[id]', { id }));
 		} catch {
@@ -184,7 +191,7 @@
 				{:else}
 					<p>{POINT_BUY_BUDGET - spent} of {POINT_BUY_BUDGET} points left</p>
 				{/if}
-			{:else}
+			{:else if pool.length}
 				<p>Still to assign: {leftOver(pool, assigned).join(', ') || 'nothing'}</p>
 			{/if}
 
