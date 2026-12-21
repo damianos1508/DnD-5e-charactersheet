@@ -26,4 +26,4 @@ M6 brings the public demo. The app should run on one small server, and its owner
 - Writing requests must state their length, or the app answers 411 (ADR 16). Browsers do for the bodies this frontend sends, and Caddy passes the length on, checked over HTTP/1.1 and HTTP/2.
 - Backups are by hand, with `pg_dump` as the README shows. Docker keeps at most 30 MB of logs per service, and a failed login leaves a warning with Discord's reason in the app's log.
 - A new package on GitHub Container Registry is private: the server logs in, or the owner makes it public.
-- Static files are served without long cache headers.
+- Static files are served without long cache headers (until ADR 19).
