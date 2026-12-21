@@ -47,13 +47,15 @@ class LoginConfig {
                 // The API answers 401 instead of redirecting to a login page; the frontend offers the login.
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // Nothing to resume after a 401, and every saved request would start a session.
+                .requestCache(cache -> cache.disable())
                 .logout(logout -> logout.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()));
         if (player.loginEnabled()) {
             // Guests calculate and search like players, but keep their characters in the browser.
             http.authorizeHttpRequests(requests -> requests
                             .requestMatchers("/api/characters/**").authenticated()
                             .anyRequest().permitAll())
-                    .oauth2Login(login -> login.defaultSuccessUrl("/", true));
+                    .oauth2Login(login -> login.defaultSuccessUrl("/", true).failureUrl("/?login=failed"));
         } else {
             http.authorizeHttpRequests(requests -> requests.anyRequest().permitAll());
         }

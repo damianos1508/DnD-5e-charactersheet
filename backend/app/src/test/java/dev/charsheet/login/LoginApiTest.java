@@ -69,7 +69,9 @@ class LoginApiTest {
                 """);
         // The token cookie for writing requests, also for guests.
         assertThat(me.getResponse().getHeader(HttpHeaders.SET_COOKIE)).startsWith("XSRF-TOKEN=");
-        assertThat(mvc.get().uri("/api/characters")).hasStatus(HttpStatus.UNAUTHORIZED);
+        MvcTestResult list = mvc.get().uri("/api/characters").exchange();
+        assertThat(list).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(list.getRequest().getSession(false)).as("no session for a refused request").isNull();
         assertThat(post("/api/characters", "{}")).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(post("/api/sheet", "{}")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(mvc.get().uri("/api/content/search?type=RACE&query=elf")).hasStatusOk();
@@ -83,6 +85,9 @@ class LoginApiTest {
         assertThat(discord).startsWith("https://discord.com/oauth2/authorize?")
                 .contains("client_id=test-client", "scope=identify",
                         "redirect_uri=http://localhost/login/oauth2/code/discord");
+        // Cancelled at Discord: back to the start page, which says so.
+        assertThat(mvc.get().uri("/login/oauth2/code/discord?error=access_denied&state=unknown"))
+                .hasStatus(HttpStatus.FOUND).hasRedirectedUrl("/?login=failed");
     }
 
     @Test

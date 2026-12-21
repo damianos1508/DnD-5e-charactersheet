@@ -17,6 +17,8 @@ server:
   port: 8081
   servlet:
     session:
+      # Long enough for a game evening without touching the sheet; Spring's default is 30 minutes.
+      timeout: 12h
       cookie:
         # Sent along when Discord redirects back after the login, not with requests other sites start.
         same-site: lax
