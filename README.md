@@ -2,14 +2,14 @@
 
 A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It will calculate all derived values, explain how each one came about, and export the result as a filled-in character sheet PDF.
 
-**Status:** the rules engine (M1) and SRD content from Open5e (M2) are done. Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content, and deleted in the browser.
+**Status:** the rules engine (M1) and SRD content from Open5e (M2) are done. Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content, and deleted in the browser. A finished character can be downloaded as a filled PDF character sheet.
 
 | Milestone | Content                                       | Done |
 | --------- | --------------------------------------------- | ---- |
 | M0        | Project scaffold                              | ✔    |
 | M1        | Rules engine                                  | ✔    |
 | M2        | Open5e content provider with database cache   | ✔    |
-| M3        | Character API and frontend                    |      |
+| M3        | Character API and frontend                    | ✔    |
 | M4        | PDF export                                    |      |
 | M5        | Optional Wikidot content provider             |      |
 | M6        | Login and deployment                          |      |
@@ -45,6 +45,8 @@ Run all commands from the repository root.
    ```
 
    In development the frontend passes `/api` on to the backend on port 8081.
+
+5. Optional, for the PDF export: put your copy of the blank character sheet (see [Data sources and licences](#data-sources-and-licences)) somewhere outside the repository or into the ignored folder `local/`, and set `PDF_TEMPLATE` in `.env` to its path. Without it the sheet shows no PDF button.
 
 ### Checks
 
@@ -92,4 +94,4 @@ This work includes material taken from the System Reference Document 5.1 ("SRD 5
 
 The Wikidot adapter is off by default because that site contains material beyond the openly licensed SRD. It is meant for private instances only; the public demo runs without it, and content fetched from there is never committed to this repository.
 
-The PDF export will fill the German character sheet by André Taendler (v2.8.2, © 2022). The sheet is copyrighted and not part of this repository, so you need your own copy.
+The PDF export fills the German character sheet by André Taendler (v2.8.2, © 2022). The sheet is copyrighted and not part of this repository, so you need your own copy; `backend/app/src/main/resources/pdf/taendler-2.8.2.yml` only says which of its fields shows which value.
