@@ -1,0 +1,20 @@
+{
+	"name": "D&D 5e Character Sheet",
+	"short_name": "Char Sheet",
+	"description": "Create and keep D&D 5e characters; every value explains how it came about.",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"background_color": "#14110f",
+	"theme_color": "#14110f",
+	"icons": [
+		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+		{
+			"src": "/icon-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	]
+}
