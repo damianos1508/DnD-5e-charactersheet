@@ -66,7 +66,7 @@ final class PdfValues {
         put("player", document.player());
         put("alignment", document.alignment());
         put("experiencePoints", count(document.experiencePoints()));
-        put("race", name(document.race()));
+        put("race", withoutBook(name(document.race())));
         put("background", name(document.background()));
         put("classes", document.classes().stream()
                 .map(c -> name(c.characterClass()) + " " + c.level()
@@ -259,6 +259,11 @@ final class PdfValues {
         if (checked) {
             values.put(key, CHECKED);
         }
+    }
+
+    /** "Changeling (Eberron - Rising from the Last War)" is too long for its box, a mark of Unearthed Arcana not. */
+    static String withoutBook(String race) {
+        return race.replaceFirst(" \\((?!UA\\b|Unearthed)[^()]+\\)$", "");
     }
 
     private static String name(ContentRef ref) {
