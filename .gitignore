@@ -7,6 +7,8 @@ node_modules/
 
 # Character sheet templates are copyrighted and must never be committed
 *.pdf
+# Local copies of the template and notes derived from it
+local/
 
 # IDE
 .idea/
