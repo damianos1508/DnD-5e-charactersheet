@@ -219,7 +219,18 @@ export interface Sheet {
 /** Either a sheet, or the reasons why there is none yet. */
 export type Calculation = { sheet: Sheet; problems: [] } | { sheet: null; problems: string[] };
 
-const JSON_HEADERS = { 'Content-Type': 'application/json' };
+/** Writing requests send back the token of the XSRF-TOKEN cookie, which /api/me hands out (ADR 16). */
+async function writeHeaders(): Promise<Record<string, string>> {
+	if (!xsrfToken()) {
+		await fetch('/api/me');
+	}
+	return { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrfToken() ?? '' };
+}
+
+function xsrfToken(): string | undefined {
+	const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('XSRF-TOKEN='));
+	return cookie && decodeURIComponent(cookie.slice('XSRF-TOKEN='.length));
+}
 
 async function checked(response: Promise<Response>): Promise<Response> {
 	const answer = await response;
@@ -242,7 +253,7 @@ export async function createCharacter(
 ): Promise<CharacterSummary> {
 	const body = JSON.stringify(document);
 	return (
-		await checked(fetch('/api/characters', { method: 'POST', headers: JSON_HEADERS, body }))
+		await checked(fetch('/api/characters', { method: 'POST', headers: await writeHeaders(), body }))
 	).json() as Promise<CharacterSummary>;
 }
 
@@ -255,14 +266,9 @@ export async function getCharacter(id: string, load = fetch): Promise<CharacterD
 }
 
 export async function saveCharacter(id: string, json: string): Promise<void> {
-	// keepalive lets the last change still arrive when the tab is closed.
-	const request = checked(
-		fetch(`/api/characters/${id}`, {
-			method: 'PUT',
-			headers: JSON_HEADERS,
-			body: json,
-			keepalive: true
-		})
+	const request = writeHeaders().then((headers) =>
+		// keepalive lets the last change still arrive when the tab is closed.
+		checked(fetch(`/api/characters/${id}`, { method: 'PUT', headers, body: json, keepalive: true }))
 	);
 	saving = request.catch(() => undefined);
 	await request;
@@ -275,11 +281,14 @@ export async function pdfAvailable(load = fetch): Promise<boolean> {
 }
 
 export async function deleteCharacter(id: string): Promise<void> {
-	await checked(fetch(`/api/characters/${id}`, { method: 'DELETE' }));
+	await checked(
+		fetch(`/api/characters/${id}`, { method: 'DELETE', headers: await writeHeaders() })
+	);
 }
 
 export async function calculate(json: string): Promise<Calculation> {
-	const answer = await fetch('/api/sheet', { method: 'POST', headers: JSON_HEADERS, body: json });
+	const headers = await writeHeaders();
+	const answer = await fetch('/api/sheet', { method: 'POST', headers, body: json });
 	if (answer.status === 422) {
 		const problem = (await answer.json()) as { problems: string[] };
 		return { sheet: null, problems: problem.problems };
