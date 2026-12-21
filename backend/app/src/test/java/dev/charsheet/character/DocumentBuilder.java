@@ -23,6 +23,8 @@ final class DocumentBuilder {
     private List<Attack> attacks = List.of();
     private List<ManualModifier> modifiers = List.of();
     private int currentHitPoints;
+    private Set<Skill> expertise = Set.of();
+    private int[] trackers = new int[4];
 
     DocumentBuilder(Map<Ability, Integer> scores, ContentRef race, List<ClassChoice> classes) {
         this.scores = scores;
@@ -76,9 +78,21 @@ final class DocumentBuilder {
         return this;
     }
 
+    DocumentBuilder withExpertise(Set<Skill> skills) {
+        this.expertise = skills;
+        return this;
+    }
+
+    /** Experience points, temporary hit points, death save successes and failures. */
+    DocumentBuilder withTrackers(int experiencePoints, int temporaryHitPoints, int successes, int failures) {
+        this.trackers = new int[] {experiencePoints, temporaryHitPoints, successes, failures};
+        return this;
+    }
+
     CharacterDocument build() {
-        return new CharacterDocument("Test", null, null, 0, race, null, classes, scores, increases, savingThrows,
-                skills, null, false, armor, shield, inventory, coins, attacks, null, null, modifiers, currentHitPoints,
-                0, 0, 0, false, null, null, null, null, null, null, null);
+        return new CharacterDocument("Test", null, null, trackers[0], race, null, classes, scores, increases,
+                savingThrows, skills, expertise, false, armor, shield, inventory, coins, attacks, null, null, modifiers,
+                currentHitPoints, trackers[1], trackers[2], trackers[3], false, null, null, null, null, null, null,
+                null);
     }
 }

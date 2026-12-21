@@ -41,6 +41,8 @@ public class SheetCalculator {
 
     private static final int MAX_ATTUNED = 3;
     private static final int SHIELD_BONUS = 2;
+    private static final int MAX_SCORE = 30;
+    private static final int DEATH_SAVES = 3;
     private static final Source CHOSEN_INCREASE = new Source(Source.Type.MANUAL, "Ability score increase");
     private static final Source TICKED = new Source(Source.Type.MANUAL, "Proficiency");
     private static final String UNNAMED_MODIFIER = "Manual modifier";
@@ -59,6 +61,13 @@ public class SheetCalculator {
 
         if (document.abilityScores().size() != Ability.values().length) {
             problems.add("Enter all six ability scores");
+        }
+        notNegative("Experience points", document.experiencePoints(), problems);
+        notNegative("Current hit points", document.currentHitPoints(), problems);
+        notNegative("Temporary hit points", document.temporaryHitPoints(), problems);
+        if (Math.min(document.deathSaveSuccesses(), document.deathSaveFailures()) < 0
+                || Math.max(document.deathSaveSuccesses(), document.deathSaveFailures()) > DEATH_SAVES) {
+            problems.add("Death saves are 0 to " + DEATH_SAVES + " each");
         }
         Optional<Race> race = resolve(document.race(), "race", content::findRace, problems);
         race.ifPresent(r -> {
@@ -99,6 +108,12 @@ public class SheetCalculator {
                 modifiers.add(new Modifier(TICKED, skill, Operation.PROFICIENCY)));
         document.skillExpertise().forEach(skill ->
                 modifiers.add(new Modifier(TICKED, skill, Operation.EXPERTISE)));
+        for (Skill skill : Skill.values()) {
+            if (document.skillExpertise().contains(skill) && !document.skillProficiencies().contains(skill)) {
+                String name = skill.name().charAt(0) + skill.name().substring(1).toLowerCase(Locale.ROOT);
+                warnings.add("Expertise in " + name.replace('_', ' ') + " needs proficiency in it");
+            }
+        }
         if (document.shield()) {
             modifiers.add(new Modifier(new Source(Source.Type.ITEM, "Shield"), Stat.ARMOR_CLASS, Operation.ADD,
                     SHIELD_BONUS));
@@ -140,8 +155,12 @@ public class SheetCalculator {
             List<String> warnings) {
         Map<Ability, Sheet.AbilityValues> abilities = new EnumMap<>(Ability.class);
         for (Ability ability : Ability.values()) {
-            abilities.put(ability, new Sheet.AbilityValues(Value.of(engine.derive(new Target.AbilityScore(ability))),
-                    engine.abilityModifier(ability), Value.of(engine.derive(new Target.SavingThrow(ability)))));
+            Value score = Value.of(engine.derive(new Target.AbilityScore(ability)));
+            if (score.total() > MAX_SCORE) {
+                warnings.add(Value.title(ability) + " is " + score.total() + ", above the maximum of " + MAX_SCORE);
+            }
+            abilities.put(ability, new Sheet.AbilityValues(score, engine.abilityModifier(ability),
+                    Value.of(engine.derive(new Target.SavingThrow(ability)))));
         }
         Map<Skill, Value> skills = new EnumMap<>(Skill.class);
         for (Skill skill : Skill.values()) {
@@ -172,6 +191,12 @@ public class SheetCalculator {
                 Value.of(engine.derive(Stat.SPEED)), hitPointMaximum,
                 engine.hitDice(), attacks, spellcasting, engine.spellSlots(), engine.pactMagic().orElse(null),
                 engine.carryingCapacity(), engine.pushDragLiftLimit(), engine.totalLoad(), List.copyOf(warnings));
+    }
+
+    private static void notNegative(String label, int value, List<String> problems) {
+        if (value < 0) {
+            problems.add(label + " cannot be negative");
+        }
     }
 
     private static List<Modifier> raceModifiers(Race race) {

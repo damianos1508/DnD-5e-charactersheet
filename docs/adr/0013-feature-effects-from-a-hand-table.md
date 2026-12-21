@@ -38,9 +38,11 @@ Rejected:
 
 - a race that has subraces but no subrace chosen ("Dwarf has subraces, choose one of them: Hill Dwarf");
 - a subclass the content does not know;
-- current hit points above the maximum.
+- current hit points above the maximum;
+- an ability score above 30 after increases;
+- expertise in a skill without proficiency in it.
 
-**A class listed twice is an error,** because its levels belong in one line.
+**A class listed twice is an error,** because its levels belong in one line. So are numbers no character can have: negative experience points, negative current or temporary hit points, and more than three successes or failures on death saves.
 
 ## Consequences
 

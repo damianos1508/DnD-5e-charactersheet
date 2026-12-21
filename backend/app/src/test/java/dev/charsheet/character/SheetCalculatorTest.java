@@ -198,6 +198,37 @@ class SheetCalculatorTest {
     }
 
     @Test
+    void refusesNegativeNumbersAndMoreThanThreeDeathSaves() {
+        var document = document(SHEET_SCORES, ref("Testling"),
+                List.of(new ClassChoice(ref("Bard"), null, 1, List.of())))
+                .withCurrentHitPoints(-1)
+                .withTrackers(-5, -2, 4, 0)
+                .build();
+
+        assertThatExceptionOfType(IncompleteCharacterException.class)
+                .isThrownBy(() -> calculator.calculate(document))
+                .satisfies(e -> assertThat(e.problems()).containsExactly(
+                        "Experience points cannot be negative",
+                        "Current hit points cannot be negative",
+                        "Temporary hit points cannot be negative",
+                        "Death saves are 0 to 3 each"));
+    }
+
+    @Test
+    void warnsAboutScoresAboveThirtyAndExpertiseWithoutProficiency() {
+        var document = document(SHEET_SCORES, ref("Testling"),
+                List.of(new ClassChoice(ref("Bard"), null, 1, List.of())))
+                .withIncrease(CHARISMA, 13)
+                .withProficiencies(Set.of(), Set.of(Skill.ARCANA))
+                .withExpertise(Set.of(Skill.ARCANA, Skill.SLEIGHT_OF_HAND))
+                .build();
+
+        assertThat(calculator.calculate(document).warnings()).containsExactly(
+                "Expertise in Sleight of hand needs proficiency in it",
+                "Charisma is 31, above the maximum of 30");
+    }
+
+    @Test
     void warnsAboutChoicesThatCountForNothing() {
         when(content.findRace("Elfling")).thenReturn(Optional.of(
                 new Race("Elfling", 30, Map.of(), List.of(), List.of("High Elfling", "Wood Elfling"), SRD)));
