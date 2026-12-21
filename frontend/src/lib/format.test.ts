@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Value } from './api';
-import { explain, parseNumbers, signed, toggle } from './format';
+import { explain, parseNumbers, plainText, signed, toggle } from './format';
 
 const value = (total: number, ...parts: [string, number][]): Value => ({
 	total,
@@ -55,5 +55,13 @@ describe('toggle', () => {
 		expect(list).toEqual(['WISDOM', 'CHARISMA']);
 		toggle(list, 'WISDOM');
 		expect(list).toEqual(['CHARISMA']);
+	});
+});
+
+describe('plainText', () => {
+	it('drops Markdown emphasis and keeps list lines', () => {
+		expect(plainText('**Armor:** Light armor\r\n* (*a*) a rapier')).toBe(
+			'Armor: Light armor\r\n• (a) a rapier'
+		);
 	});
 });

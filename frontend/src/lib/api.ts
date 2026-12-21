@@ -224,8 +224,10 @@ export async function listCharacters(): Promise<CharacterSummary[]> {
 	return (await checked(fetch('/api/characters'))).json() as Promise<CharacterSummary[]>;
 }
 
-export async function createCharacter(name: string): Promise<CharacterSummary> {
-	const body = JSON.stringify({ name });
+export async function createCharacter(
+	document: Partial<CharacterDocument>
+): Promise<CharacterSummary> {
+	const body = JSON.stringify(document);
 	return (
 		await checked(fetch('/api/characters', { method: 'POST', headers: JSON_HEADERS, body }))
 	).json() as Promise<CharacterSummary>;

@@ -84,7 +84,8 @@ textarea {
 }
 
 /* Proficiency and other ticks are circles to fill in, like on the printed sheet. */
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
 	appearance: none;
 	flex: none;
 	width: 1.15rem;
@@ -95,18 +96,21 @@ input[type='checkbox'] {
 	cursor: pointer;
 }
 
-input[type='checkbox']:checked {
+input[type='checkbox']:checked,
+input[type='radio']:checked {
 	background: var(--accent);
 	border-color: var(--accent);
 	box-shadow: inset 0 0 0 2px var(--bg);
 }
 
 @media (forced-colors: active) {
-	input[type='checkbox'] {
+	input[type='checkbox'],
+	input[type='radio'] {
 		forced-color-adjust: none;
 		border-color: CanvasText;
 	}
-	input[type='checkbox']:checked {
+	input[type='checkbox']:checked,
+	input[type='radio']:checked {
 		background: Highlight;
 	}
 }
@@ -189,7 +193,7 @@ button.remove {
 }
 
 /* Inputs bring a wide default size; let the field decide instead. */
-.field input:not([type='checkbox']),
+.field input:not([type='checkbox'], [type='radio']),
 .field select {
 	width: 100%;
 	min-width: 0;

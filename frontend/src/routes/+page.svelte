@@ -1,12 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import {
-		createCharacter,
-		deleteCharacter,
-		listCharacters,
-		type CharacterSummary
-	} from '#lib/api.js';
+	import { deleteCharacter, listCharacters, type CharacterSummary } from '#lib/api.js';
 	import D20 from '#lib/D20.svelte';
 
 	let characters = $state<CharacterSummary[]>([]);
@@ -24,13 +18,6 @@
 	void attempt(async () => {
 		characters = await listCharacters();
 	});
-
-	function create() {
-		void attempt(async () => {
-			const { id } = await createCharacter('New character');
-			await goto(resolve('/characters/[id]', { id }));
-		});
-	}
 
 	function remove(character: CharacterSummary) {
 		if (!confirm(`Delete ${character.name || 'this character'}? This cannot be undone.`)) {
@@ -70,7 +57,7 @@
 			<li class="muted">No characters yet.</li>
 		{/each}
 	</ul>
-	<button type="button" class="primary" onclick={create}>New character</button>
+	<a class="new" href={resolve('/characters/new')}>New character</a>
 
 	<footer>
 		This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards
@@ -120,6 +107,14 @@
 	}
 	li.muted {
 		padding: 0.75rem 0.25rem;
+	}
+	/* Looks like the primary button; it is a link because it only goes to the next page. */
+	.new {
+		display: inline-block;
+		padding: 0.4rem 0.75rem;
+		background: var(--accent);
+		color: var(--bg);
+		text-decoration: none;
 	}
 	footer {
 		margin-top: 3rem;

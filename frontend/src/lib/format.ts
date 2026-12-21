@@ -30,6 +30,11 @@ export function explain(value: Value): string {
 	return value.disadvantage ? `${text}, with disadvantage` : text;
 }
 
+/** SRD text without its Markdown marks: "* " starts a list line, other asterisks only emphasise. */
+export function plainText(text: string): string {
+	return text.replace(/^\* /gm, '• ').replaceAll('*', '');
+}
+
 /** "5, 3 7" → [5, 3, 7]; anything that is not a whole number is dropped. */
 export function parseNumbers(text: string): number[] {
 	return text
