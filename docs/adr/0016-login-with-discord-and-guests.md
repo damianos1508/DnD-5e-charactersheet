@@ -1,0 +1,37 @@
+# 16. Login with Discord, and guests
+
+Date: 2026-12-21. Status: accepted
+
+## Context
+
+M6 brings the public demo. The project requires a login with Discord, and every player sees only their own characters. ADR 9 left the login and a limit on document size for this milestone. Visitors without a Discord account should still be able to try the app.
+
+## Decisions
+
+**Spring Security's OAuth2 login with a session cookie.** Discord is set up as an OAuth2 provider. After the login, the server keeps the player in the HTTP session, and the browser holds only the HttpOnly session cookie. Two alternatives were rejected:
+
+- An own JWT that the frontend sends along: JavaScript could read the token, and expiry and renewal would have to be built.
+- Sessions in PostgreSQL with Spring Session: they would survive a restart, at the cost of one more dependency and table. As it is, players log in again after a deploy.
+
+**Only the Discord user ID is stored.** The owner of a character is `discord:` and the user ID. The login asks for the scope `identify` only, so no email address. The display name comes from Discord with the login and stays in the session.
+
+**Someone else's character answers 404.** Every query filters by owner, so another player's character looks like no character at all.
+
+**CSRF protection in Spring's SPA mode.** Because the session is a cookie, another site could send requests with it. Writing requests therefore carry a token: Spring Security puts it into the readable cookie `XSRF-TOKEN`, and the frontend sends it back in the header `X-XSRF-TOKEN`. `GET /api/me` hands the cookie out, because the frontend asks there first. The session cookie is `SameSite=Lax`, so it comes along when Discord redirects back after the login.
+
+**The login can be switched off for development.** Without `DISCORD_CLIENT_ID` there is no login, and every character belongs to the owner `local`. Characters stored before M6 belong to it too. Keeping the login always on was rejected: one security path, but every development machine would need a Discord application. The risk: a server without the variable runs without a login. The app logs a warning on start, and the production setup refuses to start without it.
+
+**Guests use everything, with their characters kept in the browser.** Without a login the wizard, the calculation and the search work, and characters are kept in the browser's storage. When a guest logs in, the characters in the browser move into the account automatically. Rejected:
+
+- Only a start page with the login: visitors without Discord would see nothing.
+- A read-only sample character: less to try, and a sample to maintain.
+- A button to adopt the characters after the login: safer on a shared computer, but one more step.
+
+**Request bodies are limited to 64 KB.** A character document has a few kilobytes; a test character with three classes has 1.4 KB. Larger bodies are refused with 413 before they are read, bodies without a stated length with 411. The limit also protects the calculation, which guests can call.
+
+## Consequences
+
+- The API answers 401 instead of redirecting to a login page; the frontend offers the login itself.
+- After a restart or deploy, players log in again.
+- Guests lose their characters with the browser's data. On a shared computer, the next person who logs in takes them over.
+- The PDF export needs a stored character, so guests have none.
