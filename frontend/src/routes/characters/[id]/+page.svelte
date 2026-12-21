@@ -176,14 +176,15 @@
 	<section class={{ shown: tab === 'abilities' }} aria-label="Abilities">
 		<div class="card">
 			<h2>Character</h2>
-			<RefInput label="Race" bind:value={doc.race} />
+			<RefInput label="Race" type="RACE" bind:value={doc.race} />
 			{#each doc.classes as choice, i (choice)}
 				<div class="row">
 					<RefInput
 						label={i === 0 ? 'Starting class' : 'Class'}
+						type="CLASS"
 						bind:value={choice.characterClass}
 					/>
-					<RefInput label="Subclass" bind:value={choice.subclass} />
+					<RefInput label="Subclass" type="SUBCLASS" bind:value={choice.subclass} />
 					<label class="field narrow">
 						<span>Level</span><input type="number" min="1" max="20" bind:value={choice.level} />
 					</label>
@@ -302,7 +303,7 @@
 	<section class={{ shown: tab === 'combat' }} aria-label="Combat">
 		<div class="card">
 			<h2>Combat</h2>
-			<RefInput label="Armor" bind:value={doc.armor} />
+			<RefInput label="Armor" type="ITEM" bind:value={doc.armor} />
 			<label><input type="checkbox" bind:checked={doc.shield} /> Shield</label>
 			<p class="line">Speed <Val label="Speed" value={sheet?.speed} unit="ft" /></p>
 			<p class="line">
@@ -423,7 +424,7 @@
 			<h2>Inventory</h2>
 			{#each doc.inventory as line, i (line)}
 				<div class="row">
-					<RefInput label="Item" bind:value={line.item} />
+					<RefInput label="Item" type="ITEM" bind:value={line.item} />
 					<label class="field narrow">
 						<span>lb each</span><input
 							type="number"
@@ -508,7 +509,7 @@
 	<section class={{ shown: tab === 'notes' }} aria-label="Notes">
 		<div class="card">
 			<h2>Background</h2>
-			<RefInput label="Background" bind:value={doc.background} />
+			<RefInput label="Background" type="BACKGROUND" bind:value={doc.background} />
 			<label class="field"><span>Player</span><input bind:value={doc.player} /></label>
 			<label class="field"><span>Alignment</span><input bind:value={doc.alignment} /></label>
 			<label class="field">

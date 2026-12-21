@@ -57,6 +57,49 @@ export const TARGETS: { value: string; label: string }[] = [
 	{ value: 'stat:HIT_POINT_MAXIMUM', label: 'Hit point maximum' }
 ];
 
+export type ContentType = 'RACE' | 'CLASS' | 'SUBCLASS' | 'BACKGROUND' | 'SPELL' | 'ITEM';
+
+/** A search result; the source is shown next to it. */
+export interface SearchHit {
+	name: string;
+	attribution: { source: string };
+}
+
+export interface Trait {
+	name: string;
+	description: string;
+}
+
+export interface Race {
+	name: string;
+	speed: number;
+	abilityIncreases: Partial<Record<Ability, number>>;
+	traits: Trait[];
+}
+
+export interface ClassDetails {
+	characterClass: { name: string; hitDie: number; spellcastingAbility: Ability | null };
+	savingThrows: Ability[];
+	proficiencies: string;
+	equipment: string;
+	features: { name: string; description: string; levels: number[] }[];
+}
+
+export interface Background {
+	name: string;
+	description: string;
+	benefits: Trait[];
+}
+
+export interface Item {
+	name: string;
+	weight: number | null;
+	cost: number | null;
+	description: string;
+	armor: { category: string; baseArmorClass: number; stealthDisadvantage: boolean } | null;
+	weapon: { damageDice: string; damageType: string; properties: string[] } | null;
+}
+
 export interface ContentRef {
 	name: string;
 	source: string | null;
@@ -222,3 +265,27 @@ export async function calculate(json: string): Promise<Calculation> {
 	}
 	return { sheet: (await (await checked(Promise.resolve(answer))).json()) as Sheet, problems: [] };
 }
+
+export async function searchContent(
+	type: ContentType,
+	query: string,
+	signal?: AbortSignal
+): Promise<SearchHit[]> {
+	const params = new URLSearchParams({ type, query });
+	return (await checked(fetch(`/api/content/search?${params}`, { signal }))).json() as Promise<
+		SearchHit[]
+	>;
+}
+
+/** Null if there is no such entry, for example a name the player made up. */
+async function details<T>(path: string, name: string): Promise<T | null> {
+	const answer = await fetch(`/api/content/${path}/${encodeURIComponent(name)}`);
+	return answer.status === 404
+		? null
+		: ((await checked(Promise.resolve(answer))).json() as Promise<T>);
+}
+
+export const getRace = (name: string) => details<Race>('races', name);
+export const getClass = (name: string) => details<ClassDetails>('classes', name);
+export const getBackground = (name: string) => details<Background>('backgrounds', name);
+export const getItem = (name: string) => details<Item>('items', name);
