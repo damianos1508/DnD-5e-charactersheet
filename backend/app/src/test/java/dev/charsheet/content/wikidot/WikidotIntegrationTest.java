@@ -13,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
@@ -35,8 +37,8 @@ class WikidotIntegrationTest {
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
-    /** Path and time of every request the fake site got. */
-    private record Request(String path, long nanos) {
+    /** Path, time and User-Agent of every request the fake site got. */
+    private record Request(String path, long nanos, String userAgent) {
     }
 
     private static final List<Request> REQUESTS = new CopyOnWriteArrayList<>();
@@ -78,7 +80,7 @@ class WikidotIntegrationTest {
         assertThat(spell.concentration()).isTrue();
         assertThat(spell.ritual()).isFalse();
         assertThat(spell.description()).isEqualTo("A ribbon of light snaps toward a creature you can see. It takes "
-                + "1d8 radiant damage.\n\nFirst invented rule.\nSecond invented rule.");
+                + "1d8 radiant damage.\n\nFirst invented rule.\nSecond invented rule.\n\nd4 Color\n1 Teal");
         assertThat(spell.higherLevels()).isEqualTo("The damage grows by 1d8 for each slot level above 1st.");
         assertThat(spell.classes()).containsExactly("Bard", "Wizard");
         assertThat(spell.attribution().source()).isEqualTo("wikidot");
@@ -87,6 +89,7 @@ class WikidotIntegrationTest {
         assertThat(content.findSpell("Glimmer Lash")).contains(spell);
         assertThat(REQUESTS).extracting(Request::path).containsExactly("/spells", "/spell:glimmer-lash");
         assertThat(REQUESTS.get(1).nanos() - REQUESTS.get(0).nanos()).isGreaterThanOrEqualTo(900_000_000L);
+        assertThat(REQUESTS).extracting(Request::userAgent).containsOnly("dnd5e-charsheet/0.1 (portfolio project)");
     }
 
     @Test
@@ -100,17 +103,31 @@ class WikidotIntegrationTest {
     }
 
     @Test
-    void answersEmptyForUnknownMissingBrokenAndPlaytestPages() {
+    @DirtiesContext // the pause would hold for the other tests
+    void answersEmptyForUnknownMissingPlaytestAndBrokenPagesAndPausesAfterAFailure() {
         assertThat(content.findSpell("Made Up Spell")).isEmpty();
         assertThat(content.findSpell("Velvet Ward (UA)")).isEmpty();
         assertThat(content.findSpell("Velvet Ward (UA)")).isEmpty();
-        assertThat(content.findSpell("Broken Charm")).isEmpty();
         assertThat(content.findSpell("Tomorrow's Echo")).isEmpty();
         assertThat(content.findSpell("Broken Charm")).isEmpty();
+        assertThat(content.findSpell("Glimmer Lash")).isEmpty();
 
-        // A missing page is asked for once; a broken one again, since the site may be back.
+        // A missing page is asked for once. After the failure Wikidot is left alone for a while.
         assertThat(REQUESTS).extracting(Request::path).containsExactly("/spells", "/spell:velvet-ward-ua",
-                "/spell:broken-charm", "/spell:tomorrows-echo", "/spell:broken-charm");
+                "/spell:tomorrows-echo", "/spell:broken-charm");
+    }
+
+    @Test
+    void searchesAtTheSameTimeFetchTheListOnce() throws Exception {
+        try (var threads = Executors.newFixedThreadPool(3)) {
+            var searches = List.of("g", "gl", "gli").stream()
+                    .map(query -> threads.submit(() -> content.search(query, ContentType.SPELL)))
+                    .toList();
+            for (var search : searches) {
+                assertThat(search.get()).extracting(SearchHit::name).containsExactly("Glimmer Lash");
+            }
+        }
+        assertThat(REQUESTS).extracting(Request::path).containsExactly("/spells");
     }
 
     private static HttpServer fakeWikidot() {
@@ -118,7 +135,7 @@ class WikidotIntegrationTest {
             HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
             server.createContext("/", exchange -> {
                 String path = exchange.getRequestURI().getPath();
-                REQUESTS.add(new Request(path, System.nanoTime()));
+                REQUESTS.add(new Request(path, System.nanoTime(), exchange.getRequestHeaders().getFirst("User-Agent")));
                 String file = "/wikidot/" + path.substring(1).replace(':', '_') + ".html";
                 try (InputStream page = WikidotIntegrationTest.class.getResourceAsStream(file)) {
                     if (path.equals("/spell:broken-charm") || page == null) {

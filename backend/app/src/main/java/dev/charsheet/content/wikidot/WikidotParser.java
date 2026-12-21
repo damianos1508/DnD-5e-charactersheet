@@ -79,7 +79,8 @@ final class WikidotParser {
             if (beforeText || block.hasClass("content-separator")) {
                 continue;
             }
-            String text = block.is("ul, ol") ? String.join("\n", block.select("li").eachText()) : block.text();
+            String text = block.is("ul, ol, table")
+                    ? String.join("\n", block.select("li, tr").eachText()) : block.text();
             if (text.startsWith("At Higher Levels.")) {
                 higherLevels = text.substring("At Higher Levels.".length()).strip();
             } else if (text.startsWith("Spell Lists.")) {

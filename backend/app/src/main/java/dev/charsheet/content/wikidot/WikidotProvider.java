@@ -12,6 +12,7 @@ import dev.charsheet.content.Subclass;
 import dev.charsheet.content.cache.CachedEntry;
 import dev.charsheet.content.cache.ContentCache;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -42,12 +43,15 @@ class WikidotProvider implements ContentProvider {
 
     private static final Map<ContentType, ListPage> LISTS = Map.of(ContentType.SPELL, new ListPage("spells", "spell:"));
     private static final int SEARCH_LIMIT = 20;
+    /** How long to leave Wikidot alone after a failed request, so lookups do not wait for timeouts one by one. */
+    private static final Duration PAUSE_AFTER_FAILURE = Duration.ofMinutes(5);
     private static final Logger LOG = LoggerFactory.getLogger(WikidotProvider.class);
 
     private final ContentCache cache;
     private final WikidotClient client;
     private final JsonMapper json;
     private final Clock clock;
+    private Instant pausedUntil = Instant.MIN;
 
     WikidotProvider(ContentCache cache, WikidotClient client, JsonMapper json, Clock clock) {
         this.cache = cache;
@@ -106,34 +110,46 @@ class WikidotProvider implements ContentProvider {
         return cache.find(ID, type, name).flatMap(entry -> html(entry).isPresent() ? Optional.of(entry) : fetch(entry));
     }
 
-    private Optional<CachedEntry> fetch(CachedEntry listed) {
-        try {
-            // A listed page that is gone is kept as empty, so it is not asked for again.
-            String html = client.page(listed.key()).orElse("");
-            CachedEntry page = new CachedEntry(ID, listed.type(), listed.key(), listed.name(), payload(html),
-                    listed.licenseNote(), now());
-            cache.saveAll(List.of(page));
-            return Optional.of(page);
-        } catch (WikidotException e) {
-            LOG.warn(e.getMessage());
-            return Optional.empty();
+    // synchronized, and the cache read again inside, so lookups at the same time fetch a page only once.
+    private synchronized Optional<CachedEntry> fetch(CachedEntry listed) {
+        Optional<CachedEntry> fetched = cache.findByKey(ID, listed.type(), listed.key())
+                .filter(entry -> html(entry).isPresent());
+        if (fetched.isPresent()) {
+            return fetched;
         }
+        // A listed page that is gone is kept as empty, so it is not asked for again.
+        return load(listed.key()).map(html -> {
+            CachedEntry page = new CachedEntry(ID, listed.type(), listed.key(), listed.name(),
+                    payload(html.orElse("")), listed.licenseNote(), now());
+            cache.saveAll(List.of(page));
+            return page;
+        });
     }
 
-    private void index(ContentType type) {
+    private synchronized void index(ContentType type) {
         ListPage list = LISTS.get(type);
         if (list == null || cache.count(ID, type) > 0) {
             return;
         }
+        load(list.path()).ifPresent(html -> html.ifPresentOrElse(
+                page -> cache.saveAll(WikidotParser.links(page, list.prefix()).stream()
+                        .map(link -> new CachedEntry(ID, type, link.path(), link.name(), "{}",
+                                WikidotParser.LICENSE_NOTE, now()))
+                        .toList()),
+                () -> LOG.warn("The Wikidot list page {} is missing; has the site changed?", list.path())));
+    }
+
+    /** The page, or an inner empty if the site says there is none; an outer empty if it could not be asked. */
+    private Optional<Optional<String>> load(String path) {
+        if (now().isBefore(pausedUntil)) {
+            return Optional.empty();
+        }
         try {
-            client.page(list.path()).ifPresentOrElse(html -> cache.saveAll(WikidotParser.links(html, list.prefix())
-                            .stream()
-                            .map(link -> new CachedEntry(ID, type, link.path(), link.name(), "{}",
-                                    WikidotParser.LICENSE_NOTE, now()))
-                            .toList()),
-                    () -> LOG.warn("The Wikidot list page {} is missing; has the site changed?", list.path()));
+            return Optional.of(client.page(path));
         } catch (WikidotException e) {
-            LOG.warn(e.getMessage());
+            pausedUntil = now().plus(PAUSE_AFTER_FAILURE);
+            LOG.warn("{}. Wikidot is left alone until {}.", e.getMessage(), pausedUntil);
+            return Optional.empty();
         }
     }
 
