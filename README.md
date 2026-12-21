@@ -2,7 +2,7 @@
 
 A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It will calculate all derived values, explain how each one came about, and export the result as a filled-in character sheet PDF.
 
-**Status:** the rules engine (M1) and SRD content from Open5e (M2) are done. Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content, and deleted in the browser. A finished character can be downloaded as a filled PDF character sheet.
+**Status:** the rules engine (M1), SRD content from Open5e (M2), the character sheet (M3) and the PDF export (M4) are done. Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content, and deleted in the browser. A finished character can be downloaded as a filled PDF character sheet.
 
 | Milestone | Content                                       | Done |
 | --------- | --------------------------------------------- | ---- |
@@ -10,7 +10,7 @@ A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 ru
 | M1        | Rules engine                                  | ✔    |
 | M2        | Open5e content provider with database cache   | ✔    |
 | M3        | Character API and frontend                    | ✔    |
-| M4        | PDF export                                    |      |
+| M4        | PDF export                                    | ✔    |
 | M5        | Optional Wikidot content provider             |      |
 | M6        | Login and deployment                          |      |
 | M7        | Polish, offline mode                          |      |
