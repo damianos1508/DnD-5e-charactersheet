@@ -186,7 +186,7 @@ class WikidotIntegrationTest {
     @Test
     void readsAClassWithItsTableAndSpellSlots() {
         assertThat(content.search("", ContentType.CLASS)).extracting(SearchHit::name)
-                .containsExactly("Gadgeteer", "Lurking Ranger (UA)", "Warlock");
+                .containsExactly("Gadgeteer", "Lurking Ranger", "Warlock");
 
         ClassDetails gadgeteer = content.findClass("Gadgeteer").orElseThrow();
         CharacterClass characterClass = gadgeteer.characterClass();

@@ -48,7 +48,7 @@ final class WikidotParser {
     private static final Pattern INCREASE =
             Pattern.compile("(?<!or your )(?<!or )" + ABILITY + " score increases by (\\d)");
     private static final int MAX_TRAIT_WORDS = 6;
-    private static final Pattern UA_PATH = Pattern.compile("-ua(-|:|$)");
+    private static final Pattern UA_PATH = Pattern.compile("-ua(-|$)");
     private static final Pattern ABILITY_NAME = Pattern.compile(ABILITY);
     private static final Pattern SPELLCASTING = Pattern.compile(ABILITY + " is your spellcasting ability");
     private static final Pattern HIT_DIE = Pattern.compile("Hit Dice: 1d(\\d+)");
@@ -59,9 +59,10 @@ final class WikidotParser {
 
     /** The class pages the home page links to. The SRD ones come from Open5e, here they lead to their subclasses. */
     // shortcut: a fixed list, as the home page does not mark its classes; a class the site adds needs an entry.
+    // Left out: sidekicks, and the Ambuscade Ranger with its 2d6 hit dice per level, as the rules know one die.
     static final Set<String> CLASSES = Set.of("artificer", "barbarian", "bard", "blood-hunter", "cleric", "druid",
-            "fighter", "monk", "mystic", "paladin", "ranger", "ranger-ambuscade-ua", "ranger-no-spells",
-            "ranger-revised", "rogue", "rune-scribe", "sorcerer", "warlock", "wizard");
+            "fighter", "monk", "mystic", "paladin", "ranger", "ranger-no-spells", "ranger-revised", "rogue",
+            "rune-scribe", "sorcerer", "warlock", "wizard");
     /** Pages under a class that are no subclass of their own: option lists, and the SRD subclasses Open5e has. */
     private static final Set<String> NOT_SUBCLASSES = Set.of("artificer:infusions", "blood-hunter:blood-curse",
             "blood-hunter:mutagens", "warlock:eldritch-invocations",

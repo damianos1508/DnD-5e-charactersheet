@@ -36,7 +36,7 @@ Refreshing pages after some days was rejected as more requests for rare correcti
 
 **Background variants are left out for now.** Links such as Gladiator point to a section of the Entertainer page. They are skipped, and the player picks the main background.
 
-**All classes the home page links to, from a fixed list.** The home page links classes, subclasses and many other pages (gifts, boons, sidekicks) without marking which is which. A fixed list of 19 class paths names the classes: the twelve SRD classes, so their subclasses can be found, and Artificer, Blood Hunter, Mystic, Rune Scribe and three Ranger variants. A class the site adds needs an entry in that list. Sidekicks are left out, because they have no hit die of their own.
+**All classes the home page links to, from a fixed list.** The home page links classes, subclasses and many other pages (gifts, boons, sidekicks) without marking which is which. A fixed list of 18 class paths names the classes: the twelve SRD classes, so their subclasses can be found, and Artificer, Blood Hunter, Mystic, Rune Scribe and two Ranger variants. A class the site adds needs an entry in that list. Sidekicks are left out, because they have no hit die of their own. So is the Ambuscade Ranger from Unearthed Arcana, because it rolls 2d6 per level and the rules know one die per level.
 
 **Class values come from the class page.** The hit die, saving throws, proficiencies and equipment are read from the "Class Features" part. The ability for multiclassing comes from the sentence "…13 or higher in order to multiclass…". "Intelligence and Strength or Dexterity" becomes two options: Intelligence with Strength, or Intelligence with Dexterity. Feature levels come from the "Features" column of the class table. The spell slots also come from that table:
 
@@ -56,7 +56,7 @@ A class without "X is your spellcasting ability" casts no spells, even with such
 
 **SRD doubles and option lists are not subclasses.** The Wikidot pages of the twelve SRD subclasses (Champion, Fiend and so on) are skipped, because Open5e has them under a free licence. Pages under a class that list options, such as eldritch invocations or infusions, are no subclasses either.
 
-**Two subclasses may share a name.** "Seeker (UA)" exists for the Warlock and for a Ranger variant. The search shows the name once; the lookup takes the class into account and finds the right page.
+**Two subclasses may share a name.** Subclasses of different classes can have the same name. The search shows the name once; the lookup takes the class into account and finds the right page.
 
 **Content from outside the books is shown with its source.** Homebrew such as the Blood Hunter, and pages from other publishers, are not filtered out. The wizard names the source, as for the other Wikidot content.
 

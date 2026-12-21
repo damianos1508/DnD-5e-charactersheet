@@ -86,7 +86,7 @@ class WikidotProvider implements ContentProvider {
                 html -> WikidotParser.characterClass(entry, html)));
     }
 
-    /** Subclasses of different classes may share a name, such as two Seekers from Unearthed Arcana. */
+    /** Subclasses of different classes may share a name, so the class decides which page is meant. */
     @Override
     public Optional<Subclass> findSubclass(String className, String subclassName) {
         index(ContentType.SUBCLASS);
