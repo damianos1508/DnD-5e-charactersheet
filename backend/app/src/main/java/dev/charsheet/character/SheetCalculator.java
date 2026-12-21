@@ -7,6 +7,7 @@ import dev.charsheet.content.Race;
 import dev.charsheet.content.Subclass;
 import dev.charsheet.rules.Ability;
 import dev.charsheet.rules.Armor;
+import dev.charsheet.rules.ArmorClassFormula;
 import dev.charsheet.rules.CharacterBuild;
 import dev.charsheet.rules.CharacterClass;
 import dev.charsheet.rules.ClassLevel;
@@ -21,10 +22,12 @@ import dev.charsheet.rules.Target;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import org.springframework.stereotype.Service;
 
@@ -64,10 +67,11 @@ public class SheetCalculator {
             problems.add("Add a class");
         }
         List<ClassLevel> classLevels = new ArrayList<>();
+        Set<String> subclasses = new HashSet<>();
         for (ClassChoice choice : document.classes()) {
             Optional<ClassDetails> details = resolve(choice.characterClass(), "class", content::findClass, problems);
             details.flatMap(found -> classLevel(found, choice, problems)).ifPresent(classLevels::add);
-            details.ifPresent(found -> subclass(found, choice.subclass(), warnings));
+            details.flatMap(found -> subclass(found, choice.subclass(), warnings)).ifPresent(subclasses::add);
         }
         Map<String, Integer> levels = new LinkedHashMap<>();
         for (ClassLevel classLevel : classLevels) {
@@ -76,8 +80,11 @@ public class SheetCalculator {
                 problems.add(name + " is listed twice, raise its level instead");
             }
         }
-        Optional<Armor> armor = Optional.ofNullable(document.armor()).flatMap(ref ->
-                resolve(ref, "armor", content::findItem, problems).flatMap(item -> armorOf(item, problems)));
+        String raceName = race.map(Race::name).orElse("");
+        Optional<Armor> armor = FeatureEffects.armorFor(raceName, Optional.ofNullable(document.armor()).flatMap(ref ->
+                resolve(ref, "armor", content::findItem, problems).flatMap(item -> armorOf(item, problems))));
+        modifiers.addAll(FeatureEffects.modifiers(raceName, levels, subclasses, armor, document.shield()));
+        List<ArmorClassFormula> formulas = FeatureEffects.armorClassFormulas(levels, subclasses, document.shield());
 
         document.abilityScoreIncreases().forEach((ability, increase) -> modifiers.add(
                 new Modifier(CHOSEN_INCREASE, new Target.AbilityScore(ability), Operation.ADD, increase)));
@@ -117,7 +124,7 @@ public class SheetCalculator {
         CharacterBuild build;
         try {
             build = new CharacterBuild(document.abilityScores(), classLevels, document.jackOfAllTrades(), armor,
-                    List.of(), modifiers, inventory, document.coins().count());
+                    formulas, modifiers, inventory, document.coins().count());
         } catch (IllegalArgumentException e) {
             throw new IncompleteCharacterException(List.of(e.getMessage()));
         }

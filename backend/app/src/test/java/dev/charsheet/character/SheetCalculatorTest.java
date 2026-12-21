@@ -17,6 +17,7 @@ import dev.charsheet.content.ClassDetails;
 import dev.charsheet.content.ContentProvider;
 import dev.charsheet.content.Item;
 import dev.charsheet.content.Race;
+import dev.charsheet.content.Subclass;
 import dev.charsheet.rules.Ability;
 import dev.charsheet.rules.Armor;
 import dev.charsheet.rules.CharacterClass;
@@ -194,6 +195,33 @@ class SheetCalculatorTest {
                 "Elfling has subraces, choose one of them: High Elfling, Wood Elfling",
                 "Unknown subclass 'Banana Knight' of Bard, its features are not counted",
                 "Current hit points are above the maximum of 10");
+    }
+
+    @Test
+    void countsFeaturesOfRaceClassAndSubclass() {
+        when(content.findRace("Hill Dwarf"))
+                .thenReturn(Optional.of(new Race("Hill Dwarf", 25, Map.of(), List.of(), List.of(), SRD)));
+        when(content.findClass("Monk")).thenReturn(Optional.of(new ClassDetails(new CharacterClass("Monk", 8,
+                Optional.empty(), Progression.NONE, List.of(Set.of(DEXTERITY, WISDOM))), List.of(), "", "", List.of(),
+                SRD)));
+        caster("Sorcerer", Progression.FULL);
+        when(content.findSubclass("Sorcerer", "Draconic Bloodline"))
+                .thenReturn(Optional.of(new Subclass("Draconic Bloodline", "Sorcerer", List.of(), SRD)));
+        var monk = document(SHEET_SCORES, ref("Hill Dwarf"),
+                List.of(new ClassChoice(ref("Monk"), null, 2, List.of()))).build();
+        var sorcerer = document(SHEET_SCORES, ref("Testling"),
+                List.of(new ClassChoice(ref("Sorcerer"), ref("Draconic Bloodline"), 1, List.of()))).build();
+
+        Sheet monkSheet = calculator.calculate(monk);
+        Sheet sorcererSheet = calculator.calculate(sorcerer);
+
+        assertThat(monkSheet.armorClass().parts()).containsExactly(new Value.Part("Unarmored Defense", 10),
+                new Value.Part("Dexterity", 3), new Value.Part("Wisdom", 1));
+        assertThat(monkSheet.speed().parts()).containsExactly(new Value.Part("Hill Dwarf", 25),
+                new Value.Part("Unarmored Movement", 10));
+        assertThat(monkSheet.hitPointMaximum().parts()).contains(new Value.Part("Dwarven Toughness", 2));
+        assertThat(sorcererSheet.armorClass().total()).isEqualTo(16);
+        assertThat(sorcererSheet.hitPointMaximum().parts()).contains(new Value.Part("Draconic Resilience", 1));
     }
 
     @Test
