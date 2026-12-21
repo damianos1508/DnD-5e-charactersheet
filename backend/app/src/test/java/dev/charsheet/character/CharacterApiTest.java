@@ -119,6 +119,19 @@ class CharacterApiTest {
         assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void searchesContentAndShowsDetails() {
+        assertThat(mvc.get().uri("/api/content/search?type=RACE&query=elf")).hasStatusOk().bodyJson()
+                .extractingPath("$[*].name").asArray().containsExactly("Elf", "Half-Elf", "High Elf");
+        assertThat(mvc.get().uri("/api/content/search?type=RACE&query=elf")).bodyJson()
+                .extractingPath("$[0].attribution.source").isEqualTo("open5e");
+        assertThat(mvc.get().uri("/api/content/classes/warlock")).hasStatusOk().bodyJson()
+                .extractingPath("$.equipment").asString().contains("light crossbow");
+        assertThat(mvc.get().uri("/api/content/items/Spear")).hasStatusOk().bodyJson()
+                .extractingPath("$.weapon.damageDice").isEqualTo("1d6");
+        assertThat(mvc.get().uri("/api/content/races/Changeling")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
     private MvcTestResult post(String uri, String body) {
         return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
