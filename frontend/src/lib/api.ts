@@ -255,6 +255,12 @@ export async function saveCharacter(id: string, json: string): Promise<void> {
 	await request;
 }
 
+/** Whether the server has a PDF template; without one there is no export. */
+export async function pdfAvailable(load = fetch): Promise<boolean> {
+	const answer = await load('/api/pdf');
+	return answer.ok && ((await answer.json()) as { available: boolean }).available;
+}
+
 export async function deleteCharacter(id: string): Promise<void> {
 	await checked(fetch(`/api/characters/${id}`, { method: 'DELETE' }));
 }

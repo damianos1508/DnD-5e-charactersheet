@@ -74,6 +74,13 @@
 		}
 	}
 
+	async function downloadPdf() {
+		await save(); // the PDF is made from the stored character
+		if (status !== 'failed') {
+			window.location.href = `/api/characters/${id}/pdf`;
+		}
+	}
+
 	async function save() {
 		const json = JSON.stringify(doc);
 		if (json === saved) {
@@ -136,6 +143,16 @@
 		<span class={['status', { failed: status === 'failed' }]} role="status">
 			{status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Not saved'}
 		</span>
+		{#if data.pdf}
+			<button
+				class="pdf"
+				disabled={!sheet}
+				title={sheet ? 'Download as a filled PDF sheet' : 'Complete the character first'}
+				onclick={downloadPdf}
+			>
+				PDF
+			</button>
+		{/if}
 	</div>
 	<div class="stats">
 		<div class="stat">
@@ -660,6 +677,11 @@
 		flex: none;
 		font-size: 0.8rem;
 		color: var(--muted);
+	}
+	.pdf {
+		flex: none;
+		padding: 0.2rem 0.5rem;
+		font-size: 0.8rem;
 	}
 	.status.failed {
 		color: var(--danger);
