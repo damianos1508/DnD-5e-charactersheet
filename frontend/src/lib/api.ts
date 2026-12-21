@@ -1,5 +1,6 @@
 // Mirrors the Spring Boot API (backend/app, package dev.charsheet.character).
 import * as guest from './guest';
+import * as offline from './offline.svelte';
 
 export type Ability =
 	'STRENGTH' | 'DEXTERITY' | 'CONSTITUTION' | 'INTELLIGENCE' | 'WISDOM' | 'CHARISMA';
@@ -223,7 +224,7 @@ export type Calculation = { sheet: Sheet; problems: [] } | { sheet: null; proble
 /** Writing requests send back the token of the XSRF-TOKEN cookie, which /api/me hands out (ADR 16). */
 async function writeHeaders(): Promise<Record<string, string>> {
 	if (!xsrfToken()) {
-		await fetch('/api/me');
+		await request('/api/me');
 	}
 	return { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrfToken() ?? '' };
 }
@@ -235,6 +236,40 @@ function xsrfToken(): string | undefined {
 
 /** The server forgot the session, after a restart for instance. */
 export class LoggedOutError extends Error {}
+
+/** No answer from the server: no network, or no app behind the proxy while it is updated. */
+export class OfflineError extends Error {}
+
+async function request(url: string, init?: RequestInit, load = fetch): Promise<Response> {
+	let answer: Response;
+	try {
+		answer = await load(url, init);
+	} catch (error) {
+		// fetch fails with a TypeError when there is no network; an abort is something else.
+		if (error instanceof TypeError) {
+			offline.connection.unreachable = true;
+			throw new OfflineError();
+		}
+		throw error;
+	}
+	offline.connection.unreachable = [502, 503, 504].includes(answer.status);
+	if (offline.connection.unreachable) {
+		throw new OfflineError();
+	}
+	return answer;
+}
+
+/** The answer of the server, or without one what this browser kept. */
+async function orOffline<T>(answer: () => Promise<T>, kept: () => Promise<T>): Promise<T> {
+	try {
+		return await answer();
+	} catch (error) {
+		if (error instanceof OfflineError) {
+			return kept();
+		}
+		throw error;
+	}
+}
 
 async function checked(response: Promise<Response>): Promise<Response> {
 	const answer = await response;
@@ -257,13 +292,26 @@ let who: Promise<Me> | null = null;
 
 /** Asked once per page load. A player who just logged in takes over the guest's characters (ADR 16). */
 export async function me(): Promise<Me> {
-	who ??= (async () => {
-		const answer = (await (await checked(fetch('/api/me'))).json()) as Me;
-		if (answer.name !== null) {
-			await adoptGuestCharacters();
+	who ??= orOffline(
+		async () => {
+			const answer = (await (await checked(request('/api/me'))).json()) as Me;
+			if ((await offline.lastMe())?.name !== answer.name) {
+				await offline.forgetAll(); // someone else, or a guest who just logged in
+			}
+			await offline.rememberMe(answer);
+			if (answer.name !== null) {
+				await adoptGuestCharacters();
+			}
+			return answer;
+		},
+		async () => {
+			const last = await offline.lastMe();
+			if (last === null) {
+				throw new OfflineError();
+			}
+			return last;
 		}
-		return answer;
-	})();
+	);
 	try {
 		return await who;
 	} catch (error) {
@@ -290,7 +338,8 @@ export async function isGuest(): Promise<boolean> {
 }
 
 export async function logout(): Promise<void> {
-	await checked(fetch('/logout', { method: 'POST', headers: await writeHeaders() }));
+	await checked(request('/logout', { method: 'POST', headers: await writeHeaders() }));
+	await offline.forgetAll();
 }
 
 /** What the server fills in for fields a document leaves out, for the characters of guests. */
@@ -333,12 +382,43 @@ const BLANK: CharacterDocument = {
 /** The last save, so the list never shows a name from before it. */
 let saving: Promise<unknown> = Promise.resolve();
 
+/** Offline, the copies this browser kept. Online, the list also brings those copies up to date. */
 export async function listCharacters(): Promise<CharacterSummary[]> {
 	await saving;
-	if (await isGuest()) {
-		return guest.list();
+	return orOffline(
+		async () => {
+			const list = (await isGuest())
+				? guest.list()
+				: ((await (await checked(request('/api/characters'))).json()) as CharacterSummary[]);
+			copying ??= keepCopies(list).finally(() => (copying = null));
+			return list;
+		},
+		() => offline.copies()
+	);
+}
+
+let copying: Promise<void> | null = null;
+
+/** A copy of every listed character with its values; only the changed ones are fetched again. */
+async function keepCopies(list: CharacterSummary[]) {
+	try {
+		const kept = await offline.copies();
+		for (const old of kept.filter((copy) => !list.some(({ id }) => id === copy.id))) {
+			await offline.forget(old.id);
+		}
+		for (const summary of list) {
+			if (kept.some((copy) => copy.id === summary.id && copy.updatedAt === summary.updatedAt)) {
+				continue;
+			}
+			const document = await getCharacter(summary.id);
+			if (document !== null) {
+				const calculation = await calculate(JSON.stringify(document));
+				await offline.keep({ ...summary, document, calculation });
+			}
+		}
+	} catch {
+		// Offline or logged out: the next list tries again.
 	}
-	return (await checked(fetch('/api/characters'))).json() as Promise<CharacterSummary[]>;
 }
 
 export async function createCharacter(
@@ -350,7 +430,9 @@ export async function createCharacter(
 
 async function createOnServer(body: string): Promise<CharacterSummary> {
 	return (
-		await checked(fetch('/api/characters', { method: 'POST', headers: await writeHeaders(), body }))
+		await checked(
+			request('/api/characters', { method: 'POST', headers: await writeHeaders(), body })
+		)
 	).json() as Promise<CharacterSummary>;
 }
 
@@ -360,14 +442,19 @@ export async function getCharacter(id: string, load = fetch): Promise<CharacterD
 		const json = guest.get(id);
 		return json === null ? null : { ...BLANK, ...(JSON.parse(json) as Partial<CharacterDocument>) };
 	}
-	const answer = await load(`/api/characters/${id}`);
-	return answer.status === 404
-		? null
-		: ((await checked(Promise.resolve(answer))).json() as Promise<CharacterDocument>);
+	return orOffline(
+		async () => {
+			const answer = await request(`/api/characters/${id}`, undefined, load);
+			return answer.status === 404
+				? null
+				: ((await (await checked(Promise.resolve(answer))).json()) as CharacterDocument);
+		},
+		async () => (await offline.copy(id))?.document ?? null
+	);
 }
 
 export async function saveCharacter(id: string, json: string): Promise<void> {
-	const request = isGuest().then(async (inBrowser) => {
+	const pending = isGuest().then(async (inBrowser) => {
 		if (inBrowser) {
 			guest.save(id, json);
 			return;
@@ -375,11 +462,11 @@ export async function saveCharacter(id: string, json: string): Promise<void> {
 		const headers = await writeHeaders();
 		// keepalive lets the last change still arrive when the tab is closed.
 		await checked(
-			fetch(`/api/characters/${id}`, { method: 'PUT', headers, body: json, keepalive: true })
+			request(`/api/characters/${id}`, { method: 'PUT', headers, body: json, keepalive: true })
 		);
 	});
-	saving = request.catch(() => undefined);
-	await request;
+	saving = pending.catch(() => undefined);
+	await pending;
 }
 
 /** Whether the server has a PDF template; without one there is no export, and guests store nothing there. */
@@ -387,8 +474,13 @@ export async function pdfAvailable(load = fetch): Promise<boolean> {
 	if (await isGuest()) {
 		return false;
 	}
-	const answer = await load('/api/pdf');
-	return answer.ok && ((await answer.json()) as { available: boolean }).available;
+	return orOffline(
+		async () => {
+			const answer = await request('/api/pdf', undefined, load);
+			return answer.ok && ((await answer.json()) as { available: boolean }).available;
+		},
+		() => Promise.resolve(false)
+	);
 }
 
 export async function deleteCharacter(id: string): Promise<void> {
@@ -397,13 +489,13 @@ export async function deleteCharacter(id: string): Promise<void> {
 		return;
 	}
 	await checked(
-		fetch(`/api/characters/${id}`, { method: 'DELETE', headers: await writeHeaders() })
+		request(`/api/characters/${id}`, { method: 'DELETE', headers: await writeHeaders() })
 	);
 }
 
 export async function calculate(json: string): Promise<Calculation> {
 	const headers = await writeHeaders();
-	const answer = await fetch('/api/sheet', { method: 'POST', headers, body: json });
+	const answer = await request('/api/sheet', { method: 'POST', headers, body: json });
 	if (answer.status === 422) {
 		const problem = (await answer.json()) as { problems: string[] };
 		return { sheet: null, problems: problem.problems };
@@ -417,14 +509,14 @@ export async function searchContent(
 	signal?: AbortSignal
 ): Promise<SearchHit[]> {
 	const params = new URLSearchParams({ type, query });
-	return (await checked(fetch(`/api/content/search?${params}`, { signal }))).json() as Promise<
+	return (await checked(request(`/api/content/search?${params}`, { signal }))).json() as Promise<
 		SearchHit[]
 	>;
 }
 
 /** Null if there is no such entry, for example a name the player made up. */
 async function details<T>(path: string, name: string): Promise<T | null> {
-	const answer = await fetch(`/api/content/${path}/${encodeURIComponent(name)}`);
+	const answer = await request(`/api/content/${path}/${encodeURIComponent(name)}`);
 	return answer.status === 404
 		? null
 		: ((await checked(Promise.resolve(answer))).json() as Promise<T>);

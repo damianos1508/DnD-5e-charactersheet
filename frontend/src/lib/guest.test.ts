@@ -57,7 +57,9 @@ describe('guest mode', () => {
 
 		expect(await api.listCharacters()).toEqual([]);
 		expect(await api.getCharacter(id)).toBeNull();
-		expect(fetch).toHaveBeenCalledTimes(1); // /api/me only
+		// The characters never go to the server, only to have their values calculated for reading offline.
+		const urls = vi.mocked(fetch).mock.calls.map(([url]) => url);
+		expect(urls.every((url) => url === '/api/me' || url === '/api/sheet')).toBe(true);
 	});
 
 	it('hands them to the account when the guest logs in', async () => {

@@ -1,0 +1,126 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CharacterSummary, Me } from './api';
+
+/** The browser's Cache Storage, kept across page loads within a test. */
+let cached: Map<string, string>;
+/** What the fake server has; null while it cannot be reached. */
+let server: { me: Me; characters: CharacterSummary[] } | null;
+let requests: string[];
+
+const THORN = { id: 'thorn', name: 'Thorn', updatedAt: '2026-12-21T10:00:00Z' };
+const BRIAR = { id: 'briar', name: 'Briar', updatedAt: '2026-12-21T11:00:00Z' };
+const ALICE = { loginEnabled: true, name: 'Alice' };
+
+function answer(url: string, init?: RequestInit): Response {
+	if (server === null) {
+		throw new TypeError('Failed to fetch');
+	}
+	const found = server.characters.find(({ id }) => url === `/api/characters/${id}`);
+	if (url === '/api/me') {
+		return Response.json(server.me);
+	}
+	if (url === '/logout') {
+		return new Response(null, { status: 200 });
+	}
+	if (url === '/api/characters') {
+		return Response.json(server.characters);
+	}
+	if (found) {
+		return Response.json({ name: found.name });
+	}
+	if (url === '/api/sheet') {
+		return Response.json({
+			proficiencyBonus: (JSON.parse(init?.body as string) as { name: string }).name
+		});
+	}
+	return new Response(null, { status: 404 });
+}
+
+/** A fresh page load. */
+async function load() {
+	vi.resetModules();
+	vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' });
+	vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined }); // no guest characters
+	vi.stubGlobal(
+		'fetch',
+		vi.fn((url: string, init?: RequestInit) => {
+			requests.push(url);
+			return Promise.resolve().then(() => answer(url, init));
+		})
+	);
+	vi.stubGlobal('caches', {
+		open: () =>
+			Promise.resolve({
+				match: (key: string) => {
+					const path = new URL(key, 'http://app').pathname;
+					return Promise.resolve(cached.has(path) ? new Response(cached.get(path)) : undefined);
+				},
+				put: async (key: string, response: Response) => {
+					cached.set(key, await response.text());
+				},
+				delete: (key: string) => Promise.resolve(cached.delete(key)),
+				keys: () => Promise.resolve([...cached.keys()].map((key) => ({ url: `http://app${key}` })))
+			}),
+		delete: () => Promise.resolve(cached.clear())
+	});
+	return { api: await import('./api'), offline: await import('./offline.svelte') };
+}
+
+/** Lists the characters and waits until the copies are made in the background. */
+async function list(api: typeof import('./api')) {
+	const characters = await api.listCharacters();
+	await new Promise((resolve) => setTimeout(resolve, 20)); // the fake server answers at once
+	return characters;
+}
+
+describe('offline copies', () => {
+	beforeEach(() => {
+		cached = new Map();
+		server = { me: ALICE, characters: [THORN, BRIAR] };
+		requests = [];
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('keep every listed character with its values to read it without a connection', async () => {
+		await list((await load()).api);
+
+		server = null;
+		const { api, offline } = await load();
+
+		expect(await api.listCharacters()).toMatchObject([BRIAR, THORN]);
+		expect(await api.getCharacter('thorn')).toEqual({ name: 'Thorn' });
+		expect((await offline.copy('thorn'))?.calculation.sheet).toEqual({ proficiencyBonus: 'Thorn' });
+		expect(await api.pdfAvailable()).toBe(false);
+		expect(offline.isOffline()).toBe(true);
+	});
+
+	it('fetch again only what changed, and drop what is gone', async () => {
+		await list((await load()).api);
+		server = { me: ALICE, characters: [{ ...THORN, updatedAt: '2026-12-21T12:00:00Z' }] };
+		requests = [];
+
+		const { api, offline } = await load();
+		await list(api);
+
+		expect(requests).toEqual(['/api/me', '/api/characters', '/api/characters/thorn', '/api/sheet']);
+		expect((await offline.copies()).map(({ id }) => id)).toEqual(['thorn']);
+	});
+
+	it('are forgotten when someone else logs in, or the player logs out', async () => {
+		await list((await load()).api);
+		server = { me: { loginEnabled: true, name: 'Bob' }, characters: [] };
+
+		const { api, offline } = await load();
+		await api.me();
+		expect(await offline.copies()).toEqual([]);
+
+		await list((await load()).api); // Bob's own characters: none
+		server = { me: ALICE, characters: [THORN] };
+		const again = await load();
+		await list(again.api);
+		await again.api.logout();
+		expect(cached.size).toBe(0);
+	});
+});
