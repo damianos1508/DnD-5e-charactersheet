@@ -71,7 +71,7 @@ One image holds the whole app: Spring Boot serves the API and the built frontend
 Requirements: a server with Docker, a domain whose DNS points to it, and the ports 80 and 443 open.
 
 1. In the Discord Developer Portal, add the redirect `https://<your domain>/login/oauth2/code/discord` to your application.
-2. Clone the repository on the server, copy `.env.example` to `.env`, and set a strong `POSTGRES_PASSWORD`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SITE_ADDRESS` (your domain, such as `charsheet.example.org`) and `CHARSHEET_IMAGE` (the image from the CI).
+2. Clone the repository on the server, copy `.env.example` to `.env`, and set a strong `POSTGRES_PASSWORD`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SITE_ADDRESS` (your domain, such as `charsheet.example.org`) and `CHARSHEET_IMAGE` (the image from the CI). Then make it readable for you only with `chmod 600 .env`, since it holds the Discord secret and the database password.
 3. Start it:
 
    ```sh

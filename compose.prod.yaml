@@ -2,12 +2,20 @@
 # docker compose -f compose.prod.yaml up -d
 name: charsheet-prod
 
+# Docker keeps the logs of a container without limit; this keeps at most 3 × 10 MB per service.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   app:
     # Built locally with --build, or pulled from GitHub Container Registry on the server.
     image: ${CHARSHEET_IMAGE:-charsheet:local}
     build: .
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
@@ -30,6 +38,7 @@ services:
   postgres:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -43,6 +52,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     ports:
       - "80:80"
       - "443:443"
