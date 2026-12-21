@@ -1,0 +1,60 @@
+# The app on a server: Caddy in front for HTTPS, the app, and its database (ADR 17, "Deployment" in the README).
+# docker compose -f compose.prod.yaml up -d
+name: charsheet-prod
+
+services:
+  app:
+    # Built locally with --build, or pulled from GitHub Container Registry on the server.
+    image: ${CHARSHEET_IMAGE:-charsheet:local}
+    build: .
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      # Without a login every visitor would share one player's characters (ADR 16).
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?an instance on a server needs the login with Discord}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?an instance on a server needs the login with Discord}
+      CONTENT_WIKIDOT_ENABLED: ${CONTENT_WIKIDOT_ENABLED:-false}
+      # A path below local/, which is mounted read-only. Empty: no PDF export.
+      PDF_TEMPLATE: ${PDF_TEMPLATE:-}
+      # Caddy passes on the address the browser used, so Discord returns there and cookies are secure on HTTPS.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    volumes:
+      - ./local:/app/local:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set the domain of the server, or http://localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

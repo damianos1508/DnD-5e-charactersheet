@@ -1,0 +1,9 @@
+# Only the sources go into the build: never .env, local/ or a copy of the character sheet.
+*
+!frontend
+!backend
+**/node_modules
+**/target
+**/*.pdf
+frontend/build
+frontend/.svelte-kit

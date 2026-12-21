@@ -1,0 +1,6 @@
+# A domain such as charsheet.example.org gets HTTPS from Let's Encrypt on its own;
+# http://localhost stays plain HTTP for a test on your own machine.
+{$SITE_ADDRESS} {
+	encode
+	reverse_proxy app:8081
+}
