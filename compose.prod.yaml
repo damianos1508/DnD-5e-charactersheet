@@ -28,7 +28,7 @@ services:
       # A path below local/, which is mounted read-only. Empty: no PDF export.
       PDF_TEMPLATE: ${PDF_TEMPLATE:-}
       # Caddy passes on the address the browser used, so Discord returns there and cookies are secure on HTTPS.
-      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SERVER_REQUEST_HEADER_FORWARDED_STRATEGY: web-server
     volumes:
       - ./local:/app/local:ro
     depends_on:
