@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.charsheet.rules.DerivedValue.Part;
 import dev.charsheet.rules.Target.AbilityScore;
 import dev.charsheet.rules.Target.SavingThrow;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -359,6 +360,17 @@ class RulesEngineTest {
                 .containsExactly(3, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
+    @Test
+    void inventoryWeightIsCorrect() {
+        assertThat(loadOf(0, new InventoryItem("Arrow", new BigDecimal("0.05"), 20))).isEqualByComparingTo("1");
+        assertThat(loadOf(0, new InventoryItem("Arrow", new BigDecimal("0.05"), 10))).isEqualByComparingTo("0.5");
+        assertThat(loadOf(75, new InventoryItem("Arrow", new BigDecimal("0.05"), 20),
+                new InventoryItem("Chain shirt", new BigDecimal("20"), 1)))
+                .isEqualByComparingTo("22.5");
+        assertThat(loadOf(0)).isEqualByComparingTo("0");
+        assertThat(loadOf(75)).isEqualByComparingTo("1.5");
+    }
+
     static Map<Ability, Integer> scores(int str, int dex, int con, int intelligence, int wis, int cha) {
         return Map.of(STRENGTH, str, DEXTERITY, dex, CONSTITUTION, con,
                 INTELLIGENCE, intelligence, WISDOM, wis, CHARISMA, cha);
@@ -378,6 +390,11 @@ class RulesEngineTest {
 
     private static List<Integer> slotsFor(ClassLevel... levels) {
         return new RulesEngine(build(scores(10, 10, 10, 10, 10, 10), List.of(levels))).spellSlots();
+    }
+
+    private static BigDecimal loadOf(int coins, InventoryItem... items) {
+        return new RulesEngine(new CharacterBuild(scores(10, 10, 10, 10, 10, 10), List.of(warlock(1)), false,
+                Optional.empty(), List.of(), List.of(), List.of(items), coins)).totalLoad();
     }
 
     private static DerivedValue armorClass(

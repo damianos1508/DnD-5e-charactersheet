@@ -1,6 +1,7 @@
 package dev.charsheet.rules;
 
 import dev.charsheet.rules.DerivedValue.Part;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -17,6 +18,8 @@ public final class RulesEngine {
 
     private static final int MEDIUM_ARMOR_DEXTERITY_CAP = 2;
     private static final int MULTICLASS_MINIMUM_SCORE = 13;
+    /** 50 coins weigh a pound. */
+    private static final BigDecimal COIN_WEIGHT = new BigDecimal("0.02");
 
     private final CharacterBuild build;
     private List<Modifier> modifiers;
@@ -115,8 +118,8 @@ public final class RulesEngine {
         boolean multiclass = spellcastingClasses > 1;
 
         int casterLevel = 0;
-        int halfProgression = 0;
-        int thirdProgression = 0;
+        int halfProgression;
+        int thirdProgression;
         for (ClassLevel classLevel : build.classLevels()) {
             int level = classLevel.level();
             if (multiclass) {
@@ -166,6 +169,16 @@ public final class RulesEngine {
     /** In pounds. Above the carrying capacity, speed drops to 5 feet. */
     public int pushDragLiftLimit() {
         return 2 * carryingCapacity();
+    }
+
+    /** In pounds: every inventory line plus the coins. */
+    public BigDecimal totalLoad() {
+        BigDecimal total = BigDecimal.ZERO;
+        for (InventoryItem item : build.inventory()) {
+            total = total.add(item.weight().multiply(BigDecimal.valueOf(item.quantity())));
+        }
+        total = total.add(COIN_WEIGHT.multiply(BigDecimal.valueOf(build.coins())));
+        return total;
     }
 
     private int levelsWith(CharacterClass.Progression progression) {
