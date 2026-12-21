@@ -21,7 +21,8 @@ The SRD lacks much that players use, such as the Hexblade, the Changeling or the
 - A single page is fetched the first time its entry is needed, and stored with its HTML.
 - A name the list does not contain causes no request.
 - A listed page that is gone is stored empty, so it is not asked for again.
-- A failed request is logged and retried next time, because the site may be back.
+- A failed request is logged, and Wikidot is left alone for five minutes, so a site that is down does not make every lookup wait for a timeout. After that it is asked again.
+- Lookups at the same time fetch a page only once.
 
 Refreshing pages after some days was rejected as more requests for rare corrections.
 
@@ -29,12 +30,15 @@ Refreshing pages after some days was rejected as more requests for rare correcti
 
 **Names from the list pages feed the search.** This lets the autocompletion suggest Hexblade or Changeling, while the page itself is fetched only when it is picked. A name both providers know is shown once, from Open5e.
 
-**Unearthed Arcana is allowed and marked, the 2024 playtest is not.** UA entries keep their "(UA)" and the source book in the attribution. Pages whose source names the 2024 playtest ("One D&D", "Playtest", UA from 2022 to 2024) are ignored, because the project covers the 2014 rules only.
+**Unearthed Arcana is allowed and marked, the 2024 playtest is not.** UA entries carry "(UA)" in their name; the race list lacks it, so it is added from the page path (`-ua`). The attribution names the UA article, and the wizard says that it is playtest material. Pages whose source names the 2024 playtest ("One D&D", "Playtest", UA from 2022 to 2024) are ignored, because the project covers the 2014 rules only.
 
-**Where a page has several versions, the player chooses.** Pages such as Changeling hold the Monsters of the Multiverse, Eberron and UA versions. Part 2 lets the player pick one of them.
+**Where a page has several versions, the player chooses.** Pages such as Changeling hold the Monsters of the Multiverse, Eberron and UA versions, one per top heading. When such a page is fetched, each version gets its own cache entry, such as "Changeling (Eberron - Rising from the Last War)", so the search offers it. The race without a version is read as its first version, and lists the versions as its subraces. The sheet then asks the player to pick one, and the wizard shows them as buttons, as for the subraces from Open5e. A separate endpoint that answers "pick a version" was rejected, because subraces already work this way.
+
+**Background variants are left out for now.** Links such as Gladiator point to a section of the Entertainer page. They are skipped, and the player picks the main background.
 
 ## Consequences
 
 - Tests use invented pages in `backend/app/src/test/resources/wikidot` and a small local HTTP server.
 - The parsers depend on the site's HTML. If it changes, they answer empty and log what failed, and the sheet treats the entry as unknown.
+- Race traits are recognised as bold names that end in a full stop. Subraces described on a race page, such as the Aasimar's, end up among its traits.
 - The 2024 playtest is recognised by words in the source line. A playtest page that names its source differently would get through.
