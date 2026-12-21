@@ -35,7 +35,8 @@
 			return [];
 		}
 		return [
-			`From ${attribution.licenseNote}.`,
+			// A page without a book line has a note that starts with "via".
+			`${attribution.licenseNote.startsWith('via') ? 'Taken' : 'From'} ${attribution.licenseNote}.`,
 			...(attribution.licenseNote.startsWith('Unearthed Arcana')
 				? [
 						'Unearthed Arcana is playtest material that never became final. Ask your DM before you use it.'
@@ -85,7 +86,8 @@
 							...details.features
 								.filter((f) => f.levels.includes(1))
 								.map((f) => ({ title: `${f.name} (level 1)`, text: f.description }))
-						]
+						],
+						notes: notes(details.attribution)
 					}
 				);
 			}

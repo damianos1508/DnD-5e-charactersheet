@@ -92,6 +92,7 @@ export interface ClassDetails {
 	proficiencies: string;
 	equipment: string;
 	features: { name: string; description: string; levels: number[] }[];
+	attribution: Attribution;
 }
 
 export interface Background {
