@@ -1,0 +1,241 @@
+# Fills the German character sheet by André Taendler, version 2.8.2 (ADR 14).
+# The PDF itself is copyrighted and never part of the repository: PDF_TEMPLATE points to your own copy.
+# The value names are those of PdfValues.
+
+# PDF field: value. Several fields with the same value form one text that flows from field to field;
+# what is left after the last one goes onto an extra page.
+fields:
+  Charaktername_page1: name
+  Charaktername_page2: name
+  Spielername: player
+  KlasseUndStufe: classes
+  Volk: race
+  Hintergrund: background
+  Erfahrungspunkte: experiencePoints
+  Gesinnung: alignment
+
+  Str: ability.STRENGTH.score
+  Ges: ability.DEXTERITY.score
+  Kon: ability.CONSTITUTION.score
+  Int: ability.INTELLIGENCE.score
+  Wei: ability.WISDOM.score
+  Cha: ability.CHARISMA.score
+  StrMod: ability.STRENGTH.modifier
+  GesMod: ability.DEXTERITY.modifier
+  KonMod: ability.CONSTITUTION.modifier
+  IntMod: ability.INTELLIGENCE.modifier
+  WeiMod: ability.WISDOM.modifier
+  ChaMod: ability.CHARISMA.modifier
+
+  StrRW: save.STRENGTH
+  GesRW: save.DEXTERITY
+  KonRW: save.CONSTITUTION
+  IntRW: save.INTELLIGENCE
+  WeiRW: save.WISDOM
+  ChaRW: save.CHARISMA
+  StrProf: save.STRENGTH.proficient
+  GesProf: save.DEXTERITY.proficient
+  KonProf: save.CONSTITUTION.proficient
+  IntProf: save.INTELLIGENCE.proficient
+  WeiProf: save.WISDOM.proficient
+  ChaProf: save.CHARISMA.proficient
+
+  AkrobatikGes: skill.ACROBATICS
+  MitTierenUmgehenWei: skill.ANIMAL_HANDLING
+  ArkaneKundeInt: skill.ARCANA
+  AthletikStr: skill.ATHLETICS
+  TäuschenCha: skill.DECEPTION
+  GeschichteInt: skill.HISTORY
+  MotivErkennenWei: skill.INSIGHT
+  EinschüchternCha: skill.INTIMIDATION
+  NachforschungenInt: skill.INVESTIGATION
+  HeilkundeWei: skill.MEDICINE
+  NaturkundeInt: skill.NATURE
+  WahrnehmungWei: skill.PERCEPTION
+  AuftretenCha: skill.PERFORMANCE
+  ÜberzeugenCha: skill.PERSUASION
+  ReligionInt: skill.RELIGION
+  FingerfertigkeitGes: skill.SLEIGHT_OF_HAND
+  HeimlichkeitGes: skill.STEALTH
+  ÜberlebenskunstWei: skill.SURVIVAL
+  AkrobatikProf: skill.ACROBATICS.proficient
+  MitTierenUmgehenProf: skill.ANIMAL_HANDLING.proficient
+  ArkaneKundeProf: skill.ARCANA.proficient
+  AthletikProf: skill.ATHLETICS.proficient
+  TäuschenProf: skill.DECEPTION.proficient
+  GeschichteProf: skill.HISTORY.proficient
+  MotivErkennenProf: skill.INSIGHT.proficient
+  EinschüchternProf: skill.INTIMIDATION.proficient
+  NachforschungenProf: skill.INVESTIGATION.proficient
+  HeilkundeProf: skill.MEDICINE.proficient
+  NaturkundeProf: skill.NATURE.proficient
+  WahrnehmungProf: skill.PERCEPTION.proficient
+  AuftretenProf: skill.PERFORMANCE.proficient
+  ÜberzeugenProf: skill.PERSUASION.proficient
+  ReligionProf: skill.RELIGION.proficient
+  FingerfertigkeitProf: skill.SLEIGHT_OF_HAND.proficient
+  HeimlichkeitProf: skill.STEALTH.proficient
+  ÜberlebenskunstProf: skill.SURVIVAL.proficient
+  AkrobatikExp: skill.ACROBATICS.expertise
+  MitTierenUmgehenExp: skill.ANIMAL_HANDLING.expertise
+  ArkaneKundeExp: skill.ARCANA.expertise
+  AthletikExp: skill.ATHLETICS.expertise
+  TäuschenExp: skill.DECEPTION.expertise
+  GeschichteExp: skill.HISTORY.expertise
+  MotivErkennenExp: skill.INSIGHT.expertise
+  EinschüchternExp: skill.INTIMIDATION.expertise
+  NachforschungenExp: skill.INVESTIGATION.expertise
+  HeilkundeExp: skill.MEDICINE.expertise
+  NaturkundeExp: skill.NATURE.expertise
+  WahrnehmungExp: skill.PERCEPTION.expertise
+  AuftretenExp: skill.PERFORMANCE.expertise
+  ÜberzeugenExp: skill.PERSUASION.expertise
+  ReligionExp: skill.RELIGION.expertise
+  FingerfertigkeitExp: skill.SLEIGHT_OF_HAND.expertise
+  HeimlichkeitExp: skill.STEALTH.expertise
+  ÜberlebenskunstExp: skill.SURVIVAL.expertise
+
+  Übungsbonus: proficiencyBonus
+  Alleskoenner: jackOfAllTrades
+  Inspiration: inspiration
+  PassiveWeisheit: passivePerception
+  Rüstungsklasse: armorClass
+  Initiative: initiative
+  Bewegungsrate: speed
+  TrefferpunkteMaximum: hitPointMaximum
+  AktTrefferpunkte: currentHitPoints
+  TempTrefferpunkte: temporaryHitPoints
+  GesamtTW: hitDice
+  RWErfolg1: deathSaves.success.1
+  RWErfolg2: deathSaves.success.2
+  RWErfolg3: deathSaves.success.3
+  RWFehlschlag1: deathSaves.failure.1
+  RWFehlschlag2: deathSaves.failure.2
+  RWFehlschlag3: deathSaves.failure.3
+
+  PM: coins.platinum
+  GM: coins.gold
+  EM: coins.electrum
+  SM: coins.silver
+  KM: coins.copper
+  Gesamtlast: totalLoad
+  MaxAnhebenSchiebenZiehen: pushDragLift
+
+  Zauberklasse: spellcasting.classes
+  AttributZauberwirken: spellcasting.ability
+  ZauberRettungswurfSG: spellcasting.saveDc
+  ZauberAngriffsbonus: spellcasting.attackBonus
+  ZauberplätzeGesamt1: spellSlots.1
+  ZauberplätzeGesamt2: spellSlots.2
+  ZauberplätzeGesamt3: spellSlots.3
+  ZauberplätzeGesamt4: spellSlots.4
+  ZauberplätzeGesamt5: spellSlots.5
+  ZauberplätzeGesamt6: spellSlots.6
+  ZauberplätzeGesamt7: spellSlots.7
+  ZauberplätzeGesamt8: spellSlots.8
+  ZauberplätzeGesamt9: spellSlots.9
+
+  Persönlichkeitsmerkmale: personalityTraits
+  Ideale: ideals
+  Bindungen: bonds
+  Makel: flaws
+  Aussehen: appearance
+  Hintergrundgeschichte1: backstory
+  Hintergrundgeschichte2: backstory
+  Werdegang1: notes
+  Werdegang2: notes
+  Rassenmerkmale: raceTraits
+  Klassenmerkmale1: features
+  Klassenmerkmale2: features
+
+# Numbered values such as attack.1.name. "slots" are the numbers of the rows on the sheet, filled in order;
+# {n} in a field name stands for the row. Items without a free row go onto an extra page under "heading".
+lists:
+  attack:
+    heading: Attacks
+    slots: 1-5
+    fields:
+      Angriff{n}: name
+      Bonus{n}: bonus
+      Schaden{n}: damage
+      Schadentyp{n}: damageType
+      Attr{n}: ability
+      ÜB{n}: proficient
+  item:
+    heading: Equipment
+    slots: 1-38, 42-55
+    fields:
+      Inventar{n}: name
+      InventarAnz{n}: quantity
+      InventarGew{n}: weight
+  attuned:
+    heading: Attuned magic items
+    slots: 39-41
+    fields:
+      Inventar{n}: name
+      InventarAnz{n}: quantity
+      InventarGew{n}: weight
+  spell.0:
+    heading: Cantrips
+    slots: 1-8
+    fields:
+      Zaubertrick{n}: name
+  spell.1:
+    heading: 1st level spells
+    slots: 1-13
+    fields:
+      Zauber1_{n}: name
+  spell.2:
+    heading: 2nd level spells
+    slots: 1-13
+    fields:
+      Zauber2_{n}: name
+  spell.3:
+    heading: 3rd level spells
+    slots: 1-13
+    fields:
+      Zauber3_{n}: name
+  spell.4:
+    heading: 4th level spells
+    slots: 1-13
+    fields:
+      Zauber4_{n}: name
+  spell.5:
+    heading: 5th level spells
+    slots: 1-9
+    fields:
+      Zauber5_{n}: name
+  spell.6:
+    heading: 6th level spells
+    slots: 1-9
+    fields:
+      Zauber6_{n}: name
+  spell.7:
+    heading: 7th level spells
+    slots: 1-9
+    fields:
+      Zauber7_{n}: name
+  spell.8:
+    heading: 8th level spells
+    slots: 1-7
+    fields:
+      Zauber8_{n}: name
+  spell.9:
+    heading: 9th level spells
+    slots: 1-7
+    fields:
+      Zauber9_{n}: name
+  spell.unknown:
+    heading: Spells not found in the rules content
+    slots: ""
+    fields: {}
+
+# What a choice field shows for a value.
+options:
+  Attr{n}:
+    STRENGTH: Stä
+    DEXTERITY: Ges
+    CONSTITUTION: Kon
+    INTELLIGENCE: Int
+    WISDOM: Wei
+    CHARISMA: Cha

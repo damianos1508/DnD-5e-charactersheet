@@ -5,12 +5,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.charsheet.content.ContentType;
 import dev.charsheet.content.cache.CachedEntry;
 import dev.charsheet.content.cache.ContentCache;
+import dev.charsheet.pdf.MiniForm;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +25,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.context.WebApplicationContext;
@@ -47,6 +55,13 @@ class CharacterApiTest {
     private JsonMapper json;
 
     private MockMvcTester mvc;
+
+    @DynamicPropertySource
+    static void pdfTemplate(DynamicPropertyRegistry registry) throws IOException {
+        Path form = MiniForm.write(Files.createTempDirectory("charsheet").resolve("form.pdf"));
+        form.toFile().deleteOnExit();
+        registry.add("charsheet.pdf.template", form::toString);
+    }
 
     @BeforeEach
     void setUp() throws IOException {
@@ -130,6 +145,39 @@ class CharacterApiTest {
         assertThat(mvc.get().uri("/api/content/items/Spear")).hasStatusOk().bodyJson()
                 .extractingPath("$.weapon.damageDice").isEqualTo("1d6");
         assertThat(mvc.get().uri("/api/content/races/Changeling")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void exportsAFilledPdf() throws IOException {
+        String location = post("/api/characters", """
+                {"name": "Vex", "race": {"name": "High Elf", "source": "open5e"},
+                 "classes": [{"characterClass": {"name": "Warlock", "source": "open5e"},
+                              "subclass": {"name": "The Fiend", "source": "open5e"}, "level": 1}],
+                 "abilityScores": {"STRENGTH": 8, "DEXTERITY": 14, "CONSTITUTION": 14,
+                                   "INTELLIGENCE": 10, "WISDOM": 10, "CHARISMA": 16},
+                 "attacks": [{"name": "Eldritch Blast", "ability": "CHARISMA", "proficient": true,
+                              "damage": "1d10 force"}]}
+                """).getResponse().getHeader(HttpHeaders.LOCATION);
+        String draft = post("/api/characters", "{}").getResponse().getHeader(HttpHeaders.LOCATION);
+
+        MvcTestResult export = mvc.get().uri(location + "/pdf").exchange();
+
+        assertThat(mvc.get().uri("/api/pdf")).hasStatusOk().bodyJson().extractingPath("$.available").isEqualTo(true);
+        assertThat(export).hasStatusOk().hasContentType(MediaType.APPLICATION_PDF);
+        assertThat(export.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("Vex.pdf");
+        try (PDDocument pdf = Loader.loadPDF(export.getResponse().getContentAsByteArray())) {
+            PDAcroForm form = pdf.getDocumentCatalog().getAcroForm();
+            assertThat(form.getField("Charaktername_page1").getValueAsString()).isEqualTo("Vex");
+            assertThat(form.getField("Volk").getValueAsString()).isEqualTo("High Elf");
+            assertThat(form.getField("StrMod").getValueAsString()).isEqualTo("-1");
+            assertThat(form.getField("Bonus1").getValueAsString()).isEqualTo("+5");
+            assertThat(form.getField("Schaden1").getValueAsString()).isEqualTo("1d10 +3");
+            assertThat(form.getField("Schadentyp1").getValueAsString()).isEqualTo("force");
+            assertThat(form.getField("Klassenmerkmale1").getValueAsString())
+                    .startsWith("Warlock 1: Otherworldly Patron\nWarlock 1: Pact");
+        }
+        assertThat(mvc.get().uri(draft + "/pdf")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(mvc.get().uri("/api/characters/" + UUID.randomUUID() + "/pdf")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     private MvcTestResult post(String uri, String body) {

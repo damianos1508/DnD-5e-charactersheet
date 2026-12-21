@@ -15,6 +15,11 @@ spring:
 server:
   # Not 8080, which other local services commonly occupy. Override with SERVER_PORT.
   port: 8081
+charsheet:
+  pdf:
+    # Your copy of the blank character sheet by André Taendler, version 2.8.2. It is copyrighted and never part of
+    # the repository. Without it the app offers no PDF export.
+    template: "${PDF_TEMPLATE:}"
 content:
   open5e:
     base-url: "https://api.open5e.com/v2"
