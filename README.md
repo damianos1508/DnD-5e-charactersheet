@@ -2,7 +2,7 @@
 
 A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It will calculate all derived values, explain how each one came about, and export the result as a filled-in character sheet PDF.
 
-**Status:** the rules engine (M1) and SRD content from Open5e (M2) are done. Characters can be created, edited and deleted in the browser; the guided creation and the content search follow in M3.
+**Status:** the rules engine (M1) and SRD content from Open5e (M2) are done. Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content, and deleted in the browser.
 
 | Milestone | Content                                       | Done |
 | --------- | --------------------------------------------- | ---- |
