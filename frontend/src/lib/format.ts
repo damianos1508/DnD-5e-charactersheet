@@ -1,0 +1,50 @@
+import type { Value } from './api';
+
+const MINUS = '−';
+
+/** "2", "−1": with a real minus sign, which reads better than a hyphen. */
+function plain(n: number): string {
+	return n < 0 ? `${MINUS}${-n}` : String(n);
+}
+
+/** "+2", "−1", "+0": how bonuses are written on a character sheet. */
+export function signed(n: number): string {
+	return n < 0 ? `${MINUS}${-n}` : `+${n}`;
+}
+
+/** "15 = Chain Shirt 13 + Dexterity 2", for the explanation bar. */
+export function explain(value: Value): string {
+	const parts = value.parts.map((part, i) => {
+		if (i === 0) {
+			return `${part.label} ${plain(part.value)}`;
+		}
+		return `${part.value < 0 ? MINUS : '+'} ${part.label} ${Math.abs(part.value)}`;
+	});
+	const text = `${plain(value.total)} = ${parts.join(' ')}`;
+	if (value.advantage && value.disadvantage) {
+		return `${text}. Advantage and disadvantage cancel out.`;
+	}
+	if (value.advantage) {
+		return `${text}, with advantage`;
+	}
+	return value.disadvantage ? `${text}, with disadvantage` : text;
+}
+
+/** "5, 3 7" → [5, 3, 7]; anything that is not a whole number is dropped. */
+export function parseNumbers(text: string): number[] {
+	return text
+		.split(/[\s,;]+/)
+		.filter((word) => word !== '')
+		.map(Number)
+		.filter(Number.isInteger);
+}
+
+/** Adds the item if missing, removes it otherwise. For checkboxes backed by a list. */
+export function toggle<T>(list: T[], item: T): void {
+	const index = list.indexOf(item);
+	if (index < 0) {
+		list.push(item);
+	} else {
+		list.splice(index, 1);
+	}
+}

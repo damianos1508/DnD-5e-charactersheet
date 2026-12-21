@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import type { Value } from './api';
+import { explain, parseNumbers, signed, toggle } from './format';
+
+const value = (total: number, ...parts: [string, number][]): Value => ({
+	total,
+	parts: parts.map(([label, v]) => ({ label, value: v })),
+	advantage: false,
+	disadvantage: false
+});
+
+describe('signed', () => {
+	it('writes bonuses with their sign', () => {
+		expect([signed(2), signed(0), signed(-1)]).toEqual(['+2', '+0', '−1']);
+	});
+});
+
+describe('explain', () => {
+	it('adds up the parts', () => {
+		expect(explain(value(15, ['Chain Shirt', 13], ['Dexterity', 2]))).toBe(
+			'15 = Chain Shirt 13 + Dexterity 2'
+		);
+	});
+
+	it('writes negative parts as subtraction', () => {
+		expect(explain(value(-2, ['Strength', -2]))).toBe('−2 = Strength −2');
+		expect(explain(value(9, ['Base', 10], ['Strength', -1]))).toBe('9 = Base 10 − Strength 1');
+	});
+
+	it('names advantage and disadvantage, and that both cancel out', () => {
+		const stealth = value(3, ['Dexterity', 3]);
+		expect(explain({ ...stealth, disadvantage: true })).toBe('3 = Dexterity 3, with disadvantage');
+		expect(explain({ ...stealth, advantage: true })).toBe('3 = Dexterity 3, with advantage');
+		expect(explain({ ...stealth, advantage: true, disadvantage: true })).toBe(
+			'3 = Dexterity 3. Advantage and disadvantage cancel out.'
+		);
+	});
+});
+
+describe('parseNumbers', () => {
+	it('reads whole numbers separated by commas or spaces', () => {
+		expect(parseNumbers(' 5, 3 7;2 ')).toEqual([5, 3, 7, 2]);
+	});
+
+	it('drops what is not a whole number', () => {
+		expect(parseNumbers('4, x, 2.5, ')).toEqual([4]);
+		expect(parseNumbers('')).toEqual([]);
+	});
+});
+
+describe('toggle', () => {
+	it('adds a missing item and removes a present one', () => {
+		const list = ['WISDOM'];
+		toggle(list, 'CHARISMA');
+		expect(list).toEqual(['WISDOM', 'CHARISMA']);
+		toggle(list, 'WISDOM');
+		expect(list).toEqual(['CHARISMA']);
+	});
+});
