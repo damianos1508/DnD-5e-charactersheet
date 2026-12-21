@@ -2,6 +2,8 @@
 import type { CharacterSummary } from './api';
 
 const KEY = 'charsheet.guest-characters';
+/** The server's limit (ADR 16), so that every guest character can move into an account. */
+const MAX_BYTES = 64 * 1024;
 
 interface Stored {
 	name: string;
@@ -30,6 +32,9 @@ export function get(id: string): string | null {
 }
 
 export function save(id: string, json: string): CharacterSummary {
+	if (new TextEncoder().encode(json).length > MAX_BYTES) {
+		throw new Error('The character is larger than the server takes.');
+	}
 	const name = (JSON.parse(json) as { name?: string }).name ?? '';
 	const updatedAt = new Date().toISOString();
 	write({ ...read(), [id]: { name, updatedAt, json } });

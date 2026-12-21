@@ -21,6 +21,9 @@ async function load(me: Me) {
 				return Promise.resolve(Response.json(me));
 			}
 			if (url === '/api/characters' && init?.method === 'POST') {
+				if ((init.body as string).length > 64 * 1024) {
+					return Promise.resolve(new Response(null, { status: 413 }));
+				}
 				created.push(init.body as string);
 				return Promise.resolve(Response.json({ id: `server-${created.length}` }, { status: 201 }));
 			}
@@ -70,6 +73,19 @@ describe('guest mode', () => {
 			'Thorn'
 		]);
 		expect(JSON.parse(items.get('charsheet.guest-characters') ?? '')).toEqual({});
+	});
+
+	it('keeps a guest character within the size the server takes', async () => {
+		const api = await load(GUEST);
+		const { id } = await api.createCharacter({ name: 'Thorn' });
+
+		await expect(
+			api.saveCharacter(id, JSON.stringify({ name: 'Thorn', backstory: 'x'.repeat(70_000) }))
+		).rejects.toThrow();
+		const loggedIn = await load({ loginEnabled: true, name: 'Alice' });
+		await loggedIn.me(); // so the takeover cannot get stuck on a character the server refuses
+
+		expect(created).toHaveLength(1);
 	});
 
 	it('stores on the server where there is no login', async () => {
