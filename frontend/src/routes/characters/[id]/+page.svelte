@@ -42,6 +42,10 @@
 	let problems = $state<string[]>(data.copy?.calculation.problems ?? []);
 	let status = $state<'saved' | 'saving' | 'failed' | 'loggedOut'>('saved');
 	let tab = $state('abilities');
+	let showWarnings = $state(false);
+	const warnings = $derived(
+		(sheet?.warnings ?? []).map((text) => ({ text, row: rowWithoutWeight(text) }))
+	);
 
 	const TABS = [
 		{ key: 'abilities', label: 'Abilities' },
@@ -129,11 +133,31 @@
 
 	type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement;
 
+	/** The inventory row without a weight that a warning names, or -1. */
+	function rowWithoutWeight(warning: string): number {
+		return doc.inventory.findIndex(
+			(line) =>
+				line.weight == null &&
+				!!line.item?.name.trim() &&
+				warning.startsWith(`${line.item.name.trim()} has no weight`)
+		);
+	}
+
+	async function enterWeight(row: number) {
+		tab = 'gear';
+		await tick();
+		document.getElementById(`weight-${row}`)?.focus();
+	}
+
 	/** Read only: disables every control but Retry and the derived values, which still explain themselves. */
 	function lock(locked: boolean): Attachment<HTMLElement> {
 		return (node) => {
 			const controls = locked
-				? [...node.querySelectorAll<Control>('input, select, textarea, button:not(.val, .retry)')]
+				? [
+						...node.querySelectorAll<Control>(
+							'input, select, textarea, button:not(.val, .retry, .warnings)'
+						)
+					]
 				: [];
 			const disabled = controls.filter((control) => !control.disabled);
 			disabled.forEach((control) => (control.disabled = true));
@@ -200,6 +224,21 @@
 				{status === 'saving' ? 'Saving…' : 'Not saved'}
 			{/if}
 		</span>
+		{#if warnings.length > 0}
+			<!-- A new key replays the animation, so a changed count catches the eye. -->
+			{#key warnings.length}
+				<button
+					type="button"
+					class="warnings"
+					aria-expanded={showWarnings}
+					aria-label="{warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'}"
+					onclick={() => (showWarnings = !showWarnings)}
+				>
+					<span aria-hidden="true">⚠</span>
+					{warnings.length}
+				</button>
+			{/key}
+		{/if}
 		{#if data.pdf}
 			<button
 				class="pdf"
@@ -255,7 +294,7 @@
 	</div>
 </header>
 
-{#if problems.length > 0 || (sheet?.warnings.length ?? 0) > 0}
+{#if problems.length > 0 || (showWarnings && warnings.length > 0)}
 	<div class="notices" aria-live="polite">
 		{#if problems.length > 0}
 			<div class="problems">
@@ -265,7 +304,18 @@
 				</ul>
 			</div>
 		{/if}
-		{#each sheet?.warnings ?? [] as warning, i (i)}<p class="warning">{warning}</p>{/each}
+		{#if showWarnings}
+			{#each warnings as warning, i (i)}
+				<p class="warning">
+					{warning.text}
+					{#if warning.row >= 0}
+						<button type="button" class="jump" onclick={() => enterWeight(warning.row)}>
+							Enter weight
+						</button>
+					{/if}
+				</p>
+			{/each}
+		{/if}
 	</div>
 {/if}
 
@@ -543,6 +593,7 @@
 							type="number"
 							step="any"
 							placeholder="auto"
+							id="weight-{i}"
 							bind:value={line.weight}
 						/>
 					</label>
@@ -758,6 +809,30 @@
 	}
 	.status.failed {
 		color: var(--danger);
+	}
+	.warnings {
+		flex: none;
+		padding: 0.2rem 0.5rem;
+		font-size: 0.8rem;
+		color: var(--danger);
+		border-color: var(--danger);
+		animation: catch-eye 0.6s ease-out 2;
+	}
+	@keyframes catch-eye {
+		50% {
+			background: var(--danger);
+			color: var(--bg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.warnings {
+			animation: none;
+		}
+	}
+	.jump {
+		margin-left: 0.5rem;
+		padding: 0.1rem 0.4rem;
+		font-size: 0.8rem;
 	}
 	.stats {
 		display: grid;
