@@ -1,8 +1,22 @@
 # D&D 5e Character Sheet
 
-A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It will calculate all derived values, explain how each one came about, and export the result as a filled-in character sheet PDF.
+A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It calculates all derived values, explains how each one came about, and exports the result as a filled-in character sheet PDF.
 
-**Status:** the rules engine (M1), SRD content from Open5e (M2), the character sheet (M3), the PDF export (M4), optional Wikidot content (M5), and the login with deployment (M6) are done. Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content, and deleted in the browser. A finished character can be downloaded as a filled PDF character sheet. Players log in with Discord; guests keep their characters in the browser.
+Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content. Players log in with Discord; guests keep their characters in the browser. The app can be installed, and without a connection it still shows the player's characters, read only.
+
+The sheet of a level 3 hill dwarf cleric, made of SRD content only:
+
+![The character sheet of Brunna Stonehearth, a level 3 hill dwarf cleric: hit points, armor class, the six abilities, armor, attacks, spellcasting and background, all calculated](docs/screenshots/sheet.png)
+
+A click on a value explains how it came about:
+
+![The explanation of her hit point maximum at the bottom of the sheet: 27 = Cleric 18 + Constitution 6 + Dwarven Toughness 3](docs/screenshots/derivation.png)
+
+New characters are created step by step, with the SRD content to choose from and to read:
+
+![The first step of a new character: Hill Dwarf chosen as race, with its speed, ability increases and traits, and the trait Dwarven Toughness opened](docs/screenshots/creation.png)
+
+**Status:** all milestones are done.
 
 | Milestone | Content                                     | Done |
 | --------- | ------------------------------------------- | ---- |
@@ -13,7 +27,7 @@ A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 ru
 | M4        | PDF export                                  | ✔    |
 | M5        | Optional Wikidot content provider           | ✔    |
 | M6        | Login and deployment                        | ✔    |
-| M7        | Polish, offline mode                        |      |
+| M7        | Polish, offline mode                        | ✔    |
 
 ## Getting started
 
@@ -114,22 +128,38 @@ The Wikidot adapter and the PDF export stay off unless `.env` turns them on. For
 
 ## Architecture
 
-A modular monolith with ports and adapters. The target structure:
+A modular monolith with ports and adapters, shipped as one image behind Caddy:
 
 ```mermaid
 flowchart LR
-  web[frontend<br/>SvelteKit SPA] -->|REST| character
-  subgraph app [backend/app, Spring Boot]
-    character --> content
-    export --> character
-    content --> open5e[Open5e adapter]
-    content --> wikidot[Wikidot adapter<br/>off by default]
+  subgraph browser [Browser]
+    spa[SvelteKit SPA]
+    worker[Service worker] -.->|keeps the app| spa
+    spa --> kept[(Offline copies,<br/>guest characters)]
   end
-  app --> rules[backend/rules<br/>pure Java]
+  spa -->|REST over HTTPS| caddy[Caddy]
+  subgraph image [One Docker image]
+    subgraph app [backend/app, Spring Boot]
+      login
+      character
+      pdf[pdf export]
+      content
+    end
+    rules[backend/rules<br/>pure Java]
+  end
+  caddy --> app
+  login -->|OAuth2| discord([Discord])
+  pdf --> character
+  character --> rules
+  character --> content
+  content -->|SRD 5.1| open5e([Open5e API])
+  content -.->|off by default| wikidot([dnd5e.wikidot.com])
   app --> db[(PostgreSQL)]
 ```
 
-`backend/rules` is a separate Maven module without Spring on its classpath, so the compiler guarantees that the rules engine stays independent of framework, database and network.
+`backend/rules` is a separate Maven module without Spring on its classpath, so the compiler guarantees that the rules engine stays independent of framework, database and network. `backend/app` holds the login, the characters with the calculation of the sheet, the PDF export, and the content with its providers and cache; it also serves the built frontend.
+
+In the browser, a service worker keeps the app itself, and copies of the player's characters with their values let the sheet be read without a connection ([ADR 18](docs/adr/0018-read-the-sheet-offline.md)). The page runs only scripts and styles of its own, under a content security policy ([ADR 19](docs/adr/0019-content-security-policy-and-caching.md)).
 
 Decisions and their reasons are recorded in [docs/adr](docs/adr).
 
@@ -147,3 +177,13 @@ This work includes material taken from the System Reference Document 5.1 ("SRD 5
 The Wikidot adapter is off by default because that site contains material beyond the openly licensed SRD. It is meant for private instances only; the public demo runs without it, and content fetched from there is never committed to this repository. To use it on your own instance, set `CONTENT_WIKIDOT_ENABLED=true` in `.env`. The app then fetches a page only when a name is missing from the SRD, at most one per second, and keeps it in the database (see ADR 15).
 
 The PDF export fills the German character sheet by André Taendler (v2.8.2, © 2022). The sheet is copyrighted and not part of this repository, so you need your own copy; `backend/app/src/main/resources/pdf/taendler-2.8.2.yml` only says which of its fields shows which value.
+
+## Licence
+
+The code of this project is licensed under the [MIT License](LICENSE), and so are the D20 logo and the app icons, which were drawn for it. The licence does not cover:
+
+- the SRD 5.1 content, in the app, in the test data and in the screenshots: CC-BY-4.0, see above;
+- the font [Cinzel](https://github.com/NDISCOVER/Cinzel), © 2020 The Cinzel Project Authors, licensed under the [SIL Open Font License 1.1](https://openfontlicense.org) and bundled through [Fontsource](https://fontsource.org);
+- the character sheet by André Taendler and content from Wikidot, which are not part of this repository.
+
+The libraries the app is built with keep their own licences, mostly Apache 2.0 and MIT.
