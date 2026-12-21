@@ -13,5 +13,7 @@ export default defineConfig({
 			// SPA: unknown paths are served index.html, then the client-side router takes over.
 			adapter: adapter({ fallback: 'index.html' })
 		})
-	]
+	],
+	// Development only: the Spring Boot API runs on its own port.
+	server: { proxy: { '/api': 'http://localhost:8081' } }
 });
