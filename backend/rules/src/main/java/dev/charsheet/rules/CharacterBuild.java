@@ -1,6 +1,7 @@
 package dev.charsheet.rules;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -20,6 +21,8 @@ public record CharacterBuild(
         int coins) {
 
     private static final int MAX_LEVEL = 20;
+    private static final int MIN_SCORE = 1;
+    private static final int MAX_SCORE = 30;
 
     public CharacterBuild {
         baseScores = Map.copyOf(baseScores);
@@ -32,6 +35,14 @@ public record CharacterBuild(
         }
         if (baseScores.size() != Ability.values().length) {
             throw new IllegalArgumentException("All six ability scores are required, got " + baseScores.keySet());
+        }
+        for (Ability ability : Ability.values()) {
+            int score = baseScores.get(ability);
+            if (score < MIN_SCORE || score > MAX_SCORE) {
+                String name = ability.name().charAt(0) + ability.name().substring(1).toLowerCase(Locale.ROOT);
+                throw new IllegalArgumentException("%s is %d, an ability score is %d to %d"
+                        .formatted(name, score, MIN_SCORE, MAX_SCORE));
+            }
         }
         int totalLevel = totalLevel(classLevels);
         if (totalLevel < 1 || totalLevel > MAX_LEVEL) {

@@ -25,6 +25,18 @@ class CharacterBuildTest {
     }
 
     @Test
+    void rejectsAbilityScoresOutsideOneToThirty() {
+        List<ClassLevel> bard = List.of(new ClassLevel(BARD, 1));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> RulesEngineTest.build(RulesEngineTest.scores(10, 0, 10, 10, 10, 10), bard))
+                .withMessage("Dexterity is 0, an ability score is 1 to 30");
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> RulesEngineTest.build(RulesEngineTest.scores(10, 10, 10, 10, 10, 31), bard));
+        assertThatNoException().isThrownBy(
+                () -> RulesEngineTest.build(RulesEngineTest.scores(1, 30, 10, 10, 10, 10), bard));
+    }
+
+    @Test
     void rejectsTotalLevelsOutsideOneToTwenty() {
         assertThatIllegalArgumentException().isThrownBy(CharacterBuildTest::withLevels);
         assertThatIllegalArgumentException().isThrownBy(

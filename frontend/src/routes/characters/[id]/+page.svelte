@@ -291,6 +291,8 @@
 							<span>Base</span>
 							<input
 								type="number"
+								min="1"
+								max="30"
 								aria-label="{ability.label} base score"
 								bind:value={
 									() => doc.abilityScores[ability.key],
