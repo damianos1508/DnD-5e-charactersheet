@@ -246,7 +246,8 @@ public class SheetCalculator {
             BigDecimal weight = Optional.ofNullable(line.weight())
                     .or(() -> content.findItem(name).map(Item::weight))
                     .orElseGet(() -> {
-                        warnings.add(name + " has no weight, counted as 0 lb");
+                        warnings.add(name + " has no weight, counted as 0 lb."
+                                + " Enter its weight, 0 if it weighs nothing");
                         return BigDecimal.ZERO;
                     });
             items.add(new InventoryItem(name, weight, line.quantity()));

@@ -129,7 +129,7 @@ class SheetCalculatorTest {
         assertThat(sheet.speed().parts()).contains(new Value.Part("Manual modifier", 5));
         assertThat(sheet.totalLoad()).as("12 lb carried + 6 lb shield").isEqualByComparingTo("18");
         assertThat(sheet.warnings()).containsExactlyInAnyOrder(
-                "Mystery box has no weight, counted as 0 lb",
+                "Mystery box has no weight, counted as 0 lb. Enter its weight, 0 if it weighs nothing",
                 "Only 3 items can be attuned, 4 are",
                 "The multiclass requirement of Paladin is not met",
                 "The multiclass requirement of Bard is not met");
