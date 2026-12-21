@@ -65,6 +65,12 @@ export interface SearchHit {
 	attribution: { source: string };
 }
 
+/** Where content comes from; the note names the book and the licence. */
+export interface Attribution {
+	source: string;
+	licenseNote: string;
+}
+
 export interface Trait {
 	name: string;
 	description: string;
@@ -75,6 +81,9 @@ export interface Race {
 	speed: number;
 	abilityIncreases: Partial<Record<Ability, number>>;
 	traits: Trait[];
+	/** Subraces, or the book versions of a race from Wikidot; the player picks one. */
+	subraces: string[];
+	attribution: Attribution;
 }
 
 export interface ClassDetails {
@@ -89,6 +98,7 @@ export interface Background {
 	name: string;
 	description: string;
 	benefits: Trait[];
+	attribution: Attribution;
 }
 
 export interface Item {

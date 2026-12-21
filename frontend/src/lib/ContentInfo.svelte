@@ -1,14 +1,47 @@
 <!-- Key figures of a picked entry, and its SRD text to unfold, so the player chooses knowing what it does. -->
 <script lang="ts">
-	import { ABILITIES, getBackground, getClass, getItem, getRace, type Ability } from './api';
+	import {
+		ABILITIES,
+		getBackground,
+		getClass,
+		getItem,
+		getRace,
+		type Ability,
+		type Attribution
+	} from './api';
 	import { plainText, signed } from './format';
 
-	let { type, name }: { type: 'RACE' | 'CLASS' | 'BACKGROUND' | 'ITEM'; name: string | undefined } =
-		$props();
+	let {
+		type,
+		name,
+		onpick
+	}: {
+		type: 'RACE' | 'CLASS' | 'BACKGROUND' | 'ITEM';
+		name: string | undefined;
+		/** Called with the subrace or version the player picks. */
+		onpick?: (name: string) => void;
+	} = $props();
 
 	interface Info {
 		figures: string[];
 		texts: { title: string; text: string }[];
+		choices?: string[];
+		notes?: string[];
+	}
+
+	/** Wikidot content is not openly licensed and may be playtest material, so the player is told. */
+	function notes(attribution: Attribution): string[] {
+		if (attribution.source !== 'wikidot') {
+			return [];
+		}
+		return [
+			`From ${attribution.licenseNote}.`,
+			...(attribution.licenseNote.startsWith('Unearthed Arcana')
+				? [
+						'Unearthed Arcana is playtest material that never became final. Ask your DM before you use it.'
+					]
+				: [])
+		];
 	}
 
 	const abilityName = (ability: Ability) =>
@@ -29,7 +62,9 @@
 								([ability, bonus]) => `${abilityName(ability as Ability)} ${signed(bonus)}`
 							)
 						],
-						texts: race.traits.map((t) => ({ title: t.name, text: t.description }))
+						texts: race.traits.map((t) => ({ title: t.name, text: t.description })),
+						choices: race.subraces,
+						notes: notes(race.attribution)
 					}
 				);
 			}
@@ -62,7 +97,8 @@
 						texts: [
 							{ title: 'Description', text: background.description },
 							...background.benefits.map((b) => ({ title: b.name, text: b.description }))
-						]
+						],
+						notes: notes(background.attribution)
 					}
 				);
 			}
@@ -95,7 +131,16 @@
 {#await info() then found}
 	{#if found}
 		<div class="info">
+			{#if found.choices?.length && onpick}
+				<p class="choices">
+					<span>Choose one:</span>
+					{#each found.choices as choice (choice)}
+						<button type="button" onclick={() => onpick(choice)}>{choice}</button>
+					{/each}
+				</p>
+			{/if}
 			{#if found.figures.length}<p>{found.figures.join(' · ')}</p>{/if}
+			{#each found.notes ?? [] as note (note)}<p class="muted">{note}</p>{/each}
 			{#each found.texts as entry, i (i)}
 				<details>
 					<summary>{entry.title}</summary>
@@ -116,6 +161,12 @@
 	}
 	p {
 		margin: 0.25rem 0;
+	}
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
 	}
 	summary {
 		cursor: pointer;

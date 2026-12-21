@@ -132,7 +132,11 @@
 		{#if step === 0}
 			<label class="field"><span>Name</span><input bind:value={name} /></label>
 			<RefInput label="Race" type="RACE" bind:value={race} />
-			<ContentInfo type="RACE" name={race?.name} />
+			<ContentInfo
+				type="RACE"
+				name={race?.name}
+				onpick={(picked: string) => (race = { name: picked, source: race?.source ?? null })}
+			/>
 		{:else if step === 1}
 			<RefInput label="Class" type="CLASS" bind:value={characterClass} />
 			<p class="muted">
