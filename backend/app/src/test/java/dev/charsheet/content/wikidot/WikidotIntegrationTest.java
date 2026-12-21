@@ -2,21 +2,28 @@ package dev.charsheet.content.wikidot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.sun.net.httpserver.HttpServer;
 import dev.charsheet.content.Background;
+import dev.charsheet.content.ClassDetails;
 import dev.charsheet.content.ContentProvider;
 import dev.charsheet.content.ContentType;
+import dev.charsheet.content.Feature;
 import dev.charsheet.content.SearchHit;
 import dev.charsheet.content.Race;
 import dev.charsheet.content.Spell;
+import dev.charsheet.content.Subclass;
 import dev.charsheet.content.Trait;
 import dev.charsheet.rules.Ability;
+import dev.charsheet.rules.CharacterClass;
+import dev.charsheet.rules.CharacterClass.Progression;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterAll;
@@ -174,6 +181,51 @@ class WikidotIntegrationTest {
                 .isEqualTo("Your lantern never goes out by accident.\n\nd4 Flame\n1 Blue");
         assertThat(background.attribution().licenseNote()).startsWith("Codex of Testing, via");
         assertThat(REQUESTS).extracting(Request::path).containsExactly("/", "/background:lantern-keeper");
+    }
+
+    @Test
+    void readsAClassWithItsTableAndSpellSlots() {
+        assertThat(content.search("", ContentType.CLASS)).extracting(SearchHit::name)
+                .containsExactly("Gadgeteer", "Lurking Ranger (UA)", "Warlock");
+
+        ClassDetails gadgeteer = content.findClass("Gadgeteer").orElseThrow();
+        CharacterClass characterClass = gadgeteer.characterClass();
+        assertThat(characterClass.hitDie()).isEqualTo(8);
+        assertThat(characterClass.spellcastingAbility()).contains(Ability.INTELLIGENCE);
+        assertThat(characterClass.progression()).isEqualTo(Progression.HALF_ROUNDED_UP);
+        assertThat(characterClass.multiclassRequirement()).containsExactly(
+                Set.of(Ability.INTELLIGENCE, Ability.STRENGTH), Set.of(Ability.INTELLIGENCE, Ability.DEXTERITY));
+        assertThat(gadgeteer.savingThrows()).containsExactly(Ability.CONSTITUTION, Ability.INTELLIGENCE);
+        assertThat(gadgeteer.proficiencies()).isEqualTo("Armor: Light armor\nWeapons: Simple weapons\n"
+                + "Saving Throws: Constitution, Intelligence\nSkills: Choose two");
+        assertThat(gadgeteer.equipment()).isEqualTo("You start with the following equipment:\n\na toolbox\na spring");
+        assertThat(gadgeteer.features()).extracting(Feature::name, Feature::levels).containsExactly(
+                tuple("Tinker's Knack", List.of(1)), tuple("Spellcasting", List.of(1)),
+                tuple("Spare Parts", List.of(2, 3)), tuple("Ability Score Improvement", List.of(4)));
+        assertThat(gadgeteer.attribution().source()).isEqualTo("wikidot");
+        assertThat(REQUESTS).extracting(Request::path).containsExactly("/", "/artificer");
+    }
+
+    @Test
+    void readsSubclassesOfOpen5eClassesAndTellsSameNamesApart() {
+        assertThat(content.search("", ContentType.SUBCLASS)).extracting(SearchHit::name)
+                .containsExactly("Cogwright", "Seeker (UA)", "Veilblade");
+
+        Subclass veilblade = content.findSubclass("Warlock", "Veilblade").orElseThrow();
+        assertThat(veilblade.className()).isEqualTo("Warlock");
+        assertThat(veilblade.features()).extracting(Feature::name, Feature::levels).containsExactly(
+                tuple("Expanded Spell List", List.of(1)), tuple("Veiled Strike", List.of(1)),
+                tuple("Deeper Veil", List.of(6)));
+        assertThat(veilblade.features().getFirst().description())
+                .isEqualTo("You may pick invented spells.\n\nSpell Level Spells\n1st Glimmer Lash");
+        assertThat(veilblade.spellcastingAbility()).isEmpty();
+        assertThat(veilblade.attribution().licenseNote()).startsWith("Codex of Testing, via");
+
+        assertThat(content.findSubclass("Warlock", "Seeker (UA)")).hasValueSatisfying(seeker ->
+                assertThat(seeker.attribution().licenseNote()).startsWith("Unearthed Arcana 97 - Invented Seekers"));
+        assertThat(content.findSubclass("Gadgeteer", "Veilblade")).isEmpty();
+        assertThat(REQUESTS).extracting(Request::path)
+                .containsExactly("/", "/warlock:veilblade", "/warlock:seeker-ua");
     }
 
     @Test

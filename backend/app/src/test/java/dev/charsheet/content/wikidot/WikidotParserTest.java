@@ -2,9 +2,15 @@ package dev.charsheet.content.wikidot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.charsheet.content.ClassDetails;
 import dev.charsheet.content.ContentType;
+import dev.charsheet.content.Feature;
 import dev.charsheet.content.cache.CachedEntry;
+import dev.charsheet.rules.Ability;
+import dev.charsheet.rules.CharacterClass.Progression;
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** Page variants the integration test does not cover, in invented HTML. */
@@ -48,6 +54,50 @@ class WikidotParserTest {
         assertThat(WikidotParser.race(ENTRY, race, "A Book Not On The Page")).isEmpty();
         assertThat(WikidotParser.background(ENTRY, "<p>Source: Codex of Testing</p><p>Only a description.</p>"))
                 .isEmpty();
+    }
+
+    @Test
+    void readsSpellcastingSubclassesAndFeaturesUnderSecondLevelHeadings() {
+        String thirdCaster = "<p>Source: Codex of Testing</p><h3>Spellcasting</h3>"
+                + "<p>When you reach 3rd level, you cast invented spells.</p>"
+                + "<p>Intelligence is your spellcasting ability for these spells.</p><h3>Spell Bond</h3><p>A bond.</p>";
+        assertThat(WikidotParser.subclass(ENTRY, thirdCaster, "Fighter")).hasValueSatisfying(subclass -> {
+            assertThat(subclass.spellcastingAbility()).contains(Ability.INTELLIGENCE);
+            assertThat(subclass.features()).extracting(Feature::levels).containsExactly(List.of(3), List.of(3));
+        });
+        String secondLevelHeadings = "<h2>Calm Aura</h2><p>Upon reaching 6th level, all is calm.</p>";
+        assertThat(WikidotParser.subclass(ENTRY, secondLevelHeadings, "Mystic"))
+                .hasValueSatisfying(subclass -> assertThat(subclass.features()).singleElement()
+                        .satisfies(feature -> assertThat(feature.levels()).containsExactly(6)));
+        assertThat(WikidotParser.subclass(ENTRY, "<p>Only a description.</p>", "Mystic")).isEmpty();
+    }
+
+    @Test
+    void readsHowAClassGainsSpellSlotsAndRefusesOneWithoutHitDie() {
+        assertThat(classPage("<th>Spell Slots</th><th>Slot Level</th>", "<td>1</td><td>1st</td>"))
+                .hasValueSatisfying(details -> assertThat(details.characterClass().progression())
+                        .isEqualTo(Progression.PACT));
+        String nine = "<th>1st</th><th>2nd</th><th>3rd</th><th>4th</th><th>5th</th><th>6th</th><th>7th</th>"
+                + "<th>8th</th><th>9th</th>";
+        assertThat(classPage(nine, "<td>2</td>" + "<td>-</td>".repeat(8)))
+                .hasValueSatisfying(details -> assertThat(details.characterClass().progression())
+                        .isEqualTo(Progression.FULL));
+        assertThat(classPage("<th>1st</th><th>2nd</th><th>3rd</th><th>4th</th><th>5th</th>", "<td>-</td>".repeat(5)))
+                .hasValueSatisfying(details -> assertThat(details.characterClass().progression())
+                        .isEqualTo(Progression.HALF));
+        assertThat(classPage("", "").map(details -> details.characterClass().progression()))
+                .contains(Progression.NONE);
+        assertThat(WikidotParser.characterClass(ENTRY, "<table><tr><th>Level</th><th>Features</th></tr></table>"
+                + "<p><strong>Saving Throws:</strong> Strength</p>")).isEmpty();
+    }
+
+    private static Optional<ClassDetails> classPage(String slotHeaders, String slotCells) {
+        return WikidotParser.characterClass(ENTRY, """
+                <table><tr><th>Level</th><th>Features</th>%s</tr><tr><td>1st</td><td>Knack</td>%s</tr></table>
+                <p><strong>Hit Dice:</strong> 1d6 per level</p>
+                <p><strong>Saving Throws:</strong> Wisdom, Charisma</p>
+                <h3>Knack</h3><p>Wisdom is your spellcasting ability.</p>
+                """.formatted(slotHeaders, slotCells));
     }
 
     private static String page(String kind) {

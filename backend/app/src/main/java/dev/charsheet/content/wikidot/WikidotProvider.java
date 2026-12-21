@@ -21,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -40,14 +41,16 @@ class WikidotProvider implements ContentProvider {
 
     static final String ID = "wikidot";
 
-    /** The page listing all entries of a type, and how the paths of those entries start. */
-    private record ListPage(String path, String prefix) {
+    /** The page listing all entries of a type, and which of its links lead to them. */
+    private record ListPage(String path, Predicate<String> wanted) {
     }
 
     private static final Map<ContentType, ListPage> LISTS = Map.of(
-            ContentType.SPELL, new ListPage("spells", "spell:"),
-            ContentType.RACE, new ListPage("lineage", "lineage:"),
-            ContentType.BACKGROUND, new ListPage("", "background:"));
+            ContentType.SPELL, new ListPage("spells", path -> path.startsWith("spell:")),
+            ContentType.RACE, new ListPage("lineage", path -> path.startsWith("lineage:")),
+            ContentType.BACKGROUND, new ListPage("", path -> path.startsWith("background:")),
+            ContentType.CLASS, new ListPage("", WikidotParser.CLASSES::contains),
+            ContentType.SUBCLASS, new ListPage("", WikidotParser::isSubclass));
     private static final int SEARCH_LIMIT = 20;
     /** How long to leave Wikidot alone after a failed request, so lookups do not wait for timeouts one by one. */
     private static final Duration PAUSE_AFTER_FAILURE = Duration.ofMinutes(5);
@@ -79,12 +82,21 @@ class WikidotProvider implements ContentProvider {
 
     @Override
     public Optional<ClassDetails> findClass(String name) {
-        return Optional.empty();
+        return page(ContentType.CLASS, name).flatMap(entry -> read(entry,
+                html -> WikidotParser.characterClass(entry, html)));
     }
 
+    /** Subclasses of different classes may share a name, such as two Seekers from Unearthed Arcana. */
     @Override
     public Optional<Subclass> findSubclass(String className, String subclassName) {
-        return Optional.empty();
+        index(ContentType.SUBCLASS);
+        return cache.find(ID, ContentType.CLASS, className)
+                .flatMap(characterClass -> cache.search(ID, ContentType.SUBCLASS, subclassName, SEARCH_LIMIT).stream()
+                        .filter(entry -> entry.name().equalsIgnoreCase(subclassName)
+                                && entry.key().startsWith(characterClass.key() + ":"))
+                        .findFirst())
+                .flatMap(this::fetched)
+                .flatMap(entry -> read(entry, html -> WikidotParser.subclass(entry, html, className)));
     }
 
     @Override
@@ -115,7 +127,11 @@ class WikidotProvider implements ContentProvider {
     /** The listed entry with that name, its page fetched the first time it is needed. */
     private Optional<CachedEntry> page(ContentType type, String name) {
         index(type);
-        return cache.find(ID, type, name).flatMap(entry -> html(entry).isPresent() ? Optional.of(entry) : fetch(entry));
+        return cache.find(ID, type, name).flatMap(this::fetched);
+    }
+
+    private Optional<CachedEntry> fetched(CachedEntry entry) {
+        return html(entry).isPresent() ? Optional.of(entry) : fetch(entry);
     }
 
     // synchronized, and the cache read again inside, so lookups at the same time fetch a page only once.
@@ -147,11 +163,16 @@ class WikidotProvider implements ContentProvider {
         if (list == null || cache.count(ID, type) > 0) {
             return;
         }
+        // The home page lists several types, so one request indexes all of them.
         load(list.path()).ifPresent(html -> html.ifPresentOrElse(
-                page -> cache.saveAll(WikidotParser.links(page, list.prefix()).stream()
-                        .map(link -> new CachedEntry(ID, type, link.path(), link.name(), "{}",
-                                WikidotParser.LICENSE_NOTE, now()))
-                        .toList()),
+                page -> LISTS.forEach((listed, same) -> {
+                    if (same.path().equals(list.path()) && cache.count(ID, listed) == 0) {
+                        cache.saveAll(WikidotParser.links(page, same.wanted()).stream()
+                                .map(link -> new CachedEntry(ID, listed, link.path(), link.name(), "{}",
+                                        WikidotParser.LICENSE_NOTE, now()))
+                                .toList());
+                    }
+                }),
                 () -> LOG.warn("The Wikidot list page {} is missing; has the site changed?", list.path())));
     }
 
