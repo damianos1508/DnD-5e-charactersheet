@@ -41,3 +41,22 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+
+  image:
+    # Publishes to GitHub Container Registry only what passed the checks on main (ADR 17).
+    if: github.event_name == 'push'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}" # the registry takes lower case only
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --tag "$image:latest" --tag "$image:$GITHUB_SHA" .
+          docker push --all-tags "$image"
