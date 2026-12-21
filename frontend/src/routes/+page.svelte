@@ -10,6 +10,7 @@
 		type Me
 	} from '#lib/api.js';
 	import D20 from '#lib/D20.svelte';
+	import { isOffline } from '#lib/offline.svelte.js';
 
 	let characters = $state<CharacterSummary[]>([]);
 	let who = $state<Me | null>(null);
@@ -24,10 +25,15 @@
 		}
 	}
 
-	void attempt(async () => {
-		who = await me();
-		characters = await listCharacters();
-	});
+	const offline = $derived(isOffline());
+
+	function load() {
+		void attempt(async () => {
+			who = await me();
+			characters = await listCharacters();
+		});
+	}
+	load();
 
 	function leave() {
 		void attempt(async () => {
@@ -50,13 +56,19 @@
 <svelte:head>
 	<title>D&D 5e Character Sheet</title>
 </svelte:head>
+<svelte:window ononline={load} />
 
 <main class="list">
 	<h1 class="brand"><D20 size={44} /> Character Sheet</h1>
 	{#if page.url.searchParams.get('login') === 'failed'}
 		<p class="problems" role="alert">The login with Discord did not work or was cancelled.</p>
 	{/if}
-	{#if who?.loginEnabled}
+	{#if offline}
+		<p class="account" role="status">
+			Offline: these are the copies kept in this browser, to read only.
+			<button type="button" onclick={load}>Try again</button>
+		</p>
+	{:else if who?.loginEnabled}
 		<p class="account">
 			{#if who.name}
 				Logged in as {who.name}.
@@ -77,20 +89,24 @@
 				<a href={resolve('/characters/[id]', { id: character.id })}>
 					{character.name || 'Unnamed'}
 				</a>
-				<button
-					type="button"
-					class="remove"
-					aria-label="Delete {character.name}"
-					onclick={() => remove(character)}
-				>
-					×
-				</button>
+				{#if !offline}
+					<button
+						type="button"
+						class="remove"
+						aria-label="Delete {character.name}"
+						onclick={() => remove(character)}
+					>
+						×
+					</button>
+				{/if}
 			</li>
 		{:else}
 			<li class="muted">No characters yet.</li>
 		{/each}
 	</ul>
-	<a class="new" href={resolve('/characters/new')}>New character</a>
+	{#if !offline}
+		<a class="new" href={resolve('/characters/new')}>New character</a>
+	{/if}
 
 	<footer>
 		This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards

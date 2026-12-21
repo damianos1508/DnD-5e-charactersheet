@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
+	import { tick } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
 	import {
 		ABILITIES,
@@ -8,11 +10,14 @@
 		TARGETS,
 		calculate,
 		LoggedOutError,
+		OfflineError,
 		saveCharacter,
+		type CharacterDocument,
 		type Ability,
 		type Sheet
 	} from '#lib/api.js';
 	import { explanation } from '#lib/explanation.svelte.js';
+	import { copy, keep } from '#lib/offline.svelte.js';
 	import { parseNumbers, toggle } from '#lib/format.js';
 	import D20 from '#lib/D20.svelte';
 	import DeathSaves from '#lib/DeathSaves.svelte';
@@ -28,8 +33,13 @@
 	// svelte-ignore state_referenced_locally
 	const doc = $state(data.document);
 
-	let sheet = $state<Sheet | null>(null);
-	let problems = $state<string[]>([]);
+	// Offline, the sheet is read only and shows the values of the copy this browser kept (ADR 18).
+	// svelte-ignore state_referenced_locally
+	let readOnly = $state(data.offline);
+	// svelte-ignore state_referenced_locally
+	let sheet = $state<Sheet | null>(data.copy?.calculation.sheet ?? null);
+	// svelte-ignore state_referenced_locally
+	let problems = $state<string[]>(data.copy?.calculation.problems ?? []);
 	let status = $state<'saved' | 'saving' | 'failed' | 'loggedOut'>('saved');
 	let tab = $state('abilities');
 
@@ -51,6 +61,9 @@
 
 	$effect(() => {
 		const json = JSON.stringify(doc);
+		if (readOnly) {
+			return; // runs again once back online, and then saves what is not saved yet
+		}
 		const timer = setTimeout(() => {
 			void recalculate(json);
 			void save();
@@ -66,9 +79,24 @@
 			const result = await calculate(json);
 			if (current === calculation) {
 				({ sheet, problems } = result);
+				const document = JSON.parse(json) as CharacterDocument;
+				void keep({
+					id,
+					name: doc.name,
+					updatedAt: new Date().toISOString(),
+					document,
+					calculation: result
+				});
 			}
-		} catch {
-			if (current === calculation) {
+		} catch (error) {
+			if (current === calculation && error instanceof OfflineError) {
+				const kept = await copy(id); // keeps the values shown, or else those of the copy
+				if (sheet === null && kept) {
+					({ sheet, problems } = kept.calculation);
+					await tick(); // the values bring controls of their own, which the lock must reach too
+				}
+				readOnly = true;
+			} else if (current === calculation) {
 				sheet = null;
 				problems = ['The server could not calculate the sheet.'];
 			}
@@ -84,7 +112,7 @@
 
 	async function save() {
 		const json = JSON.stringify(doc);
-		if (json === saved) {
+		if (json === saved || readOnly) {
 			return;
 		}
 		const before = saved;
@@ -97,6 +125,20 @@
 			saved = before;
 			status = error instanceof LoggedOutError ? 'loggedOut' : 'failed';
 		}
+	}
+
+	type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement;
+
+	/** Read only: disables every control but the derived values, which still explain themselves. */
+	function lock(locked: boolean): Attachment<HTMLElement> {
+		return (node) => {
+			const controls = locked
+				? [...node.querySelectorAll<Control>('input, select, textarea, button:not(.val)')]
+				: [];
+			const disabled = controls.filter((control) => !control.disabled);
+			disabled.forEach((control) => (control.disabled = true));
+			return () => disabled.forEach((control) => (control.disabled = false));
+		};
 	}
 
 	/** Empty inputs remove the entry: the server takes no gaps in its maps. */
@@ -135,17 +177,26 @@
 <svelte:head>
 	<title>{doc.name || 'Character'} · D&D 5e Character Sheet</title>
 </svelte:head>
-<svelte:window onpagehide={() => void save()} />
+<svelte:window onpagehide={() => void save()} ononline={() => (readOnly = false)} />
 
 <header class="top">
 	<div class="title">
 		<a href={resolve('/')} class="home" aria-label="All characters"><D20 size={30} /></a>
-		<input class="name" aria-label="Character name" placeholder="Name" bind:value={doc.name} />
+		<input
+			class="name"
+			aria-label="Character name"
+			placeholder="Name"
+			disabled={readOnly}
+			bind:value={doc.name}
+		/>
 		<span
-			class={['status', { failed: status === 'failed' || status === 'loggedOut' }]}
+			class={['status', { failed: status === 'failed' || status === 'loggedOut' || readOnly }]}
 			role="status"
 		>
-			{#if status === 'loggedOut'}
+			{#if readOnly}
+				Offline, read only
+				<button type="button" class="retry" onclick={() => (readOnly = false)}>Retry</button>
+			{:else if status === 'loggedOut'}
 				Not saved,
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a server route, not a page -->
 				<a href="/oauth2/authorization/discord" data-sveltekit-reload>log in again</a>
@@ -158,7 +209,7 @@
 		{#if data.pdf}
 			<button
 				class="pdf"
-				disabled={!sheet}
+				disabled={!sheet || readOnly}
 				title={sheet ? 'Download as a filled PDF sheet' : 'Complete the character first'}
 				onclick={downloadPdf}
 			>
@@ -224,7 +275,7 @@
 	</div>
 {/if}
 
-<main class="sections">
+<main class="sections" {@attach lock(readOnly)}>
 	<section class={{ shown: tab === 'abilities' }} aria-label="Abilities">
 		<div class="card">
 			<h2>Character</h2>
