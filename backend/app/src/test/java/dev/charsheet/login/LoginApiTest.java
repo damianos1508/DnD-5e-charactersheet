@@ -1,0 +1,147 @@
+package dev.charsheet.login;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+
+import dev.charsheet.pdf.MiniForm;
+import jakarta.servlet.http.Cookie;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** The login with Discord: what guests and players may reach, and that players see only their own characters. */
+@SpringBootTest(properties = {"content.open5e.mirror-on-startup=false",
+        "charsheet.login.discord-client-id=test-client", "charsheet.login.discord-client-secret=test-secret"})
+@Testcontainers
+class LoginApiTest {
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
+
+    private static final RequestPostProcessor ALICE = player("1001", "alice", "Alice the Bold");
+    private static final RequestPostProcessor BOB = player("1002", "bob", null);
+
+    @Autowired
+    private WebApplicationContext context;
+
+    private MockMvcTester mvc;
+
+    @DynamicPropertySource
+    static void pdfTemplate(DynamicPropertyRegistry registry) throws IOException {
+        Path form = MiniForm.write(Files.createTempDirectory("charsheet").resolve("form.pdf"));
+        form.toFile().deleteOnExit();
+        registry.add("charsheet.pdf.template", form::toString);
+    }
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcTester.from(context, builder -> builder.apply(springSecurity()).build());
+    }
+
+    @Test
+    void guestsCalculateAndSearchButStoreNothingOnTheServer() {
+        MvcTestResult me = mvc.get().uri("/api/me").exchange();
+        assertThat(me).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                {"loginEnabled": true, "name": null}
+                """);
+        // The token cookie for writing requests, also for guests.
+        assertThat(me.getResponse().getHeader(HttpHeaders.SET_COOKIE)).startsWith("XSRF-TOKEN=");
+        assertThat(mvc.get().uri("/api/characters")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(post("/api/characters", "{}")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(post("/api/sheet", "{}")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(mvc.get().uri("/api/content/search?type=RACE&query=elf")).hasStatusOk();
+        assertThat(mvc.get().uri("/api/pdf")).hasStatusOk();
+    }
+
+    @Test
+    void theLoginStartsAtDiscordAndAsksForTheUserOnly() {
+        String discord = mvc.get().uri("/oauth2/authorization/discord").exchange().getResponse().getRedirectedUrl();
+
+        assertThat(discord).startsWith("https://discord.com/oauth2/authorize?")
+                .contains("client_id=test-client", "scope=identify",
+                        "redirect_uri=http://localhost/login/oauth2/code/discord");
+    }
+
+    @Test
+    void playersSeeOnlyTheirOwnCharacters() {
+        String thorn = post("/api/characters", "{\"name\": \"Thorn\"}", ALICE).getResponse()
+                .getHeader(HttpHeaders.LOCATION);
+
+        assertThat(mvc.get().uri("/api/characters").with(ALICE)).bodyJson().extractingPath("$[*].name").asArray()
+                .containsExactly("Thorn");
+        assertThat(mvc.get().uri("/api/characters").with(BOB)).bodyJson().extractingPath("$").asArray().isEmpty();
+        assertThat(mvc.get().uri(thorn).with(BOB)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.put().uri(thorn).with(BOB).with(csrfToken()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"Stolen\"}")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.delete().uri(thorn).with(BOB).with(csrfToken())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri(thorn + "/pdf").with(BOB)).hasStatus(HttpStatus.NOT_FOUND);
+        // Her own draft cannot be calculated yet, but she gets that far.
+        assertThat(mvc.get().uri(thorn + "/pdf").with(ALICE)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(mvc.get().uri(thorn).with(ALICE)).hasStatusOk().bodyJson().extractingPath("$.name")
+                .isEqualTo("Thorn");
+    }
+
+    @Test
+    void showsTheDiscordNameAndLogsOutWithTheCsrfTokenOnly() {
+        assertThat(mvc.get().uri("/api/me").with(ALICE)).bodyJson().extractingPath("$.name")
+                .isEqualTo("Alice the Bold");
+        assertThat(mvc.get().uri("/api/me").with(BOB)).bodyJson().extractingPath("$.name").isEqualTo("bob");
+        assertThat(mvc.post().uri("/logout").with(ALICE)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.post().uri("/logout").with(ALICE).with(csrfToken())).hasStatus(HttpStatus.OK);
+    }
+
+    private MvcTestResult post(String uri, String body, RequestPostProcessor... player) {
+        var request = mvc.post().uri(uri).with(csrfToken()).contentType(MediaType.APPLICATION_JSON).content(body);
+        for (RequestPostProcessor processor : player) {
+            request = request.with(processor);
+        }
+        return request.exchange();
+    }
+
+    /**
+     * What the frontend does: the token from the cookie that /api/me hands out, echoed as a header. Spring's csrf()
+     * would replace the token repository of the shared filter for good, and no test after it would see the cookie.
+     */
+    private RequestPostProcessor csrfToken() {
+        String cookie = mvc.get().uri("/api/me").exchange().getResponse().getHeader(HttpHeaders.SET_COOKIE);
+        String token = cookie.substring("XSRF-TOKEN=".length(), cookie.indexOf(';'));
+        return request -> {
+            request.setCookies(new Cookie("XSRF-TOKEN", token));
+            request.addHeader("X-XSRF-TOKEN", token);
+            return request;
+        };
+    }
+
+    /** As Discord describes a user; the display name is null for those who never set one. */
+    private static RequestPostProcessor player(String id, String username, String displayName) {
+        Map<String, Object> attributes = new HashMap<>();
+        attributes.put("id", id);
+        attributes.put("username", username);
+        attributes.put("global_name", displayName);
+        return oauth2Login().oauth2User(
+                new DefaultOAuth2User(AuthorityUtils.createAuthorityList("OAUTH2_USER"), attributes, "id"));
+    }
+}

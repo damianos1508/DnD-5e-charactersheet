@@ -4,6 +4,7 @@ import dev.charsheet.character.CharacterDocument;
 import dev.charsheet.character.CharacterRepository;
 import dev.charsheet.character.SheetCalculator;
 import dev.charsheet.content.ContentProvider;
+import dev.charsheet.login.CurrentPlayer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -26,13 +27,15 @@ class PdfController {
     private final SheetCalculator calculator;
     private final ContentProvider content;
     private final PdfExporter exporter;
+    private final CurrentPlayer player;
 
     PdfController(CharacterRepository characters, SheetCalculator calculator, ContentProvider content,
-            PdfExporter exporter) {
+            PdfExporter exporter, CurrentPlayer player) {
         this.characters = characters;
         this.calculator = calculator;
         this.content = content;
         this.exporter = exporter;
+        this.player = player;
     }
 
     /** Whether a template is configured; without one the frontend leaves out the export. */
@@ -46,7 +49,7 @@ class PdfController {
         if (!exporter.available()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The PDF export is not set up, see PDF_TEMPLATE");
         }
-        CharacterDocument document = characters.findById(id)
+        CharacterDocument document = characters.findById(player.owner(), id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         byte[] pdf = exporter.export(PdfValues.of(document, calculator.calculate(document), content));
         String name = document.name() == null || document.name().isBlank() ? "character" : document.name().strip();

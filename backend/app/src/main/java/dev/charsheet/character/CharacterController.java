@@ -1,5 +1,6 @@
 package dev.charsheet.character;
 
+import dev.charsheet.login.CurrentPlayer;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -14,38 +15,43 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Stores what the player entered, and calculates a sheet from it without storing anything (ADR 9). */
-// shortcut: no login and no limit on document size, add both in M6 before the public demo.
+/**
+ * Stores what the player entered, each player's characters apart (ADR 16), and calculates a sheet from it without
+ * storing anything (ADR 9).
+ */
 @RestController
 class CharacterController {
 
     private final CharacterRepository characters;
     private final SheetCalculator calculator;
+    private final CurrentPlayer player;
 
-    CharacterController(CharacterRepository characters, SheetCalculator calculator) {
+    CharacterController(CharacterRepository characters, SheetCalculator calculator, CurrentPlayer player) {
         this.characters = characters;
         this.calculator = calculator;
+        this.player = player;
     }
 
     @GetMapping("/api/characters")
     List<CharacterSummary> list() {
-        return characters.findAll();
+        return characters.findAll(player.owner());
     }
 
     @PostMapping("/api/characters")
     ResponseEntity<CharacterSummary> create(@RequestBody CharacterDocument document) {
-        CharacterSummary created = characters.create(document);
+        CharacterSummary created = characters.create(player.owner(), document);
         return ResponseEntity.created(URI.create("/api/characters/" + created.id())).body(created);
     }
 
     @GetMapping("/api/characters/{id}")
     CharacterDocument get(@PathVariable UUID id) {
-        return characters.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return characters.findById(player.owner(), id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PutMapping("/api/characters/{id}")
     ResponseEntity<Void> update(@PathVariable UUID id, @RequestBody CharacterDocument document) {
-        if (!characters.update(id, document)) {
+        if (!characters.update(player.owner(), id, document)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return ResponseEntity.noContent().build();
@@ -53,13 +59,13 @@ class CharacterController {
 
     @DeleteMapping("/api/characters/{id}")
     ResponseEntity<Void> delete(@PathVariable UUID id) {
-        if (!characters.delete(id)) {
+        if (!characters.delete(player.owner(), id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return ResponseEntity.noContent().build();
     }
 
-    /** Calculates without storing, so the frontend can show values while the player edits. */
+    /** Calculates without storing, so the frontend can show values while the player edits; also for guests. */
     @PostMapping("/api/sheet")
     Sheet sheet(@RequestBody CharacterDocument document) {
         return calculator.calculate(document);

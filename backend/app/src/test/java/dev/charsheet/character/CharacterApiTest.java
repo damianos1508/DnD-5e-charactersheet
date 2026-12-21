@@ -1,6 +1,8 @@
 package dev.charsheet.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import dev.charsheet.content.ContentType;
 import dev.charsheet.content.cache.CachedEntry;
@@ -54,6 +56,9 @@ class CharacterApiTest {
     @Autowired
     private JsonMapper json;
 
+    @Autowired
+    private DocumentSizeLimit sizeLimit;
+
     private MockMvcTester mvc;
 
     @DynamicPropertySource
@@ -65,7 +70,7 @@ class CharacterApiTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        mvc = MockMvcTester.from(context);
+        mvc = MockMvcTester.from(context, builder -> builder.apply(springSecurity()).addFilters(sizeLimit).build());
         for (String endpoint : List.of("species", "classes", "items")) {
             seed(endpoint);
         }
@@ -80,7 +85,7 @@ class CharacterApiTest {
         String location = created.getResponse().getHeader(HttpHeaders.LOCATION);
 
         assertThat(mvc.get().uri(location)).hasStatusOk().bodyJson().extractingPath("$.classes").asArray().isEmpty();
-        assertThat(mvc.put().uri(location).contentType(MediaType.APPLICATION_JSON).content("""
+        assertThat(mvc.put().uri(location).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"name": "Vex the Bold"}
                 """)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(mvc.get().uri("/api/characters")).hasStatusOk().bodyJson().extractingPath("$[*].name").asArray()
@@ -92,7 +97,7 @@ class CharacterApiTest {
         String unknown = "/api/characters/" + UUID.randomUUID();
 
         assertThat(mvc.get().uri(unknown)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(mvc.put().uri(unknown).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        assertThat(mvc.put().uri(unknown).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -129,9 +134,9 @@ class CharacterApiTest {
                 {"name": "Doomed"}
                 """).getResponse().getHeader(HttpHeaders.LOCATION);
 
-        assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mvc.delete().uri(location).with(csrf())).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(mvc.get().uri(location)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.delete().uri(location).with(csrf())).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -180,8 +185,26 @@ class CharacterApiTest {
         assertThat(mvc.get().uri("/api/characters/" + UUID.randomUUID() + "/pdf")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void withoutLoginEverythingBelongsToTheLocalPlayerAndWritesNeedTheCsrfToken() {
+        assertThat(mvc.get().uri("/api/me")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                {"loginEnabled": false, "name": null}
+                """);
+        assertThat(mvc.post().uri("/api/characters").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post("/api/characters", "{\"name\": \"Mine\"}")).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void refusesDocumentsAboveTheSizeLimit() {
+        String name = "x".repeat((int) DocumentSizeLimit.MAX_BYTES);
+        assertThat(post("/api/sheet", "{\"name\": \"" + name + "\"}")).hasStatus(HttpStatus.CONTENT_TOO_LARGE);
+        assertThat(mvc.post().uri("/api/sheet").with(csrf()).header(HttpHeaders.TRANSFER_ENCODING, "chunked")
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(HttpStatus.LENGTH_REQUIRED);
+    }
+
     private MvcTestResult post(String uri, String body) {
-        return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+        return mvc.post().uri(uri).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
 
     private void seed(String endpoint) throws IOException {

@@ -15,7 +15,17 @@ spring:
 server:
   # Not 8080, which other local services commonly occupy. Override with SERVER_PORT.
   port: 8081
+  servlet:
+    session:
+      cookie:
+        # Sent along when Discord redirects back after the login, not with requests other sites start.
+        same-site: lax
 charsheet:
+  login:
+    # The Discord application of this instance, see .env.example. Without a client ID there is no login, and every
+    # character belongs to one local player: only for development on your own machine (ADR 16).
+    discord-client-id: "${DISCORD_CLIENT_ID:}"
+    discord-client-secret: "${DISCORD_CLIENT_SECRET:}"
   pdf:
     # Your copy of the blank character sheet by André Taendler, version 2.8.2. It is copyrighted and never part of
     # the repository. Without it the app offers no PDF export.

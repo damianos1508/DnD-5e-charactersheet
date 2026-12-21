@@ -23,29 +23,33 @@ public class CharacterRepository {
         this.clock = clock;
     }
 
-    /** Most recently changed first. */
-    public List<CharacterSummary> findAll() {
-        return jdbc.sql("select id, name, updated_at from player_character order by updated_at desc")
+    /** The owner's characters, most recently changed first. */
+    public List<CharacterSummary> findAll(String owner) {
+        return jdbc.sql("select id, name, updated_at from player_character where owner = ? order by updated_at desc")
+                .param(owner)
                 .query((row, rowNumber) -> new CharacterSummary(row.getObject("id", UUID.class),
                         row.getString("name"), row.getObject("updated_at", OffsetDateTime.class).toInstant()))
                 .list();
     }
 
-    public Optional<CharacterDocument> findById(UUID id) {
-        return jdbc.sql("select data from player_character where id = ?")
+    /** Empty also for a character of someone else, so others cannot tell that it exists. */
+    public Optional<CharacterDocument> findById(String owner, UUID id) {
+        return jdbc.sql("select data from player_character where id = ? and owner = ?")
                 .param(id)
+                .param(owner)
                 .query(String.class)
                 .optional()
                 .map(data -> json.readValue(data, CharacterDocument.class));
     }
 
-    public CharacterSummary create(CharacterDocument document) {
+    public CharacterSummary create(String owner, CharacterDocument document) {
         var summary = new CharacterSummary(UUID.randomUUID(), document.name(), clock.instant());
         jdbc.sql("""
-                insert into player_character (id, name, data, updated_at)
-                values (:id, :name, cast(:data as jsonb), :updatedAt)
+                insert into player_character (id, owner, name, data, updated_at)
+                values (:id, :owner, :name, cast(:data as jsonb), :updatedAt)
                 """)
                 .param("id", summary.id())
+                .param("owner", owner)
                 .param("name", document.name())
                 .param("data", json.writeValueAsString(document))
                 .param("updatedAt", OffsetDateTime.ofInstant(summary.updatedAt(), ZoneOffset.UTC))
@@ -53,23 +57,25 @@ public class CharacterRepository {
         return summary;
     }
 
-    /** False if there is no such character. */
-    public boolean update(UUID id, CharacterDocument document) {
+    /** False if the owner has no such character. */
+    public boolean update(String owner, UUID id, CharacterDocument document) {
         return jdbc.sql("""
                 update player_character set name = :name, data = cast(:data as jsonb), updated_at = :updatedAt
-                where id = :id
+                where id = :id and owner = :owner
                 """)
                 .param("id", id)
+                .param("owner", owner)
                 .param("name", document.name())
                 .param("data", json.writeValueAsString(document))
                 .param("updatedAt", now())
                 .update() == 1;
     }
 
-    /** False if there is no such character. */
-    public boolean delete(UUID id) {
-        return jdbc.sql("delete from player_character where id = ?")
+    /** False if the owner has no such character. */
+    public boolean delete(String owner, UUID id) {
+        return jdbc.sql("delete from player_character where id = ? and owner = ?")
                 .param(id)
+                .param(owner)
                 .update() == 1;
     }
 
