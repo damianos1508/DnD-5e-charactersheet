@@ -35,7 +35,8 @@ public record CharacterBuild(
         }
         int totalLevel = totalLevel(classLevels);
         if (totalLevel < 1 || totalLevel > MAX_LEVEL) {
-            throw new IllegalArgumentException("Class levels must add up to 1-20, got " + classLevels);
+            throw new IllegalArgumentException("The class levels add up to %d, a character has 1 to %d levels"
+                    .formatted(totalLevel, MAX_LEVEL));
         }
         ClassLevel startingClass = classLevels.getFirst();
         if (startingClass.hitPointRolls().size() >= startingClass.level()) {

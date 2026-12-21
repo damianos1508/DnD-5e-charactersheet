@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.StreamSupport;
@@ -34,6 +35,12 @@ final class Fixtures {
     static CachedEntry entry(String endpoint, ContentType type, String name) {
         return find(endpoint, type, node -> node.path("name").asString().equals(name))
                 .orElseThrow(() -> new IllegalArgumentException(name + " is not in the " + endpoint + " fixture"));
+    }
+
+    static List<CachedEntry> all(String endpoint, ContentType type) {
+        return StreamSupport.stream(JSON.readTree(page(endpoint)).path("results").spliterator(), false)
+                .map(node -> entry(endpoint, type, node.path("name").asString()))
+                .toList();
     }
 
     static Optional<CachedEntry> byKey(String endpoint, ContentType type, String key) {

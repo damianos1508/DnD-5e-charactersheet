@@ -80,8 +80,8 @@ final class Open5eMapper {
         return entry.path("subclass_of").isNull() ? ContentType.CLASS : ContentType.SUBCLASS;
     }
 
-    /** {@code byKey} finds the parent race of a subrace. */
-    static Race race(CachedEntry entry, Function<String, Optional<CachedEntry>> byKey) {
+    /** {@code byKey} finds the parent race of a subrace, {@code races} are all cached races to find its subraces. */
+    static Race race(CachedEntry entry, Function<String, Optional<CachedEntry>> byKey, List<CachedEntry> races) {
         JsonNode race = json(entry);
         List<JsonNode> chain = new ArrayList<>();
         String parentKey = race.path("subspecies_of").asString("");
@@ -110,7 +110,12 @@ final class Open5eMapper {
         if (speed == 0) {
             throw new IllegalStateException("Open5e race " + entry.name() + " has no walking speed");
         }
-        return new Race(entry.name(), speed, increases, traits, attribution(entry));
+        List<String> subraces = races.stream()
+                .filter(other -> json(other).path("subspecies_of").asString("").equals(entry.key()))
+                .map(CachedEntry::name)
+                .sorted()
+                .toList();
+        return new Race(entry.name(), speed, increases, traits, subraces, attribution(entry));
     }
 
     static ClassDetails classDetails(CachedEntry entry) {

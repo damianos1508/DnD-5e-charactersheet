@@ -22,6 +22,7 @@ final class DocumentBuilder {
     private Coins coins;
     private List<Attack> attacks = List.of();
     private List<ManualModifier> modifiers = List.of();
+    private int currentHitPoints;
 
     DocumentBuilder(Map<Ability, Integer> scores, ContentRef race, List<ClassChoice> classes) {
         this.scores = scores;
@@ -70,9 +71,14 @@ final class DocumentBuilder {
         return this;
     }
 
+    DocumentBuilder withCurrentHitPoints(int hitPoints) {
+        this.currentHitPoints = hitPoints;
+        return this;
+    }
+
     CharacterDocument build() {
         return new CharacterDocument("Test", null, null, 0, race, null, classes, scores, increases, savingThrows,
-                skills, null, false, armor, shield, inventory, coins, attacks, null, null, modifiers, 0, 0, 0, 0,
-                false, null, null, null, null, null, null, null);
+                skills, null, false, armor, shield, inventory, coins, attacks, null, null, modifiers, currentHitPoints,
+                0, 0, 0, false, null, null, null, null, null, null, null);
     }
 }

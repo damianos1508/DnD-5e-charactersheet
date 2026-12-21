@@ -9,10 +9,16 @@ import java.util.Map;
  * {@code abilityIncreases} holds only fixed increases; choices such as the half-elf's are described in the traits.
  */
 public record Race(
-        String name, int speed, Map<Ability, Integer> abilityIncreases, List<Trait> traits, Attribution attribution) {
+        String name,
+        int speed,
+        Map<Ability, Integer> abilityIncreases,
+        List<Trait> traits,
+        List<String> subraces,
+        Attribution attribution) {
 
     public Race {
         abilityIncreases = Map.copyOf(abilityIncreases);
         traits = List.copyOf(traits);
+        subraces = List.copyOf(subraces);
     }
 }

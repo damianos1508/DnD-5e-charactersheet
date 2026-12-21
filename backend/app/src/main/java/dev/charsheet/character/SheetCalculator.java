@@ -4,6 +4,7 @@ import dev.charsheet.content.ClassDetails;
 import dev.charsheet.content.ContentProvider;
 import dev.charsheet.content.Item;
 import dev.charsheet.content.Race;
+import dev.charsheet.content.Subclass;
 import dev.charsheet.rules.Ability;
 import dev.charsheet.rules.Armor;
 import dev.charsheet.rules.CharacterBuild;
@@ -20,6 +21,7 @@ import dev.charsheet.rules.Target;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +36,7 @@ public class SheetCalculator {
     private static final int SHIELD_BONUS = 2;
     private static final Source CHOSEN_INCREASE = new Source(Source.Type.MANUAL, "Ability score increase");
     private static final Source TICKED = new Source(Source.Type.MANUAL, "Proficiency");
+    private static final String UNNAMED_MODIFIER = "Manual modifier";
 
     private final ContentProvider content;
 
@@ -51,15 +54,27 @@ public class SheetCalculator {
             problems.add("Enter all six ability scores");
         }
         Optional<Race> race = resolve(document.race(), "race", content::findRace, problems);
-        race.ifPresent(r -> modifiers.addAll(raceModifiers(r)));
+        race.ifPresent(r -> {
+            modifiers.addAll(raceModifiers(r));
+            if (!r.subraces().isEmpty()) {
+                warnings.add(r.name() + " has subraces, choose one of them: " + String.join(", ", r.subraces()));
+            }
+        });
         if (document.classes().isEmpty()) {
             problems.add("Add a class");
         }
         List<ClassLevel> classLevels = new ArrayList<>();
         for (ClassChoice choice : document.classes()) {
-            resolve(choice.characterClass(), "class", content::findClass, problems)
-                    .flatMap(details -> classLevel(details, choice, problems))
-                    .ifPresent(classLevels::add);
+            Optional<ClassDetails> details = resolve(choice.characterClass(), "class", content::findClass, problems);
+            details.flatMap(found -> classLevel(found, choice, problems)).ifPresent(classLevels::add);
+            details.ifPresent(found -> subclass(found, choice.subclass(), warnings));
+        }
+        Map<String, Integer> levels = new LinkedHashMap<>();
+        for (ClassLevel classLevel : classLevels) {
+            String name = classLevel.characterClass().name();
+            if (levels.putIfAbsent(name, classLevel.level()) != null) {
+                problems.add(name + " is listed twice, raise its level instead");
+            }
         }
         Optional<Armor> armor = Optional.ofNullable(document.armor()).flatMap(ref ->
                 resolve(ref, "armor", content::findItem, problems).flatMap(item -> armorOf(item, problems)));
@@ -77,21 +92,24 @@ public class SheetCalculator {
                     SHIELD_BONUS));
         }
         for (ManualModifier manual : document.modifiers()) {
+            String label = manual.source() == null || manual.source().isBlank() ? UNNAMED_MODIFIER : manual.source();
             if (manual.operation() == null) {
-                problems.add("Choose an operation for the modifier from " + manual.source());
+                problems.add("Choose an operation for the modifier '" + label + "'");
                 continue;
             }
             target(manual.target()).ifPresentOrElse(
-                    target -> modifiers.add(new Modifier(new Source(Source.Type.MANUAL, manual.source()), target,
+                    target -> modifiers.add(new Modifier(new Source(Source.Type.MANUAL, label), target,
                             manual.operation(), manual.value())),
-                    () -> problems.add("Unknown modifier target '" + manual.target() + "' of " + manual.source()));
+                    () -> problems.add("Unknown modifier target '" + manual.target() + "' of '" + label + "'"));
         }
         for (Attack attack : document.attacks()) {
             if (attack.ability() == null) {
-                problems.add("Choose an ability for the attack " + attack.name());
+                problems.add(attack.name() == null || attack.name().isBlank()
+                        ? "Choose an ability for the attack without a name"
+                        : "Choose an ability for the attack " + attack.name());
             }
         }
-        List<InventoryItem> inventory = inventory(document.inventory(), warnings);
+        List<InventoryItem> inventory = inventory(document.inventory(), warnings, problems);
         if (!problems.isEmpty()) {
             throw new IncompleteCharacterException(problems);
         }
@@ -131,10 +149,14 @@ public class SheetCalculator {
                 .toList();
         engine.unmetMulticlassRequirements().forEach(c ->
                 warnings.add("The multiclass requirement of " + c.name() + " is not met"));
+        Value hitPointMaximum = Value.of(engine.derive(Stat.HIT_POINT_MAXIMUM));
+        if (document.currentHitPoints() > hitPointMaximum.total()) {
+            warnings.add("Current hit points are above the maximum of " + hitPointMaximum.total());
+        }
 
         return new Sheet(engine.proficiencyBonus(), abilities, skills, Value.of(engine.passivePerception()),
                 Value.of(engine.derive(Stat.ARMOR_CLASS)), Value.of(engine.derive(Stat.INITIATIVE)),
-                Value.of(engine.derive(Stat.SPEED)), Value.of(engine.derive(Stat.HIT_POINT_MAXIMUM)),
+                Value.of(engine.derive(Stat.SPEED)), hitPointMaximum,
                 engine.hitDice(), attacks, spellcasting, engine.spellSlots(), engine.pactMagic().orElse(null),
                 engine.carryingCapacity(), engine.pushDragLiftLimit(), engine.totalLoad(), List.copyOf(warnings));
     }
@@ -165,10 +187,17 @@ public class SheetCalculator {
         return item.armor();
     }
 
-    private List<InventoryItem> inventory(List<InventoryLine> lines, List<String> warnings) {
+    private List<InventoryItem> inventory(List<InventoryLine> lines, List<String> warnings, List<String> problems) {
         List<InventoryItem> items = new ArrayList<>();
         for (InventoryLine line : lines) {
-            String name = line.item() == null ? "" : line.item().name();
+            String name = line.item() == null || line.item().name() == null ? "" : line.item().name().strip();
+            if (name.isEmpty()) {
+                continue; // a line the player has added but not filled in yet
+            }
+            if (line.quantity() < 0 || line.weight() != null && line.weight().signum() < 0) {
+                problems.add(name + ": quantity and weight cannot be negative");
+                continue;
+            }
             BigDecimal weight = Optional.ofNullable(line.weight())
                     .or(() -> content.findItem(name).map(Item::weight))
                     .orElseGet(() -> {
@@ -182,6 +211,19 @@ public class SheetCalculator {
             warnings.add("Only " + MAX_ATTUNED + " items can be attuned, " + attuned + " are");
         }
         return items;
+    }
+
+    /** The subclass name if the provider knows it; unknown ones only cost their features, so they are a warning. */
+    private Optional<String> subclass(ClassDetails details, ContentRef ref, List<String> warnings) {
+        if (ref == null || ref.name() == null || ref.name().isBlank()) {
+            return Optional.empty();
+        }
+        String className = details.characterClass().name();
+        Optional<String> found = content.findSubclass(className, ref.name()).map(Subclass::name);
+        if (found.isEmpty()) {
+            warnings.add("Unknown subclass '" + ref.name() + "' of " + className + ", its features are not counted");
+        }
+        return found;
     }
 
     private static <T> Optional<T> resolve(ContentRef ref, String kind, Function<String, Optional<T>> lookup,

@@ -24,6 +24,7 @@ class Open5eProvider implements ContentProvider {
     static final String LICENSE_NOTE = "System Reference Document 5.1 by Wizards of the Coast LLC, licensed under "
             + "CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), via Open5e (https://open5e.com)";
     private static final int SEARCH_LIMIT = 20;
+    private static final int ALL = Integer.MAX_VALUE;
 
     private final ContentCache cache;
 
@@ -39,7 +40,8 @@ class Open5eProvider implements ContentProvider {
     @Override
     public Optional<Race> findRace(String name) {
         return cache.find(ID, ContentType.RACE, name)
-                .map(entry -> Open5eMapper.race(entry, key -> cache.findByKey(ID, ContentType.RACE, key)));
+                .map(entry -> Open5eMapper.race(entry, key -> cache.findByKey(ID, ContentType.RACE, key),
+                        cache.search(ID, ContentType.RACE, "", ALL)));
     }
 
     @Override

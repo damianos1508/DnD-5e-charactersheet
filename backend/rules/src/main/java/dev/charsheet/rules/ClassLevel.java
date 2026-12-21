@@ -10,11 +10,19 @@ public record ClassLevel(CharacterClass characterClass, int level, List<Integer>
 
     public ClassLevel {
         hitPointRolls = List.copyOf(hitPointRolls);
+        String name = characterClass.name();
         int hitDie = characterClass.hitDie();
-        if (level < 1 || hitPointRolls.size() > level
-                || hitPointRolls.stream().anyMatch(roll -> roll < 1 || roll > hitDie)) {
-            throw new IllegalArgumentException("Invalid %s level %d with rolls %s"
-                    .formatted(characterClass.name(), level, hitPointRolls));
+        // The messages reach the player as they are, see SheetCalculator.
+        if (level < 1) {
+            throw new IllegalArgumentException(name + " needs a level of at least 1");
+        }
+        if (hitPointRolls.size() > level) {
+            throw new IllegalArgumentException("%s has %d hit point rolls for %d levels"
+                    .formatted(name, hitPointRolls.size(), level));
+        }
+        if (hitPointRolls.stream().anyMatch(roll -> roll < 1 || roll > hitDie)) {
+            throw new IllegalArgumentException("%s hit point rolls must be 1 to %d, got %s"
+                    .formatted(name, hitDie, hitPointRolls));
         }
     }
 

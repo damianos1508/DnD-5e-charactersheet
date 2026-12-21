@@ -37,6 +37,8 @@ class Open5eMapperTest {
         assertThat(highElf.speed()).isEqualTo(30);
         assertThat(highElf.abilityIncreases()).isEqualTo(Map.of(DEXTERITY, 2, INTELLIGENCE, 1));
         assertThat(highElf.traits()).extracting("name").contains("Keen Senses", "Cantrip");
+        assertThat(highElf.subraces()).isEmpty();
+        assertThat(race("Elf").subraces()).containsExactly("High Elf");
         assertThat(highElf.attribution())
                 .isEqualTo(new Attribution(Open5eProvider.ID, Open5eProvider.LICENSE_NOTE, Fixtures.FETCHED_AT));
     }
@@ -114,7 +116,7 @@ class Open5eMapperTest {
 
     private static Race race(String name) {
         return Open5eMapper.race(entry("species", ContentType.RACE, name),
-                key -> Fixtures.byKey("species", ContentType.RACE, key));
+                key -> Fixtures.byKey("species", ContentType.RACE, key), Fixtures.all("species", ContentType.RACE));
     }
 
     private static CachedEntry entry(String endpoint, ContentType type, String name) {

@@ -49,9 +49,10 @@ class SheetCalculatorTest {
         when(content.findRace(anyString())).thenReturn(Optional.empty());
         when(content.findClass(anyString())).thenReturn(Optional.empty());
         when(content.findItem(anyString())).thenReturn(Optional.empty());
-        when(content.findRace("Testling")).thenReturn(Optional.of(new Race("Testling", 30, Map.of(), List.of(), SRD)));
+        when(content.findRace("Testling"))
+                .thenReturn(Optional.of(new Race("Testling", 30, Map.of(), List.of(), List.of(), SRD)));
         when(content.findRace("Strongling"))
-                .thenReturn(Optional.of(new Race("Strongling", 25, Map.of(STRENGTH, 2), List.of(), SRD)));
+                .thenReturn(Optional.of(new Race("Strongling", 25, Map.of(STRENGTH, 2), List.of(), List.of(), SRD)));
         caster("Warlock", Progression.PACT);
         caster("Bard", Progression.FULL);
         when(content.findClass("Paladin")).thenReturn(Optional.of(new ClassDetails(new CharacterClass("Paladin", 10,
@@ -105,7 +106,8 @@ class SheetCalculatorTest {
                 new ClassChoice(ref("Paladin"), null, 1, List.of()), new ClassChoice(ref("Bard"), null, 1, null)))
                 .withIncrease(STRENGTH, 1)
                 .withShield()
-                .withModifiers(new ManualModifier("Ring of Protection", "stat:ARMOR_CLASS", Operation.ADD, 1))
+                .withModifiers(new ManualModifier("Ring of Protection", "stat:ARMOR_CLASS", Operation.ADD, 1),
+                        new ManualModifier(" ", "stat:SPEED", Operation.ADD, 5))
                 .withInventory(new InventoryLine(ref("Rope"), null, 1, true),
                         new InventoryLine(new ContentRef("Lucky coin", null), new BigDecimal("0.5"), 2, true),
                         new InventoryLine(new ContentRef("Mystery box", null), null, 1, true),
@@ -119,6 +121,7 @@ class SheetCalculatorTest {
                 new Value.Part("Strongling", 2), new Value.Part("Ability score increase", 1));
         assertThat(sheet.armorClass().parts()).contains(new Value.Part("Shield", 2),
                 new Value.Part("Ring of Protection", 1));
+        assertThat(sheet.speed().parts()).contains(new Value.Part("Manual modifier", 5));
         assertThat(sheet.totalLoad()).isEqualByComparingTo("12");
         assertThat(sheet.warnings()).containsExactlyInAnyOrder(
                 "Mystery box has no weight, counted as 0 lb",
@@ -141,20 +144,56 @@ class SheetCalculatorTest {
                 new ClassChoice(ref("Warlock"), null, 0, List.of()), new ClassChoice(null, null, 1, List.of())))
                 .withArmor(ref("Spear"))
                 .withModifiers(new ManualModifier("Curse", "luck:ALL", Operation.ADD, -1),
-                        new ManualModifier("Typo", "skill:STEALTH", null, 1))
-                .withAttacks(new Attack("Fist", null, false, "1"))
+                        new ManualModifier("Typo", "skill:STEALTH", null, 1),
+                        new ManualModifier("", "skill:STEALTH", null, 1))
+                .withAttacks(new Attack("Fist", null, false, "1"), new Attack("", null, false, ""))
                 .build();
 
         assertThatExceptionOfType(IncompleteCharacterException.class)
                 .isThrownBy(() -> calculator.calculate(document))
                 .satisfies(e -> assertThat(e.problems()).containsExactly(
                         "Unknown race 'Tabaxi' from wikidot",
-                        "Invalid Warlock level 0 with rolls []",
+                        "Warlock needs a level of at least 1",
                         "Choose a class",
                         "Spear is not armor",
-                        "Unknown modifier target 'luck:ALL' of Curse",
-                        "Choose an operation for the modifier from Typo",
-                        "Choose an ability for the attack Fist"));
+                        "Unknown modifier target 'luck:ALL' of 'Curse'",
+                        "Choose an operation for the modifier 'Typo'",
+                        "Choose an operation for the modifier 'Manual modifier'",
+                        "Choose an ability for the attack Fist",
+                        "Choose an ability for the attack without a name"));
+    }
+
+    @Test
+    void refusesTheSameClassTwiceAndNegativeAmounts() {
+        var document = document(SHEET_SCORES, ref("Testling"), List.of(
+                new ClassChoice(ref("Bard"), null, 1, List.of()), new ClassChoice(ref("Bard"), null, 2, List.of())))
+                .withInventory(new InventoryLine(ref("Rope"), null, -1, false),
+                        new InventoryLine(new ContentRef("Rock", null), new BigDecimal("-2"), 1, false))
+                .build();
+
+        assertThatExceptionOfType(IncompleteCharacterException.class)
+                .isThrownBy(() -> calculator.calculate(document))
+                .satisfies(e -> assertThat(e.problems()).containsExactly(
+                        "Bard is listed twice, raise its level instead",
+                        "Rope: quantity and weight cannot be negative",
+                        "Rock: quantity and weight cannot be negative"));
+    }
+
+    @Test
+    void warnsAboutChoicesThatCountForNothing() {
+        when(content.findRace("Elfling")).thenReturn(Optional.of(
+                new Race("Elfling", 30, Map.of(), List.of(), List.of("High Elfling", "Wood Elfling"), SRD)));
+        var document = document(SHEET_SCORES, ref("Elfling"),
+                List.of(new ClassChoice(ref("Bard"), ref("Banana Knight"), 1, List.of())))
+                .withInventory(new InventoryLine(null, null, 1, false),
+                        new InventoryLine(new ContentRef(" ", null), null, 1, false))
+                .withCurrentHitPoints(99)
+                .build();
+
+        assertThat(calculator.calculate(document).warnings()).containsExactly(
+                "Elfling has subraces, choose one of them: High Elfling, Wood Elfling",
+                "Unknown subclass 'Banana Knight' of Bard, its features are not counted",
+                "Current hit points are above the maximum of 10");
     }
 
     @Test
