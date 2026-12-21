@@ -143,7 +143,7 @@
 
 	/** Empty inputs remove the entry: the server takes no gaps in its maps. */
 	/** Hit points never drop below 0, and current ones never rise above the maximum (unknown in a draft). */
-	function hitPoints(input: HTMLInputElement, maximum = Infinity): number {
+	function clamped(input: HTMLInputElement, maximum = Infinity): number {
 		const typed = Number.isNaN(input.valueAsNumber) ? 0 : input.valueAsNumber;
 		const value = Math.min(Math.max(typed, 0), maximum);
 		input.value = String(value); // also when the stored value stays the same, so the field shows it
@@ -222,7 +222,7 @@
 					aria-label="Current hit points"
 					value={doc.currentHitPoints}
 					onchange={(e) =>
-						(doc.currentHitPoints = hitPoints(e.currentTarget, sheet?.hitPointMaximum.total))}
+						(doc.currentHitPoints = clamped(e.currentTarget, sheet?.hitPointMaximum.total))}
 				/>
 				<span class="muted">/</span>
 				<Val label="Hit point maximum" value={sheet?.hitPointMaximum} />
@@ -232,7 +232,7 @@
 					type="number"
 					min="0"
 					value={doc.temporaryHitPoints}
-					onchange={(e) => (doc.temporaryHitPoints = hitPoints(e.currentTarget))}
+					onchange={(e) => (doc.temporaryHitPoints = clamped(e.currentTarget))}
 				/>
 			</label>
 		</div>
@@ -626,7 +626,12 @@
 			<label class="field"><span>Player</span><input bind:value={doc.player} /></label>
 			<label class="field"><span>Alignment</span><input bind:value={doc.alignment} /></label>
 			<label class="field">
-				<span>Experience points</span><input type="number" bind:value={doc.experiencePoints} />
+				<span>Experience points</span><input
+					type="number"
+					min="0"
+					value={doc.experiencePoints}
+					onchange={(e) => (doc.experiencePoints = clamped(e.currentTarget))}
+				/>
 			</label>
 			<label class="field">
 				<span>Personality traits</span><textarea bind:value={doc.personalityTraits}></textarea>
