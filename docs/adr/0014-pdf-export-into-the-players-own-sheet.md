@@ -25,7 +25,9 @@ Three properties of the form shape the export:
 
 **Helvetica instead of the missing font.** Every PDF reader has it, so nothing is embedded and the file stays as small as the template. It covers German and English; any other character becomes "?". Embedding a free font was rejected for the larger file.
 
-**Text that does not fit flows on, then onto an extra page.** Multiline fields that share a value form one text. It fills the first box, continues in the next, and the last box ends with "(continued on the extra page)". The same goes for list items without a free row, such as a sixth attack, item 53 or a spell whose level the content does not know. They follow on added A4 pages in plain text.
+**Text that does not fit takes smaller type, then flows onto an extra page.** Multiline fields that share a value form one text. It fills the first box and continues in the next. Like the sheet's own automatic size, the last box first tries smaller type in half-point steps down to 7 points. If the text still does not fit, it keeps its size and ends with "(continued on the extra page)". The same goes for list items without a free row, such as a sixth attack, item 53 or a spell whose level the content does not know. They follow on added A4 pages in plain text.
+
+**The race box leaves out the book.** A Wikidot version such as "Changeling (Mordenkainen Presents: Monsters of the Multiverse)" is too long for its box, so the sheet shows "Changeling". The mark "(UA)" stays, because it says the race is playtest material.
 
 **Missing input stays empty, but features come from the content.** The names of race traits and of class, subclass and background features up to the character's level fill their boxes. Generic traits like "Speed" or "Size" are left out, because the sheet shows them elsewhere. Age, languages, senses and the like stay empty for handwriting, as decided in M3. Texts stay English like the app.
 

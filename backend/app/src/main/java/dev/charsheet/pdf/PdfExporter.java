@@ -48,6 +48,9 @@ public class PdfExporter {
     private static final Pattern FONT = Pattern.compile("/\\S+\\s+([\\d.]+)\\s+Tf");
     // Acrobat writes multiline text of automatic size at 12 points, too big for these boxes.
     private static final float MULTILINE_SIZE = 8;
+    // Like the sheet's own automatic size, a long text gets smaller type before the extra page, but stays readable.
+    private static final float SMALLEST_SIZE = 7;
+    private static final float SIZE_STEP = 0.5f;
     // Space PDFBox keeps between a field's border and its text.
     private static final float PADDING = 2;
     private static final String CONTINUED = "(continued on the extra page)";
@@ -123,6 +126,18 @@ public class PdfExporter {
         return resources.getFont(HELVETICA);
     }
 
+    /** The same appearance in another size: "/Helv 10 Tf 0 g" becomes "/Helv 8.5 Tf 0 g". */
+    static String sized(String appearance, float size) {
+        Matcher font = FONT.matcher(appearance);
+        return font.find()
+                ? new StringBuilder(appearance).replace(font.start(1), font.end(1), points(size)).toString()
+                : appearance;
+    }
+
+    private static String points(float size) {
+        return size == (int) size ? String.valueOf((int) size) : String.valueOf(size);
+    }
+
     /** The same appearance in Helvetica: "0 g /ScalaSans-Regular 7 Tf" becomes "0 g /Helv 7 Tf". */
     static String helvetica(String appearance, boolean multiline) {
         Matcher font = FONT.matcher(appearance == null ? "" : appearance);
@@ -130,7 +145,7 @@ public class PdfExporter {
         if (size == 0 && multiline) {
             size = MULTILINE_SIZE;
         }
-        String helvetica = "/Helv " + (size == (int) size ? String.valueOf((int) size) : String.valueOf(size)) + " Tf";
+        String helvetica = "/Helv " + points(size) + " Tf";
         return font.reset().find() ? font.replaceFirst(Matcher.quoteReplacement(helvetica)) : helvetica + " 0 g";
     }
 
@@ -231,18 +246,25 @@ public class PdfExporter {
             }
         }
 
-        /** Shows as many lines as fit and returns the rest; the last field says where the rest went. */
+        /**
+         * Shows as many lines as fit and returns the rest; the last field says where the rest went. The last field
+         * first tries smaller type, so a text that only just misses still fits.
+         */
         private String flow(PDTextField field, String text, boolean last) throws IOException {
             Matcher appearance = FONT.matcher(field.getDefaultAppearance());
             float size = appearance.find() ? Float.parseFloat(appearance.group(1)) : MULTILINE_SIZE;
             PDRectangle box = field.getWidgets().getFirst().getRectangle();
-            float leading = font.getBoundingBox().getHeight() / 1000 * size;
-            int fitting = (int) ((box.getHeight() - 2 * PADDING) / leading);
-            List<Line> lines = wrap(encodable(text), font, size, box.getWidth() - 2 * PADDING);
-            if (lines.size() <= fitting) {
-                field.setValue(encodable(text));
-                return "";
+            float smallest = last ? Math.min(size, SMALLEST_SIZE) : size;
+            for (float smaller = size; smaller >= smallest; smaller -= SIZE_STEP) {
+                if (wrap(encodable(text), font, smaller, box.getWidth() - 2 * PADDING).size()
+                        <= fitting(box, smaller)) {
+                    resize(field, smaller);
+                    field.setValue(encodable(text));
+                    return "";
+                }
             }
+            int fitting = fitting(box, size);
+            List<Line> lines = wrap(encodable(text), font, size, box.getWidth() - 2 * PADDING);
             int shown = last ? Math.max(fitting - 1, 0) : fitting;
             StringBuilder visible = new StringBuilder();
             for (Line line : lines.subList(0, shown)) {
@@ -257,6 +279,21 @@ public class PdfExporter {
                 rest.append(line.text()).append(line.endsParagraph() ? "\n" : " ");
             }
             return rest.toString().strip();
+        }
+
+        private int fitting(PDRectangle box, float size) throws IOException {
+            float leading = font.getBoundingBox().getHeight() / 1000 * size;
+            return (int) ((box.getHeight() - 2 * PADDING) / leading);
+        }
+
+        private static void resize(PDTextField field, float size) {
+            field.setDefaultAppearance(sized(field.getDefaultAppearance(), size));
+            for (PDAnnotationWidget widget : field.getWidgets()) {
+                String own = widget.getCOSObject().getString(COSName.DA);
+                if (own != null) {
+                    widget.getCOSObject().setString(COSName.DA, sized(own, size));
+                }
+            }
         }
 
         /** Characters Helvetica cannot show become a question mark instead of failing the whole export. */

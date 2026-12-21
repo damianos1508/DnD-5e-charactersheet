@@ -13,6 +13,7 @@ import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDCheckBox;
+import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,6 +82,18 @@ class PdfExporterTest {
             assertThat(extraPage).contains("Vex the Second, continued", "Features", "Feature 6", "Feature 9",
                     "Attacks", "Attack 6 +5, 1d6");
             assertThat(extraPage).doesNotContain("Feature 5", "Attack 5 +5");
+        }
+    }
+
+    @Test
+    void makesTheTypeSmallerBeforeAnExtraPage() throws IOException {
+        try (PDDocument pdf = export(Map.of("features", IntStream.rangeClosed(1, 7).mapToObj(i -> "Feature " + i)
+                .collect(Collectors.joining("\n"))))) {
+            PDTextField last = (PDTextField) pdf.getDocumentCatalog().getAcroForm().getField("Klassenmerkmale2");
+
+            assertThat(last.getValueAsString()).isEqualTo("Feature 4\nFeature 5\nFeature 6\nFeature 7");
+            assertThat(last.getDefaultAppearance()).contains("/Helv 7.5 Tf");
+            assertThat(pdf.getNumberOfPages()).isEqualTo(1);
         }
     }
 
