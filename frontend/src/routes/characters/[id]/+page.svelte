@@ -254,29 +254,33 @@
 						value={sheet?.abilities[ability.key].modifier}
 						why="({sheet?.abilities[ability.key].score.total} − 10) ÷ 2, rounded down"
 					/>
-					<Val label="{ability.label} score" value={sheet?.abilities[ability.key].score} />
-					<label class="field">
-						<span>Base</span>
-						<input
-							type="number"
-							aria-label="{ability.label} base score"
-							bind:value={
-								() => doc.abilityScores[ability.key],
-								(v) => setEntry(doc.abilityScores, ability.key, v)
-							}
-						/>
-					</label>
-					<label class="field">
-						<span>Chosen +</span>
-						<input
-							type="number"
-							aria-label="{ability.label} chosen increase"
-							bind:value={
-								() => doc.abilityScoreIncreases[ability.key],
-								(v) => setEntry(doc.abilityScoreIncreases, ability.key, v)
-							}
-						/>
-					</label>
+					<span class="score">
+						<Val label="{ability.label} score" value={sheet?.abilities[ability.key].score} />
+					</span>
+					<div class="inputs">
+						<label class="field">
+							<span>Base</span>
+							<input
+								type="number"
+								aria-label="{ability.label} base score"
+								bind:value={
+									() => doc.abilityScores[ability.key],
+									(v) => setEntry(doc.abilityScores, ability.key, v)
+								}
+							/>
+						</label>
+						<label class="field">
+							<span>Increase</span>
+							<input
+								type="number"
+								aria-label="{ability.label} chosen increase"
+								bind:value={
+									() => doc.abilityScoreIncreases[ability.key],
+									(v) => setEntry(doc.abilityScoreIncreases, ability.key, v)
+								}
+							/>
+						</label>
+					</div>
 					<label class="save">
 						<input
 							type="checkbox"
@@ -430,8 +434,9 @@
 			</div>
 		</div>
 		<div class="card">
+			<h2>Spells</h2>
 			<label class="field">
-				<span>Spells, one per line</span>
+				<span>One per line</span>
 				<textarea
 					rows="8"
 					value={doc.spells.map((s) => s.name).join('\n')}
@@ -482,7 +487,7 @@
 		</div>
 		<div class="card">
 			<h2>Coins</h2>
-			<div class="row">
+			<div class="row coins">
 				<label class="field narrow">
 					<span>CP</span><input type="number" min="0" bind:value={doc.coins.copper} />
 				</label>
@@ -727,17 +732,35 @@
 	}
 	.abilities {
 		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		gap: 0.75rem;
+		grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+		gap: 0.5rem;
 	}
 	.ability {
 		display: grid;
 		justify-items: center;
-		gap: 0.25rem;
+		gap: 0.2rem;
+		padding: 0.6rem 0.35rem 0.5rem;
+	}
+	.ability h3 {
+		margin: 0;
+		font-size: 0.75rem;
+	}
+	/* The score in a small box under the modifier, as on the printed sheet. */
+	.score {
+		border: 1px solid var(--rule-soft);
+		padding: 0 0.4rem;
+	}
+	.inputs {
+		display: flex;
+		gap: 0.35rem;
 	}
 	.ability .field input {
-		width: 4rem;
+		width: 2.5rem;
 		text-align: center;
+	}
+	.coins {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
 	}
 	.save {
 		display: flex;
@@ -808,14 +831,21 @@
 		font-size: 1.1rem;
 	}
 	@media (min-width: 900px) {
+		/* Abilities fill the first column and the other sections stack beside them, so no column stays half
+		   empty and combat stays at the top. The last row takes what is left over. */
 		.sections {
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-rows: auto auto auto 1fr;
 			gap: 0.75rem;
+			align-items: start;
 			padding-bottom: 1rem;
 		}
 		section:not(.shown) {
 			display: grid;
+		}
+		section[aria-label='Abilities'] {
+			grid-row: 1 / -1;
 		}
 		.tabs {
 			display: none;
@@ -825,6 +855,16 @@
 		}
 		.stats {
 			max-width: 40rem;
+		}
+	}
+	@media (min-width: 1200px) {
+		.sections {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-rows: auto auto 1fr;
+		}
+		section[aria-label='Notes'] {
+			grid-column: 3;
+			grid-row: 1 / -1;
 		}
 	}
 </style>
