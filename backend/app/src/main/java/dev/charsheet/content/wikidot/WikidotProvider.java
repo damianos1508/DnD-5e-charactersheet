@@ -15,9 +15,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -41,7 +44,10 @@ class WikidotProvider implements ContentProvider {
     private record ListPage(String path, String prefix) {
     }
 
-    private static final Map<ContentType, ListPage> LISTS = Map.of(ContentType.SPELL, new ListPage("spells", "spell:"));
+    private static final Map<ContentType, ListPage> LISTS = Map.of(
+            ContentType.SPELL, new ListPage("spells", "spell:"),
+            ContentType.RACE, new ListPage("lineage", "lineage:"),
+            ContentType.BACKGROUND, new ListPage("", "background:"));
     private static final int SEARCH_LIMIT = 20;
     /** How long to leave Wikidot alone after a failed request, so lookups do not wait for timeouts one by one. */
     private static final Duration PAUSE_AFTER_FAILURE = Duration.ofMinutes(5);
@@ -67,7 +73,8 @@ class WikidotProvider implements ContentProvider {
 
     @Override
     public Optional<Race> findRace(String name) {
-        return Optional.empty();
+        return page(ContentType.RACE, name).flatMap(entry -> read(entry,
+                html -> WikidotParser.race(entry, html, json.readTree(entry.payload()).path("version").asString(""))));
     }
 
     @Override
@@ -82,12 +89,13 @@ class WikidotProvider implements ContentProvider {
 
     @Override
     public Optional<Background> findBackground(String name) {
-        return Optional.empty();
+        return page(ContentType.BACKGROUND, name).flatMap(entry -> read(entry,
+                html -> WikidotParser.background(entry, html)));
     }
 
     @Override
     public Optional<Spell> findSpell(String name) {
-        return page(ContentType.SPELL, name).flatMap(entry -> WikidotParser.spell(entry, html(entry).orElse("")));
+        return page(ContentType.SPELL, name).flatMap(entry -> read(entry, html -> WikidotParser.spell(entry, html)));
     }
 
     /** Items are not looked up on Wikidot: the SRD has the common ones, the rest the player enters by hand. */
@@ -119,9 +127,17 @@ class WikidotProvider implements ContentProvider {
         }
         // A listed page that is gone is kept as empty, so it is not asked for again.
         return load(listed.key()).map(html -> {
-            CachedEntry page = new CachedEntry(ID, listed.type(), listed.key(), listed.name(),
-                    payload(html.orElse("")), listed.licenseNote(), now());
-            cache.saveAll(List.of(page));
+            String text = html.orElse("");
+            CachedEntry page = new CachedEntry(ID, listed.type(), listed.key(), listed.name(), payload(text, ""),
+                    listed.licenseNote(), now());
+            List<CachedEntry> entries = new ArrayList<>(List.of(page));
+            // Each book version of a race gets its own entry, so the search offers it once the page is known.
+            if (listed.type() == ContentType.RACE) {
+                WikidotParser.versions(text).forEach(version -> entries.add(new CachedEntry(ID, ContentType.RACE,
+                        listed.key() + "#" + version, WikidotParser.versionName(listed.name(), version),
+                        payload(text, version), listed.licenseNote(), now())));
+            }
+            cache.saveAll(entries);
             return page;
         });
     }
@@ -158,8 +174,19 @@ class WikidotProvider implements ContentProvider {
         return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
 
-    private String payload(String html) {
-        return json.writeValueAsString(Map.of("html", html));
+    private String payload(String html, String version) {
+        return json.writeValueAsString(Map.of("html", html, "version", version));
+    }
+
+    /** Parses the page of an entry, and says so if a page that is there cannot be read. */
+    private <T> Optional<T> read(CachedEntry entry, Function<String, Optional<T>> parser) {
+        String html = html(entry).orElse("");
+        Optional<T> found = parser.apply(html);
+        if (found.isEmpty() && !html.isEmpty()) {
+            LOG.warn("The Wikidot page {} could not be read as a {}: it is 2024 playtest material, or the site has "
+                    + "changed", entry.key(), entry.type().name().toLowerCase(Locale.ROOT));
+        }
+        return found;
     }
 
     /** Empty while only the list page has named the entry. */

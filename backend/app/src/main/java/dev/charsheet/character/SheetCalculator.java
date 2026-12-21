@@ -64,7 +64,7 @@ public class SheetCalculator {
         race.ifPresent(r -> {
             modifiers.addAll(raceModifiers(r));
             if (!r.subraces().isEmpty()) {
-                warnings.add(r.name() + " has subraces, choose one of them: " + String.join(", ", r.subraces()));
+                warnings.add("Pick a subrace or version of " + r.name() + ": " + String.join(", ", r.subraces()));
             }
         });
         if (document.classes().isEmpty()) {

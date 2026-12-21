@@ -196,7 +196,7 @@ class SheetCalculatorTest {
                 .build();
 
         assertThat(calculator.calculate(document).warnings()).containsExactly(
-                "Elfling has subraces, choose one of them: High Elfling, Wood Elfling",
+                "Pick a subrace or version of Elfling: High Elfling, Wood Elfling",
                 "Unknown subclass 'Banana Knight' of Bard, its features are not counted",
                 "Current hit points are above the maximum of 10");
     }

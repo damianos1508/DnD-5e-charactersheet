@@ -1,12 +1,17 @@
 package dev.charsheet.content.wikidot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.charsheet.content.Background;
 import dev.charsheet.content.ContentProvider;
 import dev.charsheet.content.ContentType;
 import dev.charsheet.content.SearchHit;
+import dev.charsheet.content.Race;
 import dev.charsheet.content.Spell;
+import dev.charsheet.content.Trait;
+import dev.charsheet.rules.Ability;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -118,6 +123,60 @@ class WikidotIntegrationTest {
     }
 
     @Test
+    void offersTheBookVersionsOfARaceOnceItsPageIsKnown() {
+        assertThat(content.search("moss", ContentType.RACE)).extracting(SearchHit::name).containsExactly("Mossling");
+
+        Race race = content.findRace("Mossling").orElseThrow();
+        assertThat(race.subraces()).containsExactly("Mossling (Codex of Testing)", "Mossling (Unearthed Arcana)");
+        assertThat(race.speed()).isEqualTo(25);
+        assertThat(race.abilityIncreases()).containsExactly(entry(Ability.WISDOM, 2));
+        assertThat(race.traits()).extracting(Trait::name)
+                .containsExactly("Ability Score Increase", "Speed", "Damp Skin");
+        assertThat(race.traits().get(2).description())
+                .isEqualTo("You smell of one of the following.\nd4 Smell\n1 Rain");
+        assertThat(race.attribution().licenseNote()).startsWith("Codex of Testing, via dnd5e.wikidot.com");
+
+        assertThat(content.search("moss", ContentType.RACE)).extracting(SearchHit::name)
+                .containsExactly("Mossling", "Mossling (Codex of Testing)", "Mossling (Unearthed Arcana)");
+        Race playtest = content.findRace("Mossling (Unearthed Arcana)").orElseThrow();
+        assertThat(playtest.subraces()).isEmpty();
+        assertThat(playtest.speed()).isEqualTo(30);
+        assertThat(playtest.traits()).extracting(Trait::name).containsExactly("Ability Score Increase", "Speed",
+                "Spore Cloud");
+        assertThat(playtest.attribution().licenseNote()).startsWith("Unearthed Arcana 99 - Invented Folk, via");
+
+        assertThat(REQUESTS).extracting(Request::path).containsExactly("/lineage", "/lineage:mossling");
+    }
+
+    @Test
+    void marksRacesFromUnearthedArcanaAndReadsTraitsInParagraphs() {
+        Race race = content.findRace("Pebblefolk (UA)").orElseThrow();
+
+        assertThat(race.abilityIncreases()).isEmpty();
+        assertThat(race.traits()).extracting(Trait::name).containsExactly("Ability Score Increase", "Speed",
+                "Rolling Start");
+        assertThat(race.attribution().licenseNote()).startsWith("Unearthed Arcana 98 - Invented Stones, via");
+    }
+
+    @Test
+    void readsABackgroundListedOnTheHomePage() {
+        assertThat(content.search("", ContentType.BACKGROUND)).extracting(SearchHit::name)
+                .containsExactly("Lantern Keeper");
+
+        Background background = content.findBackground("Lantern Keeper").orElseThrow();
+        assertThat(background.description()).isEqualTo("You kept the lamps of an invented town burning.\n\n"
+                + "Nobody walked home in the dark on your watch.");
+        assertThat(background.benefits()).extracting(Trait::name).containsExactly("Skill Proficiencies",
+                "Tool Proficiencies", "Languages", "Equipment", "Steady Flame");
+        assertThat(background.benefits().getFirst().description()).isEqualTo("Insight, Perception");
+        assertThat(background.benefits().get(3).description()).isEqualTo("A lantern, a pouch containing 5 gp");
+        assertThat(background.benefits().getLast().description())
+                .isEqualTo("Your lantern never goes out by accident.\n\nd4 Flame\n1 Blue");
+        assertThat(background.attribution().licenseNote()).startsWith("Codex of Testing, via");
+        assertThat(REQUESTS).extracting(Request::path).containsExactly("/", "/background:lantern-keeper");
+    }
+
+    @Test
     void searchesAtTheSameTimeFetchTheListOnce() throws Exception {
         try (var threads = Executors.newFixedThreadPool(3)) {
             var searches = List.of("g", "gl", "gli").stream()
@@ -136,7 +195,8 @@ class WikidotIntegrationTest {
             server.createContext("/", exchange -> {
                 String path = exchange.getRequestURI().getPath();
                 REQUESTS.add(new Request(path, System.nanoTime(), exchange.getRequestHeaders().getFirst("User-Agent")));
-                String file = "/wikidot/" + path.substring(1).replace(':', '_') + ".html";
+                String name = path.equals("/") ? "index" : path.substring(1).replace(':', '_');
+                String file = "/wikidot/" + name + ".html";
                 try (InputStream page = WikidotIntegrationTest.class.getResourceAsStream(file)) {
                     if (path.equals("/spell:broken-charm") || page == null) {
                         exchange.sendResponseHeaders(path.equals("/spell:broken-charm") ? 500 : 404, -1);
