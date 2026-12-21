@@ -1,4 +1,5 @@
 // Mirrors the Spring Boot API (backend/app, package dev.charsheet.character).
+import * as guest from './guest';
 
 export type Ability =
 	'STRENGTH' | 'DEXTERITY' | 'CONSTITUTION' | 'INTELLIGENCE' | 'WISDOM' | 'CHARISMA';
@@ -232,26 +233,122 @@ function xsrfToken(): string | undefined {
 	return cookie && decodeURIComponent(cookie.slice('XSRF-TOKEN='.length));
 }
 
+/** The server forgot the session, after a restart for instance. */
+export class LoggedOutError extends Error {}
+
 async function checked(response: Promise<Response>): Promise<Response> {
 	const answer = await response;
+	if (answer.status === 401) {
+		throw new LoggedOutError();
+	}
 	if (!answer.ok) {
 		throw new Error(`${answer.status} ${answer.url}`);
 	}
 	return answer;
 }
 
+/** Whether this instance has a login, and the name of the player if one is logged in. */
+export interface Me {
+	loginEnabled: boolean;
+	name: string | null;
+}
+
+let who: Promise<Me> | null = null;
+
+/** Asked once per page load. A player who just logged in takes over the guest's characters (ADR 16). */
+export async function me(): Promise<Me> {
+	who ??= (async () => {
+		const answer = (await (await checked(fetch('/api/me'))).json()) as Me;
+		if (answer.name !== null) {
+			await adoptGuestCharacters();
+		}
+		return answer;
+	})();
+	try {
+		return await who;
+	} catch (error) {
+		who = null; // ask again next time
+		throw error;
+	}
+}
+
+/** One by one, so a character only leaves the browser once the server has it. */
+async function adoptGuestCharacters() {
+	for (const { id } of guest.list()) {
+		const json = guest.get(id);
+		if (json !== null) {
+			await createOnServer(json);
+			guest.remove(id);
+		}
+	}
+}
+
+/** On an instance with login, until the player logs in. */
+export async function isGuest(): Promise<boolean> {
+	const { loginEnabled, name } = await me();
+	return loginEnabled && name === null;
+}
+
+export async function logout(): Promise<void> {
+	await checked(fetch('/logout', { method: 'POST', headers: await writeHeaders() }));
+}
+
+/** What the server fills in for fields a document leaves out, for the characters of guests. */
+const BLANK: CharacterDocument = {
+	name: '',
+	player: '',
+	alignment: '',
+	experiencePoints: 0,
+	race: null,
+	background: null,
+	classes: [],
+	abilityScores: {},
+	abilityScoreIncreases: {},
+	savingThrowProficiencies: [],
+	skillProficiencies: [],
+	skillExpertise: [],
+	jackOfAllTrades: false,
+	armor: null,
+	shield: false,
+	inventory: [],
+	coins: { copper: 0, silver: 0, electrum: 0, gold: 0, platinum: 0 },
+	attacks: [],
+	spells: [],
+	feats: [],
+	modifiers: [],
+	currentHitPoints: 0,
+	temporaryHitPoints: 0,
+	deathSaveSuccesses: 0,
+	deathSaveFailures: 0,
+	inspiration: false,
+	personalityTraits: '',
+	ideals: '',
+	bonds: '',
+	flaws: '',
+	appearance: '',
+	backstory: '',
+	notes: ''
+};
+
 /** The last save, so the list never shows a name from before it. */
 let saving: Promise<unknown> = Promise.resolve();
 
 export async function listCharacters(): Promise<CharacterSummary[]> {
 	await saving;
+	if (await isGuest()) {
+		return guest.list();
+	}
 	return (await checked(fetch('/api/characters'))).json() as Promise<CharacterSummary[]>;
 }
 
 export async function createCharacter(
 	document: Partial<CharacterDocument>
 ): Promise<CharacterSummary> {
-	const body = JSON.stringify(document);
+	const json = JSON.stringify(document);
+	return (await isGuest()) ? guest.save(crypto.randomUUID(), json) : createOnServer(json);
+}
+
+async function createOnServer(body: string): Promise<CharacterSummary> {
 	return (
 		await checked(fetch('/api/characters', { method: 'POST', headers: await writeHeaders(), body }))
 	).json() as Promise<CharacterSummary>;
@@ -259,6 +356,10 @@ export async function createCharacter(
 
 /** Null if there is no such character. */
 export async function getCharacter(id: string, load = fetch): Promise<CharacterDocument | null> {
+	if (await isGuest()) {
+		const json = guest.get(id);
+		return json === null ? null : { ...BLANK, ...(JSON.parse(json) as Partial<CharacterDocument>) };
+	}
 	const answer = await load(`/api/characters/${id}`);
 	return answer.status === 404
 		? null
@@ -266,21 +367,35 @@ export async function getCharacter(id: string, load = fetch): Promise<CharacterD
 }
 
 export async function saveCharacter(id: string, json: string): Promise<void> {
-	const request = writeHeaders().then((headers) =>
+	const request = isGuest().then(async (inBrowser) => {
+		if (inBrowser) {
+			guest.save(id, json);
+			return;
+		}
+		const headers = await writeHeaders();
 		// keepalive lets the last change still arrive when the tab is closed.
-		checked(fetch(`/api/characters/${id}`, { method: 'PUT', headers, body: json, keepalive: true }))
-	);
+		await checked(
+			fetch(`/api/characters/${id}`, { method: 'PUT', headers, body: json, keepalive: true })
+		);
+	});
 	saving = request.catch(() => undefined);
 	await request;
 }
 
-/** Whether the server has a PDF template; without one there is no export. */
+/** Whether the server has a PDF template; without one there is no export, and guests store nothing there. */
 export async function pdfAvailable(load = fetch): Promise<boolean> {
+	if (await isGuest()) {
+		return false;
+	}
 	const answer = await load('/api/pdf');
 	return answer.ok && ((await answer.json()) as { available: boolean }).available;
 }
 
 export async function deleteCharacter(id: string): Promise<void> {
+	if (await isGuest()) {
+		guest.remove(id);
+		return;
+	}
 	await checked(
 		fetch(`/api/characters/${id}`, { method: 'DELETE', headers: await writeHeaders() })
 	);

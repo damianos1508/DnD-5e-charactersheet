@@ -7,6 +7,7 @@
 		SKILLS,
 		TARGETS,
 		calculate,
+		LoggedOutError,
 		saveCharacter,
 		type Ability,
 		type Sheet
@@ -29,7 +30,7 @@
 
 	let sheet = $state<Sheet | null>(null);
 	let problems = $state<string[]>([]);
-	let status = $state<'saved' | 'saving' | 'failed'>('saved');
+	let status = $state<'saved' | 'saving' | 'failed' | 'loggedOut'>('saved');
 	let tab = $state('abilities');
 
 	const TABS = [
@@ -76,7 +77,7 @@
 
 	async function downloadPdf() {
 		await save(); // the PDF is made from the stored character
-		if (status !== 'failed') {
+		if (status === 'saved') {
 			window.location.href = `/api/characters/${id}/pdf`;
 		}
 	}
@@ -92,9 +93,9 @@
 		try {
 			await saveCharacter(id, json);
 			status = 'saved';
-		} catch {
+		} catch (error) {
 			saved = before;
-			status = 'failed';
+			status = error instanceof LoggedOutError ? 'loggedOut' : 'failed';
 		}
 	}
 
@@ -140,8 +141,19 @@
 	<div class="title">
 		<a href={resolve('/')} class="home" aria-label="All characters"><D20 size={30} /></a>
 		<input class="name" aria-label="Character name" placeholder="Name" bind:value={doc.name} />
-		<span class={['status', { failed: status === 'failed' }]} role="status">
-			{status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Not saved'}
+		<span
+			class={['status', { failed: status === 'failed' || status === 'loggedOut' }]}
+			role="status"
+		>
+			{#if status === 'loggedOut'}
+				Not saved,
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a server route, not a page -->
+				<a href="/oauth2/authorization/discord" data-sveltekit-reload>log in again</a>
+			{:else if status === 'saved'}
+				{data.guest ? 'Saved in browser' : 'Saved'}
+			{:else}
+				{status === 'saving' ? 'Saving…' : 'Not saved'}
+			{/if}
 		</span>
 		{#if data.pdf}
 			<button

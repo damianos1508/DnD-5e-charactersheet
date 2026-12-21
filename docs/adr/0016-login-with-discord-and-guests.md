@@ -32,6 +32,6 @@ M6 brings the public demo. The project requires a login with Discord, and every 
 ## Consequences
 
 - The API answers 401 instead of redirecting to a login page; the frontend offers the login itself.
-- After a restart or deploy, players log in again.
+- After a restart or deploy, players log in again. A session lasts 12 hours without a request, long enough for a game evening. A refused request starts no session. When the session is gone, the sheet says "Not saved" with a link to log in again; it never falls back to the browser storage, which would split the player's characters.
 - Guests lose their characters with the browser's data. On a shared computer, the next person who logs in takes them over.
 - The PDF export needs a stored character, so guests have none.
