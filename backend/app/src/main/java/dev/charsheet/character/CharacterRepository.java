@@ -66,6 +66,13 @@ public class CharacterRepository {
                 .update() == 1;
     }
 
+    /** False if there is no such character. */
+    public boolean delete(UUID id) {
+        return jdbc.sql("delete from player_character where id = ?")
+                .param(id)
+                .update() == 1;
+    }
+
     private OffsetDateTime now() {
         return OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
     }

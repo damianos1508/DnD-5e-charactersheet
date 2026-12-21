@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,6 +48,14 @@ class CharacterController {
     @PutMapping("/api/characters/{id}")
     ResponseEntity<Void> update(@PathVariable UUID id, @RequestBody CharacterDocument document) {
         if (!characters.update(id, document)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/api/characters/{id}")
+    ResponseEntity<Void> delete(@PathVariable UUID id) {
+        if (!characters.delete(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return ResponseEntity.noContent().build();

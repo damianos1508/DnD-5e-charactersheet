@@ -108,6 +108,17 @@ class CharacterApiTest {
                 .containsExactly("Enter all six ability scores", "Choose a race", "Add a class");
     }
 
+    @Test
+    void deletesCharacters() {
+        String location = post("/api/characters", """
+                {"name": "Doomed"}
+                """).getResponse().getHeader(HttpHeaders.LOCATION);
+
+        assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mvc.get().uri(location)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
     private MvcTestResult post(String uri, String body) {
         return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
