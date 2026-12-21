@@ -60,7 +60,7 @@ class PdfExporterTest {
     @Test
     void continuesWhatDoesNotFitOnAnExtraPage() throws IOException {
         Map<String, String> values = new LinkedHashMap<>();
-        values.put("name", "Vex");
+        values.put("name", "Vex\nthe Second"); // a line break only the API lets through
         values.put("features", IntStream.rangeClosed(1, 9).mapToObj(i -> "Feature " + i)
                 .collect(Collectors.joining("\n")));
         for (int i = 1; i <= 6; i++) {
@@ -78,7 +78,7 @@ class PdfExporterTest {
                     .isEqualTo("Feature 4\nFeature 5\n(continued on the extra page)");
             assertThat(form.getField("Angriff5").getValueAsString()).isEqualTo("Attack 5");
             assertThat(pdf.getNumberOfPages()).isEqualTo(2);
-            assertThat(extraPage).contains("Vex, continued", "Features", "Feature 6", "Feature 9",
+            assertThat(extraPage).contains("Vex the Second, continued", "Features", "Feature 6", "Feature 9",
                     "Attacks", "Attack 6 +5, 1d6");
             assertThat(extraPage).doesNotContain("Feature 5", "Attack 5 +5");
         }

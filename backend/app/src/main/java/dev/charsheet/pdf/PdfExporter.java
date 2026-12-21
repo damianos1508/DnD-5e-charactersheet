@@ -312,7 +312,8 @@ public class PdfExporter {
         PDFont regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
         PDFont bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
         try (ExtraPages pages = new ExtraPages(pdf)) {
-            pages.write(bold, 14, encodable(name + ", continued", bold));
+            // One line: encodable keeps line breaks for the text that wraps, but a single line cannot show them.
+            pages.write(bold, 14, encodable(name.replace('\n', ' ') + ", continued", bold));
             for (Section section : sections) {
                 pages.gap();
                 pages.write(bold, 11, encodable(section.heading(), bold));
