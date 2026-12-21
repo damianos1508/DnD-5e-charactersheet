@@ -1,5 +1,7 @@
 package dev.charsheet.login;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
@@ -11,7 +13,9 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 /**
@@ -20,6 +24,8 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
  */
 @Configuration
 class LoginConfig {
+
+    private static final Logger LOG = LoggerFactory.getLogger(LoginConfig.class);
 
     @Bean
     @ConditionalOnExpression("!'${charsheet.login.discord-client-id:}'.isBlank()")
@@ -55,10 +61,19 @@ class LoginConfig {
             http.authorizeHttpRequests(requests -> requests
                             .requestMatchers("/api/characters/**").authenticated()
                             .anyRequest().permitAll())
-                    .oauth2Login(login -> login.defaultSuccessUrl("/", true).failureUrl("/?login=failed"));
+                    .oauth2Login(login -> login.defaultSuccessUrl("/", true).failureHandler(failedLogin()));
         } else {
             http.authorizeHttpRequests(requests -> requests.anyRequest().permitAll());
         }
         return http.build();
+    }
+
+    /** Back to the start page, which says so. The log tells a cancelled login from a wrong client secret. */
+    private static AuthenticationFailureHandler failedLogin() {
+        AuthenticationFailureHandler startPage = new SimpleUrlAuthenticationFailureHandler("/?login=failed");
+        return (request, response, exception) -> {
+            LOG.warn("A login with Discord failed: {}", exception.getMessage());
+            startPage.onAuthenticationFailure(request, response, exception);
+        };
     }
 }
