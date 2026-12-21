@@ -36,9 +36,35 @@ Refreshing pages after some days was rejected as more requests for rare correcti
 
 **Background variants are left out for now.** Links such as Gladiator point to a section of the Entertainer page. They are skipped, and the player picks the main background.
 
+**All classes the home page links to, from a fixed list.** The home page links classes, subclasses and many other pages (gifts, boons, sidekicks) without marking which is which. A fixed list of 19 class paths names the classes: the twelve SRD classes, so their subclasses can be found, and Artificer, Blood Hunter, Mystic, Rune Scribe and three Ranger variants. A class the site adds needs an entry in that list. Sidekicks are left out, because they have no hit die of their own.
+
+**Class values come from the class page.** The hit die, saving throws, proficiencies and equipment are read from the "Class Features" part. The ability for multiclassing comes from the sentence "…13 or higher in order to multiclass…". "Intelligence and Strength or Dexterity" becomes two options: Intelligence with Strength, or Intelligence with Dexterity. Feature levels come from the "Features" column of the class table. The spell slots also come from that table:
+
+| Table                                  | Progression                         |
+| -------------------------------------- | ----------------------------------- |
+| "Slot Level" column                    | pact magic                          |
+| columns 1st to 9th                     | full caster                         |
+| columns 1st to 5th, slots at level 1   | half caster, rounded up (Artificer) |
+| columns 1st to 5th, slots from level 2 | half caster                         |
+| columns 1st to 4th                     | third caster                        |
+
+A class without "X is your spellcasting ability" casts no spells, even with such a table, for example the Rune Scribe prestige class. The rules engine now knows the rounded-up half caster: Tasha's Cauldron of Everything counts artificer levels halved and rounded up, also when multiclassing.
+
+**A subclass that grants spellcasting makes its class a third caster.** Eldritch Knight and Arcane Trickster have a feature named "Spellcasting" with the sentence "Intelligence is your spellcasting ability". If such a subclass belongs to a class without spells, the sheet counts the class as a third caster with that ability. Subclass pact magic, such as the Blood Hunter's Profane Soul, is not counted.
+
+**Subclass features take their level from the text.** Phrases such as "Starting at 6th level" or "When you reach 3rd level" give the level. A feature without one, such as the Hexblade's expanded spell list, comes with the subclass's first feature.
+
+**SRD doubles and option lists are not subclasses.** The Wikidot pages of the twelve SRD subclasses (Champion, Fiend and so on) are skipped, because Open5e has them under a free licence. Pages under a class that list options, such as eldritch invocations or infusions, are no subclasses either.
+
+**Two subclasses may share a name.** "Seeker (UA)" exists for the Warlock and for a Ranger variant. The search shows the name once; the lookup takes the class into account and finds the right page.
+
+**Content from outside the books is shown with its source.** Homebrew such as the Blood Hunter, and pages from other publishers, are not filtered out. The wizard names the source, as for the other Wikidot content.
+
 ## Consequences
 
 - Tests use invented pages in `backend/app/src/test/resources/wikidot` and a small local HTTP server.
 - The parsers depend on the site's HTML. If it changes, they answer empty and log what failed, and the sheet treats the entry as unknown.
 - Race traits are recognised as bold names that end in a full stop. Subraces described on a race page, such as the Aasimar's, end up among its traits.
 - The 2024 playtest is recognised by words in the source line. A playtest page that names its source differently would get through.
+- The class list is fixed. A class the site adds later is not found until it is added to the list.
+- The subclass search is not filtered by class. A subclass that does not belong to the chosen class is reported as unknown on the sheet.

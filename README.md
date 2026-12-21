@@ -11,7 +11,7 @@ A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 ru
 | M2        | Open5e content provider with database cache   | ✔    |
 | M3        | Character API and frontend                    | ✔    |
 | M4        | PDF export                                    | ✔    |
-| M5        | Optional Wikidot content provider             |      |
+| M5        | Optional Wikidot content provider             | ✔    |
 | M6        | Login and deployment                          |      |
 | M7        | Polish, offline mode                          |      |
 
