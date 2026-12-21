@@ -20,6 +20,11 @@
 	box-sizing: border-box;
 }
 
+/* The wrapper of the app in app.html: styled here, because the CSP allows no inline styles (ADR 19). */
+body > div {
+	display: contents;
+}
+
 body {
 	margin: 0;
 	background: var(--bg);
