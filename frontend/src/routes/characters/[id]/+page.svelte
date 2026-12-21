@@ -380,6 +380,9 @@
 					<label class="field">
 						<span>Damage</span><input bind:value={attack.damage} placeholder="1d6 piercing" />
 					</label>
+					<label class="field narrow" title="Add the ability modifier to the damage">
+						<span>+ Mod.</span><input type="checkbox" bind:checked={attack.modifierOnDamage} />
+					</label>
 					<span class="line">
 						<Val sign label="{attack.name} attack bonus" value={sheet?.attacks[i]?.attackBonus} />
 						<Val sign label="{attack.name} damage bonus" value={sheet?.attacks[i]?.damageBonus} />
@@ -397,7 +400,13 @@
 			<button
 				type="button"
 				onclick={() =>
-					doc.attacks.push({ name: '', ability: 'STRENGTH', proficient: true, damage: '' })}
+					doc.attacks.push({
+						name: '',
+						ability: 'STRENGTH',
+						proficient: true,
+						damage: '',
+						modifierOnDamage: true
+					})}
 			>
 				Add attack
 			</button>

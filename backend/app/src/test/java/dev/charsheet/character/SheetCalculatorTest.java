@@ -74,8 +74,9 @@ class SheetCalculatorTest {
                         Skill.INTIMIDATION, Skill.INVESTIGATION, Skill.PERCEPTION, Skill.PERSUASION,
                         Skill.SLEIGHT_OF_HAND))
                 .withArmor(ref("Chain Shirt"))
-                .withAttacks(new Attack("Spear", CHARISMA, true, "1d6 piercing"),
-                        new Attack("Light crossbow", DEXTERITY, true, "1d8 piercing"))
+                .withAttacks(new Attack("Spear", CHARISMA, true, "1d6 piercing", null),
+                        new Attack("Light crossbow", DEXTERITY, true, "1d8 piercing", true),
+                        new Attack("Eldritch Blast", CHARISMA, true, "1d10 force", false))
                 .build();
 
         Sheet sheet = calculator.calculate(document);
@@ -90,7 +91,7 @@ class SheetCalculatorTest {
         assertThat(sheet.skills().get(Skill.DECEPTION).parts())
                 .containsExactly(new Value.Part("Charisma", 4), new Value.Part("Proficiency bonus", 2));
         assertThat(sheet.attacks()).extracting(a -> a.attackBonus().total(), a -> a.damageBonus().total())
-                .containsExactly(Tuple.tuple(6, 4), Tuple.tuple(5, 3));
+                .containsExactly(Tuple.tuple(6, 4), Tuple.tuple(5, 3), Tuple.tuple(6, 0));
         assertThat(sheet.spellcasting()).singleElement().satisfies(casting -> {
             assertThat(casting.ability()).isEqualTo(CHARISMA);
             assertThat(casting.spellSaveDc().total()).isEqualTo(14);
@@ -147,7 +148,7 @@ class SheetCalculatorTest {
                 .withModifiers(new ManualModifier("Curse", "luck:ALL", Operation.ADD, -1),
                         new ManualModifier("Typo", "skill:STEALTH", null, 1),
                         new ManualModifier("", "skill:STEALTH", null, 1))
-                .withAttacks(new Attack("Fist", null, false, "1"), new Attack("", null, false, ""))
+                .withAttacks(new Attack("Fist", null, false, "1", true), new Attack("", null, false, "", true))
                 .build();
 
         assertThatExceptionOfType(IncompleteCharacterException.class)

@@ -124,6 +124,8 @@ export interface Attack {
 	ability: Ability | null;
 	proficient: boolean;
 	damage: string;
+	/** False for most spell attacks and the off-hand attack. */
+	modifierOnDamage: boolean;
 }
 
 export interface ManualModifier {

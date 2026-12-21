@@ -10,6 +10,7 @@ import dev.charsheet.rules.Armor;
 import dev.charsheet.rules.ArmorClassFormula;
 import dev.charsheet.rules.CharacterBuild;
 import dev.charsheet.rules.CharacterClass;
+import dev.charsheet.rules.DerivedValue;
 import dev.charsheet.rules.ClassLevel;
 import dev.charsheet.rules.InventoryItem;
 import dev.charsheet.rules.Modifier;
@@ -145,7 +146,8 @@ public class SheetCalculator {
         List<Sheet.AttackValues> attacks = document.attacks().stream()
                 .map(attack -> new Sheet.AttackValues(attack.name(),
                         Value.of(engine.attackBonus(attack.ability(), attack.proficient())),
-                        Value.of(engine.damageBonus(attack.ability())), attack.damage()))
+                        Value.of(attack.modifierOnDamage() ? engine.damageBonus(attack.ability())
+                                : new DerivedValue(List.of())), attack.damage()))
                 .toList();
         List<Sheet.Spellcasting> spellcasting = classLevels.stream()
                 .map(level -> level.characterClass().spellcastingAbility())

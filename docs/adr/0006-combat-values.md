@@ -12,7 +12,7 @@ Part 2 of the rules engine adds armor class, hit points, hit dice, initiative, s
 
 **Hit points: rolled, otherwise average.** The very first character level always gets the full hit die. Every later level takes the player's roll if there is one, otherwise the average (half the die + 1). Constitution counts once per level and applies retroactively. "Always average" was rejected because it cannot represent a rolled sheet.
 
-**Attacks: the player chooses ability and proficiency**, as on the paper sheet. The engine only calculates bonus, damage and their explanation. Special rules such as Hex Warrior (Charisma for weapon attacks) therefore need no code. The engine does not check whether a choice is legal. Deriving everything from weapon properties was rejected as much more code for a check the player can do.
+**Attacks: the player chooses ability and proficiency**, as on the paper sheet. The engine only calculates bonus, damage and their explanation. Special rules such as Hex Warrior (Charisma for weapon attacks) therefore need no code. The engine does not check whether a choice is legal. Deriving everything from weapon properties was rejected as much more code for a check the player can do. Added in M4: the player also chooses whether the ability modifier adds to the damage, because most spell attacks such as Eldritch Blast and the off-hand attack leave it out, while Agonizing Blast puts it back.
 
 **Carrying: basic rule only for now.** Capacity is 15 × STR, pushing, dragging and lifting 30 × STR. The variant encumbrance rule needs the weight of every item, which arrives with the content provider in M2.
 

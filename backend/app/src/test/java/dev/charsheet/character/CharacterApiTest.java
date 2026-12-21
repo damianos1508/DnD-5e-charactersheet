@@ -156,7 +156,7 @@ class CharacterApiTest {
                  "abilityScores": {"STRENGTH": 8, "DEXTERITY": 14, "CONSTITUTION": 14,
                                    "INTELLIGENCE": 10, "WISDOM": 10, "CHARISMA": 16},
                  "attacks": [{"name": "Eldritch Blast", "ability": "CHARISMA", "proficient": true,
-                              "damage": "1d10 force"}]}
+                              "damage": "1d10 force", "modifierOnDamage": false}]}
                 """).getResponse().getHeader(HttpHeaders.LOCATION);
         String draft = post("/api/characters", "{}").getResponse().getHeader(HttpHeaders.LOCATION);
 
@@ -171,7 +171,7 @@ class CharacterApiTest {
             assertThat(form.getField("Volk").getValueAsString()).isEqualTo("High Elf");
             assertThat(form.getField("StrMod").getValueAsString()).isEqualTo("-1");
             assertThat(form.getField("Bonus1").getValueAsString()).isEqualTo("+5");
-            assertThat(form.getField("Schaden1").getValueAsString()).isEqualTo("1d10 +3");
+            assertThat(form.getField("Schaden1").getValueAsString()).isEqualTo("1d10");
             assertThat(form.getField("Schadentyp1").getValueAsString()).isEqualTo("force");
             assertThat(form.getField("Klassenmerkmale1").getValueAsString())
                     .startsWith("Warlock 1: Otherworldly Patron\nWarlock 1: Pact");
