@@ -129,11 +129,11 @@
 
 	type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement;
 
-	/** Read only: disables every control but the derived values, which still explain themselves. */
+	/** Read only: disables every control but Retry and the derived values, which still explain themselves. */
 	function lock(locked: boolean): Attachment<HTMLElement> {
 		return (node) => {
 			const controls = locked
-				? [...node.querySelectorAll<Control>('input, select, textarea, button:not(.val)')]
+				? [...node.querySelectorAll<Control>('input, select, textarea, button:not(.val, .retry)')]
 				: [];
 			const disabled = controls.filter((control) => !control.disabled);
 			disabled.forEach((control) => (control.disabled = true));
@@ -179,16 +179,10 @@
 </svelte:head>
 <svelte:window onpagehide={() => void save()} ononline={() => (readOnly = false)} />
 
-<header class="top">
+<header class="top" {@attach lock(readOnly)}>
 	<div class="title">
 		<a href={resolve('/')} class="home" aria-label="All characters"><D20 size={30} /></a>
-		<input
-			class="name"
-			aria-label="Character name"
-			placeholder="Name"
-			disabled={readOnly}
-			bind:value={doc.name}
-		/>
+		<input class="name" aria-label="Character name" placeholder="Name" bind:value={doc.name} />
 		<span
 			class={['status', { failed: status === 'failed' || status === 'loggedOut' || readOnly }]}
 			role="status"
@@ -209,7 +203,7 @@
 		{#if data.pdf}
 			<button
 				class="pdf"
-				disabled={!sheet || readOnly}
+				disabled={!sheet}
 				title={sheet ? 'Download as a filled PDF sheet' : 'Complete the character first'}
 				onclick={downloadPdf}
 			>
