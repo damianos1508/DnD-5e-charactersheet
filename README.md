@@ -44,9 +44,11 @@ Run all commands from the repository root.
    npm --prefix frontend run dev
    ```
 
-   In development the frontend passes `/api` on to the backend on port 8081.
+   In development the frontend passes `/api` and the login paths on to the backend on port 8081.
 
-5. Optional, for the PDF export: put your copy of the blank character sheet (see [Data sources and licences](#data-sources-and-licences)) somewhere outside the repository or into the ignored folder `local/`, and set `PDF_TEMPLATE` in `.env` to its path. Without it the sheet shows no PDF button.
+5. Optional, for the login with Discord: create an application in the [Discord Developer Portal](https://discord.com/developers/applications), add the redirect `http://localhost:5173/login/oauth2/code/discord` under OAuth2, and set `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` in `.env`. Without them there is no login, and every character belongs to one local player. With them, visitors who do not log in are guests: their characters stay in the browser and move into their account when they log in (see [ADR 16](docs/adr/0016-login-with-discord-and-guests.md)).
+
+6. Optional, for the PDF export: put your copy of the blank character sheet (see [Data sources and licences](#data-sources-and-licences)) somewhere outside the repository or into the ignored folder `local/`, and set `PDF_TEMPLATE` in `.env` to its path. Without it the sheet shows no PDF button.
 
 ### Checks
 

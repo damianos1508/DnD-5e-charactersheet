@@ -1,9 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { deleteCharacter, listCharacters, type CharacterSummary } from '#lib/api.js';
+	import { page } from '$app/state';
+	import {
+		deleteCharacter,
+		listCharacters,
+		logout,
+		me,
+		type CharacterSummary,
+		type Me
+	} from '#lib/api.js';
 	import D20 from '#lib/D20.svelte';
 
 	let characters = $state<CharacterSummary[]>([]);
+	let who = $state<Me | null>(null);
 	let error = $state('');
 
 	async function attempt(action: () => Promise<void>) {
@@ -16,8 +25,16 @@
 	}
 
 	void attempt(async () => {
+		who = await me();
 		characters = await listCharacters();
 	});
+
+	function leave() {
+		void attempt(async () => {
+			await logout();
+			window.location.reload(); // forgets who was logged in
+		});
+	}
 
 	function remove(character: CharacterSummary) {
 		if (!confirm(`Delete ${character.name || 'this character'}? This cannot be undone.`)) {
@@ -36,6 +53,22 @@
 
 <main class="list">
 	<h1 class="brand"><D20 size={44} /> Character Sheet</h1>
+	{#if page.url.searchParams.get('login') === 'failed'}
+		<p class="problems" role="alert">The login with Discord did not work or was cancelled.</p>
+	{/if}
+	{#if who?.loginEnabled}
+		<p class="account">
+			{#if who.name}
+				Logged in as {who.name}.
+				<button type="button" onclick={leave}>Log out</button>
+			{:else}
+				As a guest, your characters stay in this browser.
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a server route, not a page -->
+				<a href="/oauth2/authorization/discord" data-sveltekit-reload>Log in with Discord</a>
+				to keep them in your account, also on other devices.
+			{/if}
+		</p>
+	{/if}
 	<h2>Your characters</h2>
 	{#if error}<p class="problems" role="alert">{error}</p>{/if}
 	<ul>
@@ -115,6 +148,9 @@
 		background: var(--accent);
 		color: var(--bg);
 		text-decoration: none;
+	}
+	.account {
+		color: var(--muted);
 	}
 	footer {
 		margin-top: 3rem;

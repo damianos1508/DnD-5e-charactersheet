@@ -14,6 +14,15 @@ export default defineConfig({
 			adapter: adapter({ fallback: 'index.html' })
 		})
 	],
-	// Development only: the Spring Boot API runs on its own port.
-	server: { proxy: { '/api': 'http://localhost:8081' } }
+	// Development only: the Spring Boot API runs on its own port. The login paths go there too, so
+	// Discord sends the player back to this port and the session cookie belongs to it.
+	server: {
+		proxy: Object.fromEntries(
+			// Not the short form, which rewrites the Host header and so the address Discord returns to.
+			['/api', '/oauth2', '/login/oauth2', '/logout'].map((path) => [
+				path,
+				{ target: 'http://localhost:8081' }
+			])
+		)
+	}
 });
