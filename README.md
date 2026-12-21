@@ -2,18 +2,18 @@
 
 A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It will calculate all derived values, explain how each one came about, and export the result as a filled-in character sheet PDF.
 
-**Status:** the rules engine (M1), SRD content from Open5e (M2), the character sheet (M3) and the PDF export (M4) are done. Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content, and deleted in the browser. A finished character can be downloaded as a filled PDF character sheet.
+**Status:** the rules engine (M1), SRD content from Open5e (M2), the character sheet (M3), the PDF export (M4), optional Wikidot content (M5), and the login with deployment (M6) are done. Characters are created step by step (race, class, abilities, background, equipment), then edited on the sheet with a search over the SRD content, and deleted in the browser. A finished character can be downloaded as a filled PDF character sheet. Players log in with Discord; guests keep their characters in the browser.
 
-| Milestone | Content                                       | Done |
-| --------- | --------------------------------------------- | ---- |
-| M0        | Project scaffold                              | ✔    |
-| M1        | Rules engine                                  | ✔    |
-| M2        | Open5e content provider with database cache   | ✔    |
-| M3        | Character API and frontend                    | ✔    |
-| M4        | PDF export                                    | ✔    |
-| M5        | Optional Wikidot content provider             | ✔    |
-| M6        | Login and deployment                          |      |
-| M7        | Polish, offline mode                          |      |
+| Milestone | Content                                     | Done |
+| --------- | ------------------------------------------- | ---- |
+| M0        | Project scaffold                            | ✔    |
+| M1        | Rules engine                                | ✔    |
+| M2        | Open5e content provider with database cache | ✔    |
+| M3        | Character API and frontend                  | ✔    |
+| M4        | PDF export                                  | ✔    |
+| M5        | Optional Wikidot content provider           | ✔    |
+| M6        | Login and deployment                        | ✔    |
+| M7        | Polish, offline mode                        |      |
 
 ## Getting started
 
@@ -61,6 +61,56 @@ npm --prefix frontend run check
 npm --prefix frontend test
 npm --prefix frontend run build
 ```
+
+## Deployment
+
+One image holds the whole app: Spring Boot serves the API and the built frontend. On a server, [Caddy](https://caddyserver.com) in front of it gets the HTTPS certificate, and PostgreSQL keeps the data. When the checks pass on `main`, the CI publishes the image to GitHub Container Registry as `ghcr.io/<owner>/<repository in lower case>:latest` (see [ADR 17](docs/adr/0017-one-image-behind-caddy.md)).
+
+### On a server
+
+Requirements: a server with Docker, a domain whose DNS points to it, and the ports 80 and 443 open.
+
+1. In the Discord Developer Portal, add the redirect `https://<your domain>/login/oauth2/code/discord` to your application.
+2. Clone the repository on the server, copy `.env.example` to `.env`, and set a strong `POSTGRES_PASSWORD`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SITE_ADDRESS` (your domain, such as `charsheet.example.org`) and `CHARSHEET_IMAGE` (the image from the CI).
+3. Start it:
+
+   ```sh
+   docker compose -f compose.prod.yaml up -d
+   ```
+
+   Caddy fetches the certificate with the first request. Compose refuses to start without the Discord settings, because without a login every visitor would share one player's characters.
+
+A new package on GitHub Container Registry is private. Either make it public in its settings on GitHub, or log the server in once with `docker login ghcr.io` and a token with the scope `read:packages`.
+
+To update, pull the newest image and restart. The app is offline for a few seconds, and players log in again:
+
+```sh
+git pull
+docker compose -f compose.prod.yaml pull
+docker compose -f compose.prod.yaml up -d
+```
+
+To back up the characters, with the user and database name from `.env`:
+
+```sh
+docker compose -f compose.prod.yaml exec postgres pg_dump -U charsheet charsheet > backup.sql
+```
+
+### On your own machine
+
+The same setup runs locally over plain HTTP, without a server:
+
+1. Add the redirect `http://localhost/login/oauth2/code/discord` to your Discord application.
+2. In `.env`, keep `SITE_ADDRESS=http://localhost` and `CHARSHEET_IMAGE=charsheet:local`, and set the Discord settings.
+3. Build and start it, then open <http://localhost>:
+
+   ```sh
+   docker compose -f compose.prod.yaml up -d --build
+   ```
+
+It runs as its own Compose project, `charsheet-prod`, with a database apart from the one for development. Stop it with `docker compose -f compose.prod.yaml down`.
+
+The Wikidot adapter and the PDF export stay off unless `.env` turns them on. For the PDF export, put the template into `local/` and set `PDF_TEMPLATE=local/<file name>`; the folder is mounted read-only. On a public instance, keep both off (see [Data sources and licences](#data-sources-and-licences)).
 
 ## Architecture
 
