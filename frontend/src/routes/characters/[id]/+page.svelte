@@ -13,6 +13,7 @@
 	} from '#lib/api.js';
 	import { explanation } from '#lib/explanation.svelte.js';
 	import { parseNumbers, toggle } from '#lib/format.js';
+	import DeathSaves from '#lib/DeathSaves.svelte';
 	import RefInput from '#lib/RefInput.svelte';
 	import Val from '#lib/Val.svelte';
 	import type { PageProps } from './$types';
@@ -299,7 +300,7 @@
 
 	<section class={{ shown: tab === 'combat' }} aria-label="Combat">
 		<div class="card">
-			<h2>Defense</h2>
+			<h2>Combat</h2>
 			<RefInput label="Armor" bind:value={doc.armor} />
 			<label><input type="checkbox" bind:checked={doc.shield} /> Shield</label>
 			<p class="line">Speed <Val label="Speed" value={sheet?.speed} unit="ft" /></p>
@@ -311,7 +312,7 @@
 						.join(' + ') || '–'}
 				</span>
 			</p>
-			<!-- Your task: the death saves component goes here. -->
+			<DeathSaves bind:successes={doc.deathSaveSuccesses} bind:failures={doc.deathSaveFailures} />
 		</div>
 
 		<div class="card">
