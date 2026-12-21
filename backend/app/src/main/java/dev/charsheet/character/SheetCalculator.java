@@ -74,8 +74,9 @@ public class SheetCalculator {
         Set<String> subclasses = new HashSet<>();
         for (ClassChoice choice : document.classes()) {
             Optional<ClassDetails> details = resolve(choice.characterClass(), "class", content::findClass, problems);
-            details.flatMap(found -> classLevel(found, choice, problems)).ifPresent(classLevels::add);
-            details.flatMap(found -> subclass(found, choice.subclass(), warnings)).ifPresent(subclasses::add);
+            Optional<Subclass> subclass = details.flatMap(found -> subclass(found, choice.subclass(), warnings));
+            details.flatMap(found -> classLevel(found, subclass, choice, problems)).ifPresent(classLevels::add);
+            subclass.map(Subclass::name).ifPresent(subclasses::add);
         }
         Map<String, Integer> levels = new LinkedHashMap<>();
         for (ClassLevel classLevel : classLevels) {
@@ -182,8 +183,14 @@ public class SheetCalculator {
         return modifiers;
     }
 
-    private static Optional<ClassLevel> classLevel(ClassDetails details, ClassChoice choice, List<String> problems) {
-        CharacterClass characterClass = details.characterClass();
+    private static Optional<ClassLevel> classLevel(ClassDetails details, Optional<Subclass> subclass,
+            ClassChoice choice, List<String> problems) {
+        CharacterClass base = details.characterClass();
+        CharacterClass characterClass = subclass.flatMap(Subclass::spellcastingAbility)
+                .filter(ability -> base.progression() == CharacterClass.Progression.NONE)
+                .map(ability -> new CharacterClass(base.name(), base.hitDie(), Optional.of(ability),
+                        CharacterClass.Progression.THIRD, base.multiclassRequirement()))
+                .orElse(base);
         try {
             return Optional.of(new ClassLevel(characterClass, choice.level(), choice.hitPointRolls()));
         } catch (IllegalArgumentException e) {
@@ -234,13 +241,13 @@ public class SheetCalculator {
         return items;
     }
 
-    /** The subclass name if the provider knows it; unknown ones only cost their features, so they are a warning. */
-    private Optional<String> subclass(ClassDetails details, ContentRef ref, List<String> warnings) {
+    /** The subclass if the provider knows it; unknown ones only cost their features, so they are a warning. */
+    private Optional<Subclass> subclass(ClassDetails details, ContentRef ref, List<String> warnings) {
         if (ref == null || ref.name() == null || ref.name().isBlank()) {
             return Optional.empty();
         }
         String className = details.characterClass().name();
-        Optional<String> found = content.findSubclass(className, ref.name()).map(Subclass::name);
+        Optional<Subclass> found = content.findSubclass(className, ref.name());
         if (found.isEmpty()) {
             warnings.add("Unknown subclass '" + ref.name() + "' of " + className + ", its features are not counted");
         }

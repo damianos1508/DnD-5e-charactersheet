@@ -210,7 +210,8 @@ class SheetCalculatorTest {
                 SRD)));
         caster("Sorcerer", Progression.FULL);
         when(content.findSubclass("Sorcerer", "Draconic Bloodline"))
-                .thenReturn(Optional.of(new Subclass("Draconic Bloodline", "Sorcerer", List.of(), SRD)));
+                .thenReturn(Optional.of(new Subclass("Draconic Bloodline", "Sorcerer", List.of(), Optional.empty(),
+                        SRD)));
         var monk = document(SHEET_SCORES, ref("Hill Dwarf"),
                 List.of(new ClassChoice(ref("Monk"), null, 2, List.of()))).build();
         var sorcerer = document(SHEET_SCORES, ref("Testling"),
@@ -237,6 +238,22 @@ class SheetCalculatorTest {
                 .isThrownBy(() -> calculator.calculate(document))
                 .satisfies(e -> assertThat(e.problems()).singleElement().asString()
                         .startsWith("The first character level always has maximum hit points"));
+    }
+
+    @Test
+    void aSubclassThatGrantsSpellcastingMakesItsClassAThirdCaster() {
+        when(content.findClass("Fighter")).thenReturn(Optional.of(new ClassDetails(new CharacterClass("Fighter", 10,
+                Optional.empty(), Progression.NONE, List.of(Set.of(STRENGTH), Set.of(DEXTERITY))), List.of(), "", "",
+                List.of(), SRD)));
+        when(content.findSubclass("Fighter", "Eldritch Knight")).thenReturn(Optional.of(new Subclass(
+                "Eldritch Knight", "Fighter", List.of(), Optional.of(INTELLIGENCE), SRD)));
+        var document = document(SHEET_SCORES, ref("Testling"),
+                List.of(new ClassChoice(ref("Fighter"), ref("Eldritch Knight"), 3, List.of()))).build();
+
+        Sheet sheet = calculator.calculate(document);
+
+        assertThat(sheet.spellcasting()).extracting(Sheet.Spellcasting::ability).containsExactly(INTELLIGENCE);
+        assertThat(sheet.spellSlots()).containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
     private void caster(String name, Progression progression) {

@@ -144,7 +144,7 @@ final class Open5eMapper {
     static Subclass subclass(CachedEntry entry) {
         JsonNode node = json(entry);
         return new Subclass(entry.name(), node.path("subclass_of").path("name").asString(), features(node),
-                attribution(entry));
+                Optional.empty(), attribution(entry));
     }
 
     static Background background(CachedEntry entry) {

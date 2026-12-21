@@ -10,6 +10,7 @@ import dev.charsheet.character.InventoryLine;
 import dev.charsheet.character.Sheet;
 import dev.charsheet.content.ContentProvider;
 import dev.charsheet.content.Feature;
+import dev.charsheet.content.Subclass;
 import dev.charsheet.content.Trait;
 import dev.charsheet.rules.Ability;
 import dev.charsheet.rules.PactMagic;
@@ -162,9 +163,11 @@ final class PdfValues {
 
     private void spells() {
         put("spellcasting.classes", document.classes().stream()
+                .filter(choice -> content.findClass(name(choice.characterClass()))
+                        .flatMap(details -> details.characterClass().spellcastingAbility()).isPresent()
+                        || content.findSubclass(name(choice.characterClass()), name(choice.subclass()))
+                        .flatMap(Subclass::spellcastingAbility).isPresent())
                 .map(choice -> name(choice.characterClass()))
-                .filter(name -> content.findClass(name)
-                        .flatMap(details -> details.characterClass().spellcastingAbility()).isPresent())
                 .collect(joining(" / ")));
         put("spellcasting.ability", sheet.spellcasting().stream()
                 .map(casting -> casting.ability().name().substring(0, 3)).collect(joining(" / ")));
