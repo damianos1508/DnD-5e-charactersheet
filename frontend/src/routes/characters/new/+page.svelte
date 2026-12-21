@@ -32,6 +32,7 @@
 	let name = $state('');
 	let race = $state<ContentRef | null>(null);
 	let characterClass = $state<ContentRef | null>(null);
+	let subclass = $state<ContentRef | null>(null);
 	let method = $state<Method>('standard');
 	let rolls = $state('');
 	let scores = $state<Partial<Record<Ability, number>>>({});
@@ -80,9 +81,7 @@
 				name: name.trim(),
 				race,
 				background,
-				classes: characterClass
-					? [{ characterClass, subclass: null, level: 1, hitPointRolls: [] }]
-					: [],
+				classes: characterClass ? [{ characterClass, subclass, level: 1, hitPointRolls: [] }] : [],
 				abilityScores: scores,
 				savingThrowProficiencies: details?.savingThrows ?? [],
 				armor,
@@ -139,8 +138,10 @@
 			/>
 		{:else if step === 1}
 			<RefInput label="Class" type="CLASS" bind:value={characterClass} />
+			<RefInput label="Subclass" type="SUBCLASS" bind:value={subclass} />
 			<p class="muted">
-				You start at level 1 with its saving throws. Tick its skills on the sheet afterwards.
+				You start at level 1 with its saving throws. Pick a subclass only if your class takes it at
+				level 1, such as a cleric's domain. Tick its skills on the sheet afterwards.
 			</p>
 			<ContentInfo type="CLASS" name={characterClass?.name} />
 		{:else if step === 2}
