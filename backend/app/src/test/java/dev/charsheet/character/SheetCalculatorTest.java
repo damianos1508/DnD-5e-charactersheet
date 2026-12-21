@@ -1,0 +1,192 @@
+package dev.charsheet.character;
+
+import static dev.charsheet.rules.Ability.CHARISMA;
+import static dev.charsheet.rules.Ability.CONSTITUTION;
+import static dev.charsheet.rules.Ability.DEXTERITY;
+import static dev.charsheet.rules.Ability.INTELLIGENCE;
+import static dev.charsheet.rules.Ability.STRENGTH;
+import static dev.charsheet.rules.Ability.WISDOM;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import dev.charsheet.content.Attribution;
+import dev.charsheet.content.ClassDetails;
+import dev.charsheet.content.ContentProvider;
+import dev.charsheet.content.Item;
+import dev.charsheet.content.Race;
+import dev.charsheet.rules.Ability;
+import dev.charsheet.rules.Armor;
+import dev.charsheet.rules.CharacterClass;
+import dev.charsheet.rules.CharacterClass.Progression;
+import dev.charsheet.rules.Operation;
+import dev.charsheet.rules.PactMagic;
+import dev.charsheet.rules.Skill;
+import dev.charsheet.rules.Source;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.assertj.core.groups.Tuple;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class SheetCalculatorTest {
+
+    private static final Attribution SRD = new Attribution("open5e", "SRD 5.1", Instant.EPOCH);
+    private static final Map<Ability, Integer> SHEET_SCORES =
+            Map.of(STRENGTH, 7, DEXTERITY, 16, CONSTITUTION, 15, INTELLIGENCE, 10, WISDOM, 12, CHARISMA, 18);
+
+    private final ContentProvider content = mock(ContentProvider.class);
+    private final SheetCalculator calculator = new SheetCalculator(content);
+
+    @BeforeEach
+    void content() {
+        when(content.findRace(anyString())).thenReturn(Optional.empty());
+        when(content.findClass(anyString())).thenReturn(Optional.empty());
+        when(content.findItem(anyString())).thenReturn(Optional.empty());
+        when(content.findRace("Testling")).thenReturn(Optional.of(new Race("Testling", 30, Map.of(), List.of(), SRD)));
+        when(content.findRace("Strongling"))
+                .thenReturn(Optional.of(new Race("Strongling", 25, Map.of(STRENGTH, 2), List.of(), SRD)));
+        caster("Warlock", Progression.PACT);
+        caster("Bard", Progression.FULL);
+        when(content.findClass("Paladin")).thenReturn(Optional.of(new ClassDetails(new CharacterClass("Paladin", 10,
+                Optional.of(CHARISMA), Progression.HALF, List.of(Set.of(STRENGTH, CHARISMA))), List.of(), List.of(),
+                SRD)));
+        when(content.findItem("Chain Shirt")).thenReturn(Optional.of(item("Chain Shirt", "20", Optional.of(
+                new Armor(new Source(Source.Type.ITEM, "Chain Shirt"), Armor.Category.MEDIUM, 13, 0, false)))));
+        when(content.findItem("Spear")).thenReturn(Optional.of(item("Spear", "3", Optional.empty())));
+        when(content.findItem("Rope")).thenReturn(Optional.of(item("Rope", "10", Optional.empty())));
+    }
+
+    @Test
+    void calculatesTheExistingMulticlassSheet() {
+        var document = document(SHEET_SCORES, ref("Testling"), List.of(
+                new ClassChoice(ref("Warlock"), null, 1, List.of()),
+                new ClassChoice(ref("Bard"), null, 1, List.of(1))))
+                .withProficiencies(Set.of(WISDOM, CHARISMA), Set.of(Skill.DECEPTION, Skill.INSIGHT,
+                        Skill.INTIMIDATION, Skill.INVESTIGATION, Skill.PERCEPTION, Skill.PERSUASION,
+                        Skill.SLEIGHT_OF_HAND))
+                .withArmor(ref("Chain Shirt"))
+                .withAttacks(new Attack("Spear", CHARISMA, true, "1d6 piercing"),
+                        new Attack("Light crossbow", DEXTERITY, true, "1d8 piercing"))
+                .build();
+
+        Sheet sheet = calculator.calculate(document);
+
+        assertThat(sheet.armorClass().parts())
+                .containsExactly(new Value.Part("Chain Shirt", 13), new Value.Part("Dexterity", 2));
+        assertThat(sheet.armorClass().total()).isEqualTo(15);
+        assertThat(sheet.speed().parts()).containsExactly(new Value.Part("Testling", 30));
+        assertThat(sheet.hitPointMaximum().total()).isEqualTo(13);
+        assertThat(sheet.passivePerception().total()).isEqualTo(13);
+        assertThat(sheet.abilities().get(CHARISMA).savingThrow().total()).isEqualTo(6);
+        assertThat(sheet.skills().get(Skill.DECEPTION).parts())
+                .containsExactly(new Value.Part("Charisma", 4), new Value.Part("Proficiency bonus", 2));
+        assertThat(sheet.attacks()).extracting(a -> a.attackBonus().total(), a -> a.damageBonus().total())
+                .containsExactly(Tuple.tuple(6, 4), Tuple.tuple(5, 3));
+        assertThat(sheet.spellcasting()).singleElement().satisfies(casting -> {
+            assertThat(casting.ability()).isEqualTo(CHARISMA);
+            assertThat(casting.spellSaveDc().total()).isEqualTo(14);
+            assertThat(casting.spellAttackBonus().total()).isEqualTo(6);
+        });
+        assertThat(sheet.spellSlots()).containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(sheet.pactMagic()).isEqualTo(new PactMagic(1, 1));
+        assertThat(sheet.warnings()).isEmpty();
+    }
+
+    @Test
+    void addsRacialAndChosenIncreasesShieldModifiersAndLoad() {
+        var document = document(scores(10), ref("Strongling"), List.of(
+                new ClassChoice(ref("Paladin"), null, 1, List.of()), new ClassChoice(ref("Bard"), null, 1, null)))
+                .withIncrease(STRENGTH, 1)
+                .withShield()
+                .withModifiers(new ManualModifier("Ring of Protection", "stat:ARMOR_CLASS", Operation.ADD, 1))
+                .withInventory(new InventoryLine(ref("Rope"), null, 1, true),
+                        new InventoryLine(new ContentRef("Lucky coin", null), new BigDecimal("0.5"), 2, true),
+                        new InventoryLine(new ContentRef("Mystery box", null), null, 1, true),
+                        new InventoryLine(new ContentRef("Amulet", null), BigDecimal.ZERO, 1, true))
+                .withCoins(new Coins(10, 0, 0, 40, 0))
+                .build();
+
+        Sheet sheet = calculator.calculate(document);
+
+        assertThat(sheet.abilities().get(STRENGTH).score().parts()).containsExactly(new Value.Part("Base", 10),
+                new Value.Part("Strongling", 2), new Value.Part("Ability score increase", 1));
+        assertThat(sheet.armorClass().parts()).contains(new Value.Part("Shield", 2),
+                new Value.Part("Ring of Protection", 1));
+        assertThat(sheet.totalLoad()).isEqualByComparingTo("12");
+        assertThat(sheet.warnings()).containsExactlyInAnyOrder(
+                "Mystery box has no weight, counted as 0 lb",
+                "Only 3 items can be attuned, 4 are",
+                "The multiclass requirement of Paladin is not met",
+                "The multiclass requirement of Bard is not met");
+    }
+
+    @Test
+    void explainsWhatIsMissingInADraft() {
+        assertThatExceptionOfType(IncompleteCharacterException.class)
+                .isThrownBy(() -> calculator.calculate(document(Map.of(), null, List.of()).build()))
+                .satisfies(e -> assertThat(e.problems())
+                        .containsExactly("Enter all six ability scores", "Choose a race", "Add a class"));
+    }
+
+    @Test
+    void reportsEveryInvalidInput() {
+        var document = document(SHEET_SCORES, new ContentRef("Tabaxi", "wikidot"), List.of(
+                new ClassChoice(ref("Warlock"), null, 0, List.of()), new ClassChoice(null, null, 1, List.of())))
+                .withArmor(ref("Spear"))
+                .withModifiers(new ManualModifier("Curse", "luck:ALL", Operation.ADD, -1),
+                        new ManualModifier("Typo", "skill:STEALTH", null, 1))
+                .withAttacks(new Attack("Fist", null, false, "1"))
+                .build();
+
+        assertThatExceptionOfType(IncompleteCharacterException.class)
+                .isThrownBy(() -> calculator.calculate(document))
+                .satisfies(e -> assertThat(e.problems()).containsExactly(
+                        "Unknown race 'Tabaxi' from wikidot",
+                        "Invalid Warlock level 0 with rolls []",
+                        "Choose a class",
+                        "Spear is not armor",
+                        "Unknown modifier target 'luck:ALL' of Curse",
+                        "Choose an operation for the modifier from Typo",
+                        "Choose an ability for the attack Fist"));
+    }
+
+    @Test
+    void passesRuleViolationsOnAsProblems() {
+        var document = document(SHEET_SCORES, ref("Testling"),
+                List.of(new ClassChoice(ref("Warlock"), null, 1, List.of(5)))).build();
+
+        assertThatExceptionOfType(IncompleteCharacterException.class)
+                .isThrownBy(() -> calculator.calculate(document))
+                .satisfies(e -> assertThat(e.problems()).singleElement().asString()
+                        .startsWith("The first character level always has maximum hit points"));
+    }
+
+    private void caster(String name, Progression progression) {
+        when(content.findClass(name)).thenReturn(Optional.of(new ClassDetails(new CharacterClass(name, 8,
+                Optional.of(CHARISMA), progression, List.of(Set.of(CHARISMA))), List.of(), List.of(), SRD)));
+    }
+
+    private static Item item(String name, String weight, Optional<Armor> armor) {
+        return new Item(name, "gear", new BigDecimal(weight), BigDecimal.ONE, "", armor, Optional.empty(), SRD);
+    }
+
+    private static ContentRef ref(String name) {
+        return new ContentRef(name, "open5e");
+    }
+
+    private static Map<Ability, Integer> scores(int score) {
+        return Map.of(STRENGTH, score, DEXTERITY, score, CONSTITUTION, score, INTELLIGENCE, score, WISDOM, score,
+                CHARISMA, score);
+    }
+
+    private static DocumentBuilder document(Map<Ability, Integer> scores, ContentRef race, List<ClassChoice> classes) {
+        return new DocumentBuilder(scores, race, classes);
+    }
+}

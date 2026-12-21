@@ -1,0 +1,219 @@
+package dev.charsheet.character;
+
+import dev.charsheet.content.ClassDetails;
+import dev.charsheet.content.ContentProvider;
+import dev.charsheet.content.Item;
+import dev.charsheet.content.Race;
+import dev.charsheet.rules.Ability;
+import dev.charsheet.rules.Armor;
+import dev.charsheet.rules.CharacterBuild;
+import dev.charsheet.rules.CharacterClass;
+import dev.charsheet.rules.ClassLevel;
+import dev.charsheet.rules.InventoryItem;
+import dev.charsheet.rules.Modifier;
+import dev.charsheet.rules.Operation;
+import dev.charsheet.rules.RulesEngine;
+import dev.charsheet.rules.Skill;
+import dev.charsheet.rules.Source;
+import dev.charsheet.rules.Stat;
+import dev.charsheet.rules.Target;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import org.springframework.stereotype.Service;
+
+/** Turns a character document into a {@link CharacterBuild}, resolving content by name, and runs the engine. */
+@Service
+public class SheetCalculator {
+
+    private static final int MAX_ATTUNED = 3;
+    private static final int SHIELD_BONUS = 2;
+    private static final Source CHOSEN_INCREASE = new Source(Source.Type.MANUAL, "Ability score increase");
+    private static final Source TICKED = new Source(Source.Type.MANUAL, "Proficiency");
+
+    private final ContentProvider content;
+
+    public SheetCalculator(ContentProvider content) {
+        this.content = content;
+    }
+
+    /** @throws IncompleteCharacterException listing everything that is missing or wrong */
+    public Sheet calculate(CharacterDocument document) {
+        List<String> problems = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        List<Modifier> modifiers = new ArrayList<>();
+
+        if (document.abilityScores().size() != Ability.values().length) {
+            problems.add("Enter all six ability scores");
+        }
+        Optional<Race> race = resolve(document.race(), "race", content::findRace, problems);
+        race.ifPresent(r -> modifiers.addAll(raceModifiers(r)));
+        if (document.classes().isEmpty()) {
+            problems.add("Add a class");
+        }
+        List<ClassLevel> classLevels = new ArrayList<>();
+        for (ClassChoice choice : document.classes()) {
+            resolve(choice.characterClass(), "class", content::findClass, problems)
+                    .flatMap(details -> classLevel(details, choice, problems))
+                    .ifPresent(classLevels::add);
+        }
+        Optional<Armor> armor = Optional.ofNullable(document.armor()).flatMap(ref ->
+                resolve(ref, "armor", content::findItem, problems).flatMap(item -> armorOf(item, problems)));
+
+        document.abilityScoreIncreases().forEach((ability, increase) -> modifiers.add(
+                new Modifier(CHOSEN_INCREASE, new Target.AbilityScore(ability), Operation.ADD, increase)));
+        document.savingThrowProficiencies().forEach(ability ->
+                modifiers.add(new Modifier(TICKED, new Target.SavingThrow(ability), Operation.PROFICIENCY)));
+        document.skillProficiencies().forEach(skill ->
+                modifiers.add(new Modifier(TICKED, skill, Operation.PROFICIENCY)));
+        document.skillExpertise().forEach(skill ->
+                modifiers.add(new Modifier(TICKED, skill, Operation.EXPERTISE)));
+        if (document.shield()) {
+            modifiers.add(new Modifier(new Source(Source.Type.ITEM, "Shield"), Stat.ARMOR_CLASS, Operation.ADD,
+                    SHIELD_BONUS));
+        }
+        for (ManualModifier manual : document.modifiers()) {
+            if (manual.operation() == null) {
+                problems.add("Choose an operation for the modifier from " + manual.source());
+                continue;
+            }
+            target(manual.target()).ifPresentOrElse(
+                    target -> modifiers.add(new Modifier(new Source(Source.Type.MANUAL, manual.source()), target,
+                            manual.operation(), manual.value())),
+                    () -> problems.add("Unknown modifier target '" + manual.target() + "' of " + manual.source()));
+        }
+        for (Attack attack : document.attacks()) {
+            if (attack.ability() == null) {
+                problems.add("Choose an ability for the attack " + attack.name());
+            }
+        }
+        List<InventoryItem> inventory = inventory(document.inventory(), warnings);
+        if (!problems.isEmpty()) {
+            throw new IncompleteCharacterException(problems);
+        }
+
+        CharacterBuild build;
+        try {
+            build = new CharacterBuild(document.abilityScores(), classLevels, document.jackOfAllTrades(), armor,
+                    List.of(), modifiers, inventory, document.coins().count());
+        } catch (IllegalArgumentException e) {
+            throw new IncompleteCharacterException(List.of(e.getMessage()));
+        }
+        return sheet(new RulesEngine(build), document, classLevels, warnings);
+    }
+
+    private Sheet sheet(RulesEngine engine, CharacterDocument document, List<ClassLevel> classLevels,
+            List<String> warnings) {
+        Map<Ability, Sheet.AbilityValues> abilities = new EnumMap<>(Ability.class);
+        for (Ability ability : Ability.values()) {
+            abilities.put(ability, new Sheet.AbilityValues(Value.of(engine.derive(new Target.AbilityScore(ability))),
+                    engine.abilityModifier(ability), Value.of(engine.derive(new Target.SavingThrow(ability)))));
+        }
+        Map<Skill, Value> skills = new EnumMap<>(Skill.class);
+        for (Skill skill : Skill.values()) {
+            skills.put(skill, Value.of(engine.derive(skill)));
+        }
+        List<Sheet.AttackValues> attacks = document.attacks().stream()
+                .map(attack -> new Sheet.AttackValues(attack.name(),
+                        Value.of(engine.attackBonus(attack.ability(), attack.proficient())),
+                        Value.of(engine.damageBonus(attack.ability())), attack.damage()))
+                .toList();
+        List<Sheet.Spellcasting> spellcasting = classLevels.stream()
+                .map(level -> level.characterClass().spellcastingAbility())
+                .flatMap(Optional::stream)
+                .distinct()
+                .map(ability -> new Sheet.Spellcasting(ability, Value.of(engine.spellSaveDc(ability)),
+                        Value.of(engine.spellAttackBonus(ability))))
+                .toList();
+        engine.unmetMulticlassRequirements().forEach(c ->
+                warnings.add("The multiclass requirement of " + c.name() + " is not met"));
+
+        return new Sheet(engine.proficiencyBonus(), abilities, skills, Value.of(engine.passivePerception()),
+                Value.of(engine.derive(Stat.ARMOR_CLASS)), Value.of(engine.derive(Stat.INITIATIVE)),
+                Value.of(engine.derive(Stat.SPEED)), Value.of(engine.derive(Stat.HIT_POINT_MAXIMUM)),
+                engine.hitDice(), attacks, spellcasting, engine.spellSlots(), engine.pactMagic().orElse(null),
+                engine.carryingCapacity(), engine.pushDragLiftLimit(), engine.totalLoad(), List.copyOf(warnings));
+    }
+
+    private static List<Modifier> raceModifiers(Race race) {
+        Source source = new Source(Source.Type.RACE, race.name());
+        List<Modifier> modifiers = new ArrayList<>();
+        modifiers.add(new Modifier(source, Stat.SPEED, Operation.ADD, race.speed()));
+        race.abilityIncreases().forEach((ability, increase) ->
+                modifiers.add(new Modifier(source, new Target.AbilityScore(ability), Operation.ADD, increase)));
+        return modifiers;
+    }
+
+    private static Optional<ClassLevel> classLevel(ClassDetails details, ClassChoice choice, List<String> problems) {
+        CharacterClass characterClass = details.characterClass();
+        try {
+            return Optional.of(new ClassLevel(characterClass, choice.level(), choice.hitPointRolls()));
+        } catch (IllegalArgumentException e) {
+            problems.add(e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<Armor> armorOf(Item item, List<String> problems) {
+        if (item.armor().isEmpty()) {
+            problems.add(item.name() + " is not armor");
+        }
+        return item.armor();
+    }
+
+    private List<InventoryItem> inventory(List<InventoryLine> lines, List<String> warnings) {
+        List<InventoryItem> items = new ArrayList<>();
+        for (InventoryLine line : lines) {
+            String name = line.item() == null ? "" : line.item().name();
+            BigDecimal weight = Optional.ofNullable(line.weight())
+                    .or(() -> content.findItem(name).map(Item::weight))
+                    .orElseGet(() -> {
+                        warnings.add(name + " has no weight, counted as 0 lb");
+                        return BigDecimal.ZERO;
+                    });
+            items.add(new InventoryItem(name, weight, line.quantity()));
+        }
+        long attuned = lines.stream().filter(InventoryLine::attuned).count();
+        if (attuned > MAX_ATTUNED) {
+            warnings.add("Only " + MAX_ATTUNED + " items can be attuned, " + attuned + " are");
+        }
+        return items;
+    }
+
+    private static <T> Optional<T> resolve(ContentRef ref, String kind, Function<String, Optional<T>> lookup,
+            List<String> problems) {
+        if (ref == null || ref.name() == null || ref.name().isBlank()) {
+            problems.add("Choose a " + kind);
+            return Optional.empty();
+        }
+        Optional<T> found = lookup.apply(ref.name());
+        if (found.isEmpty()) {
+            problems.add("Unknown " + kind + " '" + ref.name() + "'"
+                    + (ref.source() == null ? "" : " from " + ref.source()));
+        }
+        return found;
+    }
+
+    /** Parses {@code score:STRENGTH}, {@code save:DEXTERITY}, {@code skill:STEALTH} or {@code stat:SPEED}. */
+    static Optional<Target> target(String text) {
+        String[] parts = text == null ? new String[0] : text.split(":", 2);
+        if (parts.length != 2) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(switch (parts[0]) {
+                case "score" -> new Target.AbilityScore(Ability.valueOf(parts[1]));
+                case "save" -> new Target.SavingThrow(Ability.valueOf(parts[1]));
+                case "skill" -> Skill.valueOf(parts[1]);
+                case "stat" -> Stat.valueOf(parts[1]);
+                default -> throw new IllegalArgumentException(parts[0]);
+            });
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+}
