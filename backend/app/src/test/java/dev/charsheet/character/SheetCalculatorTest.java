@@ -185,6 +185,19 @@ class SheetCalculatorTest {
     }
 
     @Test
+    void refusesNegativeCoinsEvenWhenTheOthersOutweighThemAndMoreCoinsThanItCanCount() {
+        Map.of(new Coins(10, 0, 0, -1, 0), "Coins cannot be negative",
+                new Coins(Integer.MAX_VALUE, 1, 0, 0, 0), "Too many coins: 2147483648").forEach((coins, problem) -> {
+                    var document = document(SHEET_SCORES, ref("Testling"),
+                            List.of(new ClassChoice(ref("Bard"), null, 1, List.of()))).withCoins(coins).build();
+
+                    assertThatExceptionOfType(IncompleteCharacterException.class)
+                            .isThrownBy(() -> calculator.calculate(document))
+                            .satisfies(e -> assertThat(e.problems()).containsExactly(problem));
+                });
+    }
+
+    @Test
     void warnsAboutChoicesThatCountForNothing() {
         when(content.findRace("Elfling")).thenReturn(Optional.of(
                 new Race("Elfling", 30, Map.of(), List.of(), List.of("High Elfling", "Wood Elfling"), SRD)));

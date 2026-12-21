@@ -6,6 +6,16 @@ public record Coins(int copper, int silver, int electrum, int gold, int platinum
 
     /** All coins weigh the same, so only their number matters for the load. */
     int count() {
-        return copper + silver + electrum + gold + platinum;
+        long count = 0;
+        for (int coins : new int[] {copper, silver, electrum, gold, platinum}) {
+            if (coins < 0) {
+                throw new IllegalArgumentException("Coins cannot be negative");
+            }
+            count += coins;
+        }
+        if (count > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Too many coins: " + count);
+        }
+        return (int) count;
     }
 }
