@@ -223,9 +223,13 @@ class WikidotIntegrationTest {
 
         assertThat(content.findSubclass("Warlock", "Seeker (UA)")).hasValueSatisfying(seeker ->
                 assertThat(seeker.attribution().licenseNote()).startsWith("Unearthed Arcana 97 - Invented Seekers"));
+        assertThat(content.findSubclass("warlock", "VEILBLADE")).isPresent();
         assertThat(content.findSubclass("Gadgeteer", "Veilblade")).isEmpty();
+        assertThat(content.findSubclass("Nobody", "Veilblade")).isEmpty();
+        assertThat(content.findSubclass("Gadgeteer", "Cogwright")).isEmpty(); // listed, but the page is gone
+        assertThat(content.findSubclass("Gadgeteer", "Cogwright")).isEmpty();
         assertThat(REQUESTS).extracting(Request::path)
-                .containsExactly("/", "/warlock:veilblade", "/warlock:seeker-ua");
+                .containsExactly("/", "/warlock:veilblade", "/warlock:seeker-ua", "/artificer:cogwright");
     }
 
     @Test

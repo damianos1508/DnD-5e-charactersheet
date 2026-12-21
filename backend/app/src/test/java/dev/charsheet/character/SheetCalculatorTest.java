@@ -256,6 +256,20 @@ class SheetCalculatorTest {
         assertThat(sheet.spellSlots()).containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
+    @Test
+    void aSubclassThatGrantsSpellcastingLeavesAClassThatAlreadyCastsAlone() {
+        caster("Sorcerer", Progression.FULL);
+        when(content.findSubclass("Sorcerer", "Odd Magic")).thenReturn(Optional.of(new Subclass(
+                "Odd Magic", "Sorcerer", List.of(), Optional.of(INTELLIGENCE), SRD)));
+        var document = document(SHEET_SCORES, ref("Testling"),
+                List.of(new ClassChoice(ref("Sorcerer"), ref("Odd Magic"), 3, List.of()))).build();
+
+        Sheet sheet = calculator.calculate(document);
+
+        assertThat(sheet.spellcasting()).extracting(Sheet.Spellcasting::ability).containsExactly(CHARISMA);
+        assertThat(sheet.spellSlots()).containsExactly(4, 2, 0, 0, 0, 0, 0, 0, 0);
+    }
+
     private void caster(String name, Progression progression) {
         when(content.findClass(name)).thenReturn(Optional.of(new ClassDetails(new CharacterClass(name, 8,
                 Optional.of(CHARISMA), progression, List.of(Set.of(CHARISMA))), List.of(), "", "", List.of(), SRD)));

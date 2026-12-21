@@ -70,6 +70,11 @@ class WikidotParserTest {
                 .hasValueSatisfying(subclass -> assertThat(subclass.features()).singleElement()
                         .satisfies(feature -> assertThat(feature.levels()).containsExactly(6)));
         assertThat(WikidotParser.subclass(ENTRY, "<p>Only a description.</p>", "Mystic")).isEmpty();
+        assertThat(WikidotParser.subclass(ENTRY, "<p>Source: One D&amp;D Playtest</p>" + secondLevelHeadings, "Mystic"))
+                .isEmpty();
+        // Without any level in the text the features keep none, and the PDF leaves them out.
+        assertThat(WikidotParser.subclass(ENTRY, "<h3>Odd Gift</h3><p>No level here.</p>", "Mystic"))
+                .hasValueSatisfying(subclass -> assertThat(subclass.features().getFirst().levels()).isEmpty());
     }
 
     @Test
@@ -89,6 +94,31 @@ class WikidotParserTest {
                 .contains(Progression.NONE);
         assertThat(WikidotParser.characterClass(ENTRY, "<table><tr><th>Level</th><th>Features</th></tr></table>"
                 + "<p><strong>Saving Throws:</strong> Strength</p>")).isEmpty();
+    }
+
+    @Test
+    void readsAClassWithoutSpellsSavesOrMulticlassRuleAndRefusesHitDiceTheRulesDoNotKnow() {
+        String prestige = """
+                <p>Source: Codex of Testing</p>
+                <table><tr><th>Level</th><th>Features</th><th>1st</th><th>2nd</th><th>3rd</th></tr>
+                <tr><td>1st</td><td>Rune Craft</td><td>1</td><td>-</td><td>-</td></tr></table>
+                <p><strong>Hit Dice:</strong> 1d8 per level</p>
+                <p><strong>Saving Throws:</strong> None</p>
+                <h3>Rune Craft</h3><p>You carve runes.</p>
+                """;
+        assertThat(WikidotParser.characterClass(ENTRY, prestige)).hasValueSatisfying(details -> {
+            assertThat(details.characterClass().progression()).isEqualTo(Progression.NONE);
+            assertThat(details.characterClass().spellcastingAbility()).isEmpty();
+            assertThat(details.characterClass().multiclassRequirement()).isEmpty();
+            assertThat(details.savingThrows()).isEmpty();
+            assertThat(details.equipment()).isEmpty();
+            assertThat(details.features()).extracting(Feature::levels).containsExactly(List.of(1));
+            assertThat(details.attribution().licenseNote()).startsWith("Codex of Testing, via");
+        });
+        assertThat(WikidotParser.characterClass(ENTRY, prestige.replace("1d8", "1d7"))).isEmpty();
+        assertThat(WikidotParser.characterClass(ENTRY, prestige.replace("1d8", "2d6"))).isEmpty();
+        assertThat(WikidotParser.characterClass(ENTRY, prestige.replace("Codex of Testing", "Unearthed Arcana 2023")))
+                .isEmpty();
     }
 
     private static Optional<ClassDetails> classPage(String slotHeaders, String slotCells) {

@@ -165,7 +165,8 @@ final class PdfValues {
         put("spellcasting.classes", document.classes().stream()
                 .filter(choice -> content.findClass(name(choice.characterClass()))
                         .flatMap(details -> details.characterClass().spellcastingAbility()).isPresent()
-                        || content.findSubclass(name(choice.characterClass()), name(choice.subclass()))
+                        || !name(choice.subclass()).isEmpty()
+                        && content.findSubclass(name(choice.characterClass()), name(choice.subclass()))
                         .flatMap(Subclass::spellcastingAbility).isPresent())
                 .map(choice -> name(choice.characterClass()))
                 .collect(joining(" / ")));
