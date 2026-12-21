@@ -28,6 +28,12 @@ function answer(url: string, init?: RequestInit): Response {
 	if (found) {
 		return Response.json({ name: found.name });
 	}
+	if (
+		url === '/api/sheet' &&
+		(JSON.parse(init?.body as string) as { name: string }).name === 'Broken'
+	) {
+		return new Response(null, { status: 500 });
+	}
 	if (url === '/api/sheet') {
 		return Response.json({
 			proficiencyBonus: (JSON.parse(init?.body as string) as { name: string }).name
@@ -106,6 +112,17 @@ describe('offline copies', () => {
 
 		expect(requests).toEqual(['/api/me', '/api/characters', '/api/characters/thorn', '/api/sheet']);
 		expect((await offline.copies()).map(({ id }) => id)).toEqual(['thorn']);
+	});
+
+	it('skip a character the server cannot calculate, and forget a deleted one', async () => {
+		const broken = { id: 'broken', name: 'Broken', updatedAt: '2026-12-21T12:00:00Z' };
+		server = { me: ALICE, characters: [broken, THORN, BRIAR] };
+		const { api, offline } = await load();
+		await list(api);
+		expect((await offline.copies()).map(({ id }) => id)).toEqual(['briar', 'thorn']);
+
+		await api.deleteCharacter('thorn');
+		expect((await offline.copies()).map(({ id }) => id)).toEqual(['briar']);
 	});
 
 	it('are forgotten when someone else logs in, or the player logs out', async () => {

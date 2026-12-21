@@ -410,14 +410,21 @@ async function keepCopies(list: CharacterSummary[]) {
 			if (kept.some((copy) => copy.id === summary.id && copy.updatedAt === summary.updatedAt)) {
 				continue;
 			}
-			const document = await getCharacter(summary.id);
-			if (document !== null) {
-				const calculation = await calculate(JSON.stringify(document));
-				await offline.keep({ ...summary, document, calculation });
+			try {
+				const document = await getCharacter(summary.id);
+				if (document !== null) {
+					const calculation = await calculate(JSON.stringify(document));
+					await offline.keep({ ...summary, document, calculation });
+				}
+			} catch (error) {
+				if (error instanceof OfflineError) {
+					throw error;
+				}
+				// Any other error concerns this one character: the others still get their copy.
 			}
 		}
 	} catch {
-		// Offline or logged out: the next list tries again.
+		// Offline: the next list tries again.
 	}
 }
 
@@ -486,11 +493,12 @@ export async function pdfAvailable(load = fetch): Promise<boolean> {
 export async function deleteCharacter(id: string): Promise<void> {
 	if (await isGuest()) {
 		guest.remove(id);
-		return;
+	} else {
+		await checked(
+			request(`/api/characters/${id}`, { method: 'DELETE', headers: await writeHeaders() })
+		);
 	}
-	await checked(
-		request(`/api/characters/${id}`, { method: 'DELETE', headers: await writeHeaders() })
-	);
+	await offline.forget(id); // or it would show up again offline
 }
 
 export async function calculate(json: string): Promise<Calculation> {
