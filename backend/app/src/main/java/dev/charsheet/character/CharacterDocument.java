@@ -4,7 +4,9 @@ import dev.charsheet.rules.Ability;
 import dev.charsheet.rules.Skill;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Everything the player entered, and nothing derived. Drafts are allowed: missing texts become empty, missing lists
@@ -54,8 +56,8 @@ public record CharacterDocument(
         player = text(player);
         alignment = text(alignment);
         classes = list(classes);
-        abilityScores = abilityScores == null ? Map.of() : Map.copyOf(abilityScores);
-        abilityScoreIncreases = abilityScoreIncreases == null ? Map.of() : Map.copyOf(abilityScoreIncreases);
+        abilityScores = map(abilityScores);
+        abilityScoreIncreases = map(abilityScoreIncreases);
         savingThrowProficiencies = set(savingThrowProficiencies);
         skillProficiencies = set(skillProficiencies);
         skillExpertise = set(skillExpertise);
@@ -78,11 +80,20 @@ public record CharacterDocument(
         return value == null ? "" : value;
     }
 
+    // Gaps such as [null] or {"STRENGTH": null} are dropped: they mean nothing and the copies below refuse them.
+
     private static <T> List<T> list(List<T> values) {
-        return values == null ? List.of() : List.copyOf(values);
+        return values == null ? List.of() : values.stream().filter(Objects::nonNull).toList();
     }
 
     private static <T> Set<T> set(Set<T> values) {
-        return values == null ? Set.of() : Set.copyOf(values);
+        return values == null ? Set.of()
+                : values.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static <K, V> Map<K, V> map(Map<K, V> values) {
+        return values == null ? Map.of() : values.entrySet().stream()
+                .filter(entry -> entry.getKey() != null && entry.getValue() != null)
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 }
