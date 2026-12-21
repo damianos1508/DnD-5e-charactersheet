@@ -6,6 +6,7 @@ import static dev.charsheet.rules.Ability.INTELLIGENCE;
 import static dev.charsheet.rules.Ability.STRENGTH;
 import static dev.charsheet.rules.CharacterClass.Progression.FULL;
 import static dev.charsheet.rules.CharacterClass.Progression.HALF;
+import static dev.charsheet.rules.CharacterClass.Progression.HALF_ROUNDED_UP;
 import static dev.charsheet.rules.CharacterClass.Progression.NONE;
 import static dev.charsheet.rules.CharacterClass.Progression.PACT;
 import static dev.charsheet.rules.CharacterClass.Progression.THIRD;
@@ -25,6 +26,9 @@ final class TestClasses {
             new CharacterClass("Wizard", 6, Optional.of(INTELLIGENCE), FULL, List.of(Set.of(INTELLIGENCE)));
     static final CharacterClass PALADIN =
             new CharacterClass("Paladin", 10, Optional.of(CHARISMA), HALF, List.of(Set.of(STRENGTH, CHARISMA)));
+    /** From Tasha's Cauldron of Everything. */
+    static final CharacterClass ARTIFICER = new CharacterClass("Artificer", 8, Optional.of(INTELLIGENCE),
+            HALF_ROUNDED_UP, List.of(Set.of(INTELLIGENCE)));
     static final CharacterClass FIGHTER =
             new CharacterClass("Fighter", 10, Optional.empty(), NONE, List.of(Set.of(STRENGTH), Set.of(DEXTERITY)));
     static final CharacterClass ELDRITCH_KNIGHT = new CharacterClass("Fighter (Eldritch Knight)", 10,

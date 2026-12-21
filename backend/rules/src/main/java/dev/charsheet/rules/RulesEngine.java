@@ -110,6 +110,7 @@ public final class RulesEngine {
             int level = classLevel.level();
             // Only classes that already have the Spellcasting feature count, see the class tables.
             if (progression == CharacterClass.Progression.FULL
+                    || progression == CharacterClass.Progression.HALF_ROUNDED_UP
                     || (progression == CharacterClass.Progression.HALF && level >= 2)
                     || (progression == CharacterClass.Progression.THIRD && level >= 3)) {
                 spellcastingClasses++;
@@ -139,6 +140,8 @@ public final class RulesEngine {
             casterLevel += switch (classLevel.characterClass().progression()) {
                 case FULL -> level;
                 case HALF -> halfProgression;
+                // Tasha's Cauldron of Everything: artificer levels round up, also when multiclassing.
+                case HALF_ROUNDED_UP -> Math.ceilDiv(level, 2);
                 case THIRD -> thirdProgression;
                 case NONE, PACT -> 0;
             };

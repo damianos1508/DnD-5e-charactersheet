@@ -18,9 +18,9 @@ public record CharacterClass(
         Progression progression,
         List<Set<Ability>> multiclassRequirement) {
 
-    /** How the class's levels count towards spell slots. */
+    /** How the class's levels count towards spell slots. The artificer casts from level 1 and rounds its half up. */
     public enum Progression {
-        NONE, FULL, HALF, THIRD, PACT
+        NONE, FULL, HALF, HALF_ROUNDED_UP, THIRD, PACT
     }
 
     private static final Set<Integer> HIT_DICE = Set.of(6, 8, 10, 12);

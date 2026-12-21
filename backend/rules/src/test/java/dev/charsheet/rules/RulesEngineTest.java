@@ -13,6 +13,7 @@ import static dev.charsheet.rules.Operation.EXPERTISE;
 import static dev.charsheet.rules.Operation.MINIMUM;
 import static dev.charsheet.rules.Operation.PROFICIENCY;
 import static dev.charsheet.rules.Operation.SET;
+import static dev.charsheet.rules.TestClasses.ARTIFICER;
 import static dev.charsheet.rules.TestClasses.BARD;
 import static dev.charsheet.rules.TestClasses.ELDRITCH_KNIGHT;
 import static dev.charsheet.rules.TestClasses.FIGHTER;
@@ -349,6 +350,16 @@ class RulesEngineTest {
                 .containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0);
         assertThat(slotsFor(new ClassLevel(ELDRITCH_KNIGHT, 2)))
                 .containsExactly(0, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
+    @Test
+    void artificersCastFromLevelOneAndRoundUpAlsoWhenMulticlassing() {
+        assertThat(slotsFor(new ClassLevel(ARTIFICER, 1))).containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(slotsFor(new ClassLevel(ARTIFICER, 5))).containsExactly(4, 2, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(slotsFor(new ClassLevel(ARTIFICER, 20))).containsExactly(4, 3, 3, 3, 2, 0, 0, 0, 0);
+        // Artificer 3 counts as 2, the paladin as 1, the wizard as 1: caster level 4.
+        assertThat(slotsFor(new ClassLevel(ARTIFICER, 3), new ClassLevel(PALADIN, 2), new ClassLevel(WIZARD, 1)))
+                .containsExactly(4, 3, 0, 0, 0, 0, 0, 0, 0);
     }
 
     @Test
