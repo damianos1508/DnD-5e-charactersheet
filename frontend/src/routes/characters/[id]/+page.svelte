@@ -92,6 +92,14 @@
 	}
 
 	/** Empty inputs remove the entry: the server takes no gaps in its maps. */
+	/** Hit points never drop below 0, and current ones never rise above the maximum (unknown in a draft). */
+	function hitPoints(input: HTMLInputElement, maximum = Infinity): number {
+		const typed = Number.isNaN(input.valueAsNumber) ? 0 : input.valueAsNumber;
+		const value = Math.min(Math.max(typed, 0), maximum);
+		input.value = String(value); // also when the stored value stays the same, so the field shows it
+		return value;
+	}
+
 	function setEntry(
 		map: Partial<Record<Ability, number>>,
 		key: Ability,
@@ -133,11 +141,26 @@
 		<div class="stat">
 			<span class="label">HP</span>
 			<span class="hp">
-				<input type="number" aria-label="Current hit points" bind:value={doc.currentHitPoints} />
+				<input
+					type="number"
+					min="0"
+					max={sheet?.hitPointMaximum.total}
+					aria-label="Current hit points"
+					value={doc.currentHitPoints}
+					onchange={(e) =>
+						(doc.currentHitPoints = hitPoints(e.currentTarget, sheet?.hitPointMaximum.total))}
+				/>
 				<span class="muted">/</span>
 				<Val label="Hit point maximum" value={sheet?.hitPointMaximum} />
 			</span>
-			<label class="temp">temp <input type="number" bind:value={doc.temporaryHitPoints} /></label>
+			<label class="temp">
+				temp <input
+					type="number"
+					min="0"
+					value={doc.temporaryHitPoints}
+					onchange={(e) => (doc.temporaryHitPoints = hitPoints(e.currentTarget))}
+				/>
+			</label>
 		</div>
 		<div class="stat">
 			<span class="label">AC</span><Val big label="Armor class" value={sheet?.armorClass} />
