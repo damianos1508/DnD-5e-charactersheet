@@ -2,7 +2,7 @@
 
 A web app for creating and maintaining Dungeons & Dragons 5e characters (2014 rules, including multiclassing). It will calculate all derived values, explain how each one came about, and export the result as a filled-in character sheet PDF.
 
-**Status:** the rules engine (M1) and SRD content from Open5e (M2) are done. There is no user interface yet.
+**Status:** the rules engine (M1) and SRD content from Open5e (M2) are done. Characters can be created, edited and deleted in the browser; the guided creation and the content search follow in M3.
 
 | Milestone | Content                                       | Done |
 | --------- | --------------------------------------------- | ---- |
@@ -44,6 +44,8 @@ Run all commands from the repository root.
    npm --prefix frontend run dev
    ```
 
+   In development the frontend passes `/api` on to the backend on port 8081.
+
 ### Checks
 
 These are the same checks the CI runs. The backend tests start their own PostgreSQL in Docker.
@@ -52,6 +54,7 @@ These are the same checks the CI runs. The backend tests start their own Postgre
 mvn -f backend verify
 npm --prefix frontend run lint
 npm --prefix frontend run check
+npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
