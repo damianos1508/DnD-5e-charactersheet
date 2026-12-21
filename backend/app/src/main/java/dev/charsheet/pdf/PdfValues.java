@@ -103,7 +103,7 @@ final class PdfValues {
         put("passivePerception", String.valueOf(sheet.passivePerception().total()));
         put("armorClass", String.valueOf(sheet.armorClass().total()));
         put("initiative", signed(sheet.initiative().total()));
-        put("speed", String.valueOf(sheet.speed().total()));
+        put("speed", sheet.speed().total() + " ft"); // the German sheet would be read in metres otherwise
         put("hitPointMaximum", String.valueOf(sheet.hitPointMaximum().total()));
         put("currentHitPoints", String.valueOf(document.currentHitPoints()));
         put("temporaryHitPoints", count(document.temporaryHitPoints()));
