@@ -16,6 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.MediaType;
@@ -47,6 +48,9 @@ class Open5eIntegrationTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private ApplicationContext context;
 
     @BeforeEach
     void emptyCache() {
@@ -82,6 +86,12 @@ class Open5eIntegrationTest {
         assertThat(content.findSpell("Bless")).isPresent();
         assertThat(content.findItem("Chain Shirt")).hasValueSatisfying(item ->
                 assertThat(item.attribution().fetchedAt()).isEqualTo(Fixtures.FETCHED_AT));
+    }
+
+    @Test
+    void asksOnlyOpen5eUnlessWikidotIsSwitchedOn() {
+        assertThat(context.getBeansOfType(ContentProvider.class)).containsOnlyKeys("compositeContentProvider",
+                "open5eProvider");
     }
 
     @Test
