@@ -7,6 +7,7 @@
 		listCharacters,
 		type CharacterSummary
 	} from '#lib/api.js';
+	import D20 from '#lib/D20.svelte';
 
 	let characters = $state<CharacterSummary[]>([]);
 	let error = $state('');
@@ -47,11 +48,12 @@
 </svelte:head>
 
 <main class="list">
-	<h1>Characters</h1>
+	<h1 class="brand"><D20 size={44} /> Character Sheet</h1>
+	<h2>Your characters</h2>
 	{#if error}<p class="problems" role="alert">{error}</p>{/if}
 	<ul>
 		{#each characters as character (character.id)}
-			<li class="card">
+			<li>
 				<a href={resolve('/characters/[id]', { id: character.id })}>
 					{character.name || 'Unnamed'}
 				</a>
@@ -87,21 +89,37 @@
 		margin: 0 auto;
 		padding: 1rem;
 	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 0.5rem 0 2rem;
+	}
+	/* A ledger: one ruled line per character. */
 	ul {
 		list-style: none;
 		padding: 0;
-		display: grid;
-		gap: 0.5rem;
+		margin: 0 0 1.5rem;
+		border-top: 1px solid var(--rule-soft);
 	}
-	li.card {
+	li {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		border-bottom: 1px solid var(--rule-soft);
 	}
 	li a {
-		font-size: 1.15rem;
 		flex: 1;
-		padding: 0.5rem 0;
+		padding: 0.75rem 0.25rem;
+		font-family: var(--display);
+		font-size: 1.1rem;
+		text-decoration: none;
+	}
+	li a:hover {
+		text-decoration: underline;
+	}
+	li.muted {
+		padding: 0.75rem 0.25rem;
 	}
 	footer {
 		margin-top: 3rem;

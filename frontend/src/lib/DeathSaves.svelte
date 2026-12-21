@@ -40,4 +40,8 @@
 		justify-content: space-between;
 		align-items: center;
 	}
+	.track span {
+		display: flex;
+		gap: 0.4rem;
+	}
 </style>

@@ -13,6 +13,7 @@
 	} from '#lib/api.js';
 	import { explanation } from '#lib/explanation.svelte.js';
 	import { parseNumbers, toggle } from '#lib/format.js';
+	import D20 from '#lib/D20.svelte';
 	import DeathSaves from '#lib/DeathSaves.svelte';
 	import RefInput from '#lib/RefInput.svelte';
 	import Val from '#lib/Val.svelte';
@@ -122,7 +123,7 @@
 
 <header class="top">
 	<div class="title">
-		<a href={resolve('/')} class="back" aria-label="All characters">‹</a>
+		<a href={resolve('/')} class="home" aria-label="All characters"><D20 size={30} /></a>
 		<input class="name" aria-label="Character name" placeholder="Name" bind:value={doc.name} />
 		<span class={['status', { failed: status === 'failed' }]} role="status">
 			{status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Not saved'}
@@ -608,7 +609,7 @@
 		top: 0;
 		z-index: 1;
 		background: var(--bg);
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--rule);
 		padding: 0.5rem 0.75rem;
 	}
 	.title {
@@ -616,19 +617,18 @@
 		align-items: center;
 		gap: 0.5rem;
 	}
-	.back {
-		font-size: 1.75rem;
-		line-height: 1;
-		padding: 0 0.5rem;
+	.home {
+		display: flex;
+		padding: 0.25rem;
 	}
 	.name {
 		flex: 1;
+		min-width: 0;
 		font-family: var(--display);
-		font-size: 1.2rem;
-		background: transparent;
-		border-color: transparent;
+		font-size: 1.25rem;
 	}
 	.status {
+		flex: none;
 		font-size: 0.8rem;
 		color: var(--muted);
 	}
@@ -642,12 +642,20 @@
 		margin-top: 0.5rem;
 		text-align: center;
 	}
+	/* As on the printed sheet: the value in a square box, its name underneath. */
 	.stat {
 		display: grid;
 		justify-items: center;
-		background: var(--surface);
-		border-radius: var(--radius);
-		padding: 0.25rem;
+		align-content: space-between;
+		border: 1px solid var(--rule);
+		padding: 0.3rem 0.25rem 0.2rem;
+	}
+	.stat > .label {
+		order: 2;
+		font-family: var(--display);
+		font-size: 0.68rem;
+		letter-spacing: 0.04em;
+		color: var(--muted);
 	}
 	.hp {
 		display: flex;
@@ -687,7 +695,7 @@
 		align-items: end;
 		gap: 0.5rem;
 		padding: 0.5rem 0;
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--rule-soft);
 	}
 	.checks {
 		display: flex;
@@ -744,20 +752,20 @@
 		height: var(--tabs-height);
 		display: grid;
 		grid-template-columns: repeat(5, 1fr);
-		background: var(--surface);
-		border-top: 1px solid var(--border);
+		background: var(--bg);
+		border-top: 1px solid var(--rule);
 		padding-bottom: env(safe-area-inset-bottom);
 	}
 	.tabs button {
 		border: 0;
-		border-radius: 0;
-		background: transparent;
-		padding: 0.9rem 0.25rem;
-		font-size: 0.8rem;
+		border-top: 2px solid transparent;
+		padding: 0 0.25rem;
+		font-family: var(--display);
+		font-size: 0.72rem;
 	}
 	.tabs button[aria-pressed='true'] {
 		color: var(--accent);
-		box-shadow: inset 0 3px var(--accent);
+		border-top-color: var(--accent);
 	}
 	#explanation {
 		/* Above the tabs, so a tap on a tab still switches. */
@@ -766,8 +774,8 @@
 		width: 100%;
 		max-width: none;
 		border: 0;
-		border-top: 2px solid var(--accent);
-		background: var(--surface-2);
+		border-top: 1px solid var(--accent);
+		background: var(--surface);
 		color: var(--text);
 		padding: 1rem;
 	}
