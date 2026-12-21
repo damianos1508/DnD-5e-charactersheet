@@ -4,6 +4,10 @@ spring:
   config:
     # Local development: reuse the .env file of Docker Compose when started from the repository root.
     import: "optional:file:.env[.properties]"
+  jackson:
+    deserialization:
+      # Drafts leave fields out; a missing number or checkbox means 0 or false (Jackson 3 refuses by default).
+      fail-on-null-for-primitives: false
   datasource:
     url: "jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB}"
     username: "${POSTGRES_USER}"
