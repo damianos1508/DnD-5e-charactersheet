@@ -59,6 +59,9 @@ class Open5eMapperTest {
         assertThat(warlock.savingThrows()).containsExactlyInAnyOrder(WISDOM, CHARISMA);
         assertThat(warlock.features()).extracting(Feature::name)
                 .containsExactly("Otherworldly Patron", "Pact Magic", "Eldritch Invocations");
+        assertThat(warlock.proficiencies()).startsWith("**Armor:** Light armor").contains("Choose two skills");
+        assertThat(warlock.equipment()).contains("light crossbow");
+        assertThat(paladin.equipment()).isEmpty();
         assertThat(paladin.characterClass().progression()).isEqualTo(Progression.HALF);
         assertThat(paladin.characterClass().multiclassRequirement()).containsExactly(Set.of(STRENGTH, CHARISMA));
         assertThat(fighter.characterClass().spellcastingAbility()).isEmpty();

@@ -55,8 +55,8 @@ class SheetCalculatorTest {
         caster("Warlock", Progression.PACT);
         caster("Bard", Progression.FULL);
         when(content.findClass("Paladin")).thenReturn(Optional.of(new ClassDetails(new CharacterClass("Paladin", 10,
-                Optional.of(CHARISMA), Progression.HALF, List.of(Set.of(STRENGTH, CHARISMA))), List.of(), List.of(),
-                SRD)));
+                Optional.of(CHARISMA), Progression.HALF, List.of(Set.of(STRENGTH, CHARISMA))), List.of(), "", "",
+                List.of(), SRD)));
         when(content.findItem("Chain Shirt")).thenReturn(Optional.of(item("Chain Shirt", "20", Optional.of(
                 new Armor(new Source(Source.Type.ITEM, "Chain Shirt"), Armor.Category.MEDIUM, 13, 0, false)))));
         when(content.findItem("Spear")).thenReturn(Optional.of(item("Spear", "3", Optional.empty())));
@@ -170,7 +170,7 @@ class SheetCalculatorTest {
 
     private void caster(String name, Progression progression) {
         when(content.findClass(name)).thenReturn(Optional.of(new ClassDetails(new CharacterClass(name, 8,
-                Optional.of(CHARISMA), progression, List.of(Set.of(CHARISMA))), List.of(), List.of(), SRD)));
+                Optional.of(CHARISMA), progression, List.of(Set.of(CHARISMA))), List.of(), "", "", List.of(), SRD)));
     }
 
     private static Item item(String name, String weight, Optional<Armor> armor) {

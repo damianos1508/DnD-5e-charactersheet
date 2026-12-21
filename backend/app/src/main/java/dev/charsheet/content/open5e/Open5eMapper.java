@@ -132,7 +132,8 @@ final class Open5eMapper {
         List<Ability> savingThrows = stream(node.path("saving_throws"))
                 .map(save -> ability(save.path("name").asString()))
                 .toList();
-        return new ClassDetails(characterClass, savingThrows, features(node), attribution(entry));
+        return new ClassDetails(characterClass, savingThrows, text(node, "PROFICIENCIES"),
+                text(node, "STARTING_EQUIPMENT"), features(node), attribution(entry));
     }
 
     static Subclass subclass(CachedEntry entry) {
@@ -208,6 +209,15 @@ final class Open5eMapper {
         while (single.find()) {
             increases.merge(ability(single.group(1)), Integer.parseInt(single.group(2)), Integer::sum);
         }
+    }
+
+    /** The text of a feature without a level, such as the starting equipment; empty if there is none. */
+    private static String text(JsonNode node, String featureType) {
+        return stream(node.path("features"))
+                .filter(feature -> feature.path("feature_type").asString("").equals(featureType))
+                .map(feature -> feature.path("desc").asString(""))
+                .findFirst()
+                .orElse("");
     }
 
     /** Features gained at a level. Table columns such as "Spell Slots" are left out, the engine computes them. */

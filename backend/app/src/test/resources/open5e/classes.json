@@ -48,6 +48,20 @@
      "desc": "[Column data]",
      "feature_type": "CLASS_TABLE_DATA",
      "gained_at": []
+    },
+    {
+     "key": "srd_warlock_equipment",
+     "name": "Equipment",
+     "desc": "You start with the following equipment, in addition to the equipment granted by your background:\r\n* (*a*) a light crossbow and 20 bolts or (*b*) any simple weapon\r\n* Leather armor, any simple weapon, and two daggers",
+     "feature_type": "STARTING_EQUIPMENT",
+     "gained_at": []
+    },
+    {
+     "key": "srd_warlock_proficiencies",
+     "name": "Proficiencies",
+     "desc": "**Armor:** Light armor\r\n**Weapons:** Simple weapons\r\n**Skills:** Choose two skills from Arcana, Deception, History, Intimidation, Investigation, Nature, and Religion",
+     "feature_type": "PROFICIENCIES",
+     "gained_at": []
     }
    ],
    "hit_points": {
