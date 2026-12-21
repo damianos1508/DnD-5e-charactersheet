@@ -1,0 +1,224 @@
+// Mirrors the Spring Boot API (backend/app, package dev.charsheet.character).
+
+export type Ability =
+	'STRENGTH' | 'DEXTERITY' | 'CONSTITUTION' | 'INTELLIGENCE' | 'WISDOM' | 'CHARISMA';
+export type Operation =
+	'ADD' | 'SET' | 'MINIMUM' | 'PROFICIENCY' | 'EXPERTISE' | 'ADVANTAGE' | 'DISADVANTAGE';
+export type Skill = (typeof SKILLS)[number]['key'];
+
+export const ABILITIES: { key: Ability; label: string; short: string }[] = [
+	{ key: 'STRENGTH', label: 'Strength', short: 'Str' },
+	{ key: 'DEXTERITY', label: 'Dexterity', short: 'Dex' },
+	{ key: 'CONSTITUTION', label: 'Constitution', short: 'Con' },
+	{ key: 'INTELLIGENCE', label: 'Intelligence', short: 'Int' },
+	{ key: 'WISDOM', label: 'Wisdom', short: 'Wis' },
+	{ key: 'CHARISMA', label: 'Charisma', short: 'Cha' }
+];
+
+export const SKILLS = [
+	{ key: 'ACROBATICS', label: 'Acrobatics', ability: 'Dex' },
+	{ key: 'ANIMAL_HANDLING', label: 'Animal Handling', ability: 'Wis' },
+	{ key: 'ARCANA', label: 'Arcana', ability: 'Int' },
+	{ key: 'ATHLETICS', label: 'Athletics', ability: 'Str' },
+	{ key: 'DECEPTION', label: 'Deception', ability: 'Cha' },
+	{ key: 'HISTORY', label: 'History', ability: 'Int' },
+	{ key: 'INSIGHT', label: 'Insight', ability: 'Wis' },
+	{ key: 'INTIMIDATION', label: 'Intimidation', ability: 'Cha' },
+	{ key: 'INVESTIGATION', label: 'Investigation', ability: 'Int' },
+	{ key: 'MEDICINE', label: 'Medicine', ability: 'Wis' },
+	{ key: 'NATURE', label: 'Nature', ability: 'Int' },
+	{ key: 'PERCEPTION', label: 'Perception', ability: 'Wis' },
+	{ key: 'PERFORMANCE', label: 'Performance', ability: 'Cha' },
+	{ key: 'PERSUASION', label: 'Persuasion', ability: 'Cha' },
+	{ key: 'RELIGION', label: 'Religion', ability: 'Int' },
+	{ key: 'SLEIGHT_OF_HAND', label: 'Sleight of Hand', ability: 'Dex' },
+	{ key: 'STEALTH', label: 'Stealth', ability: 'Dex' },
+	{ key: 'SURVIVAL', label: 'Survival', ability: 'Wis' }
+] as const;
+
+export const OPERATIONS: Operation[] = [
+	'ADD',
+	'SET',
+	'MINIMUM',
+	'PROFICIENCY',
+	'EXPERTISE',
+	'ADVANTAGE',
+	'DISADVANTAGE'
+];
+
+/** Everything a manual modifier can change, in the server's "kind:NAME" form. */
+export const TARGETS: { value: string; label: string }[] = [
+	...ABILITIES.map((a) => ({ value: `score:${a.key}`, label: `${a.label} score` })),
+	...ABILITIES.map((a) => ({ value: `save:${a.key}`, label: `${a.label} saving throw` })),
+	...SKILLS.map((s) => ({ value: `skill:${s.key}`, label: s.label })),
+	{ value: 'stat:ARMOR_CLASS', label: 'Armor class' },
+	{ value: 'stat:INITIATIVE', label: 'Initiative' },
+	{ value: 'stat:SPEED', label: 'Speed' },
+	{ value: 'stat:HIT_POINT_MAXIMUM', label: 'Hit point maximum' }
+];
+
+export interface ContentRef {
+	name: string;
+	source: string | null;
+}
+
+export interface ClassChoice {
+	characterClass: ContentRef | null;
+	subclass: ContentRef | null;
+	level: number;
+	hitPointRolls: number[];
+}
+
+export interface InventoryLine {
+	item: ContentRef | null;
+	weight: number | null;
+	quantity: number;
+	attuned: boolean;
+}
+
+export interface Attack {
+	name: string;
+	ability: Ability | null;
+	proficient: boolean;
+	damage: string;
+}
+
+export interface ManualModifier {
+	source: string;
+	target: string;
+	operation: Operation | null;
+	value: number;
+}
+
+export interface CharacterDocument {
+	name: string;
+	player: string;
+	alignment: string;
+	experiencePoints: number;
+	race: ContentRef | null;
+	background: ContentRef | null;
+	classes: ClassChoice[];
+	abilityScores: Partial<Record<Ability, number>>;
+	abilityScoreIncreases: Partial<Record<Ability, number>>;
+	savingThrowProficiencies: Ability[];
+	skillProficiencies: Skill[];
+	skillExpertise: Skill[];
+	jackOfAllTrades: boolean;
+	armor: ContentRef | null;
+	shield: boolean;
+	inventory: InventoryLine[];
+	coins: { copper: number; silver: number; electrum: number; gold: number; platinum: number };
+	attacks: Attack[];
+	spells: ContentRef[];
+	feats: string[];
+	modifiers: ManualModifier[];
+	currentHitPoints: number;
+	temporaryHitPoints: number;
+	deathSaveSuccesses: number;
+	deathSaveFailures: number;
+	inspiration: boolean;
+	personalityTraits: string;
+	ideals: string;
+	bonds: string;
+	flaws: string;
+	appearance: string;
+	backstory: string;
+	notes: string;
+}
+
+export interface CharacterSummary {
+	id: string;
+	name: string;
+	updatedAt: string;
+}
+
+/** A derived value and the parts it is made of, for the explanation. */
+export interface Value {
+	total: number;
+	parts: { label: string; value: number }[];
+	advantage: boolean;
+	disadvantage: boolean;
+}
+
+export interface Sheet {
+	proficiencyBonus: number;
+	abilities: Record<Ability, { score: Value; modifier: number; savingThrow: Value }>;
+	skills: Record<Skill, Value>;
+	passivePerception: Value;
+	armorClass: Value;
+	initiative: Value;
+	speed: Value;
+	hitPointMaximum: Value;
+	hitDice: Record<string, number>;
+	attacks: { name: string; attackBonus: Value; damageBonus: Value; damage: string }[];
+	spellcasting: { ability: Ability; spellSaveDc: Value; spellAttackBonus: Value }[];
+	spellSlots: number[];
+	pactMagic: { slots: number; slotLevel: number } | null;
+	carryingCapacity: number;
+	pushDragLiftLimit: number;
+	totalLoad: number;
+	warnings: string[];
+}
+
+/** Either a sheet, or the reasons why there is none yet. */
+export type Calculation = { sheet: Sheet; problems: [] } | { sheet: null; problems: string[] };
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+async function checked(response: Promise<Response>): Promise<Response> {
+	const answer = await response;
+	if (!answer.ok) {
+		throw new Error(`${answer.status} ${answer.url}`);
+	}
+	return answer;
+}
+
+/** The last save, so the list never shows a name from before it. */
+let saving: Promise<unknown> = Promise.resolve();
+
+export async function listCharacters(): Promise<CharacterSummary[]> {
+	await saving;
+	return (await checked(fetch('/api/characters'))).json() as Promise<CharacterSummary[]>;
+}
+
+export async function createCharacter(name: string): Promise<CharacterSummary> {
+	const body = JSON.stringify({ name });
+	return (
+		await checked(fetch('/api/characters', { method: 'POST', headers: JSON_HEADERS, body }))
+	).json() as Promise<CharacterSummary>;
+}
+
+/** Null if there is no such character. */
+export async function getCharacter(id: string, load = fetch): Promise<CharacterDocument | null> {
+	const answer = await load(`/api/characters/${id}`);
+	return answer.status === 404
+		? null
+		: ((await checked(Promise.resolve(answer))).json() as Promise<CharacterDocument>);
+}
+
+export async function saveCharacter(id: string, json: string): Promise<void> {
+	// keepalive lets the last change still arrive when the tab is closed.
+	const request = checked(
+		fetch(`/api/characters/${id}`, {
+			method: 'PUT',
+			headers: JSON_HEADERS,
+			body: json,
+			keepalive: true
+		})
+	);
+	saving = request.catch(() => undefined);
+	await request;
+}
+
+export async function deleteCharacter(id: string): Promise<void> {
+	await checked(fetch(`/api/characters/${id}`, { method: 'DELETE' }));
+}
+
+export async function calculate(json: string): Promise<Calculation> {
+	const answer = await fetch('/api/sheet', { method: 'POST', headers: JSON_HEADERS, body: json });
+	if (answer.status === 422) {
+		const problem = (await answer.json()) as { problems: string[] };
+		return { sheet: null, problems: problem.problems };
+	}
+	return { sheet: (await (await checked(Promise.resolve(answer))).json()) as Sheet, problems: [] };
+}
