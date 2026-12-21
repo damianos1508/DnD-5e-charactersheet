@@ -26,10 +26,13 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
 /** Turns a character document into a {@link CharacterBuild}, resolving content by name, and runs the engine. */
@@ -117,7 +120,7 @@ public class SheetCalculator {
                         : "Choose an ability for the attack " + attack.name());
             }
         }
-        List<InventoryItem> inventory = inventory(document.inventory(), warnings, problems);
+        List<InventoryItem> inventory = inventory(document, warnings, problems);
         if (!problems.isEmpty()) {
             throw new IncompleteCharacterException(problems);
         }
@@ -196,7 +199,8 @@ public class SheetCalculator {
         return item.armor();
     }
 
-    private List<InventoryItem> inventory(List<InventoryLine> lines, List<String> warnings, List<String> problems) {
+    private List<InventoryItem> inventory(CharacterDocument document, List<String> warnings, List<String> problems) {
+        List<InventoryLine> lines = document.inventory();
         List<InventoryItem> items = new ArrayList<>();
         for (InventoryLine line : lines) {
             String name = line.item() == null || line.item().name() == null ? "" : line.item().name().strip();
@@ -215,6 +219,14 @@ public class SheetCalculator {
                     });
             items.add(new InventoryItem(name, weight, line.quantity()));
         }
+        // Worn armor and the shield are carried too, unless the player also listed them.
+        Set<String> listed = items.stream().map(item -> item.name().toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+        Stream.concat(Optional.ofNullable(document.armor()).map(ContentRef::name).stream(),
+                        document.shield() ? Stream.of("Shield") : Stream.empty())
+                .filter(name -> !listed.contains(name.toLowerCase(Locale.ROOT)))
+                .forEach(name -> content.findItem(name).map(Item::weight)
+                        .ifPresent(weight -> items.add(new InventoryItem(name, weight, 1))));
         long attuned = lines.stream().filter(InventoryLine::attuned).count();
         if (attuned > MAX_ATTUNED) {
             warnings.add("Only " + MAX_ATTUNED + " items can be attuned, " + attuned + " are");

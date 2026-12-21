@@ -63,6 +63,7 @@ class SheetCalculatorTest {
                 new Armor(new Source(Source.Type.ITEM, "Chain Shirt"), Armor.Category.MEDIUM, 13, 0, false)))));
         when(content.findItem("Spear")).thenReturn(Optional.of(item("Spear", "3", Optional.empty())));
         when(content.findItem("Rope")).thenReturn(Optional.of(item("Rope", "10", Optional.empty())));
+        when(content.findItem("Shield")).thenReturn(Optional.of(item("Shield", "6", Optional.empty())));
     }
 
     @Test
@@ -74,6 +75,7 @@ class SheetCalculatorTest {
                         Skill.INTIMIDATION, Skill.INVESTIGATION, Skill.PERCEPTION, Skill.PERSUASION,
                         Skill.SLEIGHT_OF_HAND))
                 .withArmor(ref("Chain Shirt"))
+                .withInventory(new InventoryLine(ref("Chain Shirt"), null, 1, false))
                 .withAttacks(new Attack("Spear", CHARISMA, true, "1d6 piercing", null),
                         new Attack("Light crossbow", DEXTERITY, true, "1d8 piercing", true),
                         new Attack("Eldritch Blast", CHARISMA, true, "1d10 force", false))
@@ -86,6 +88,7 @@ class SheetCalculatorTest {
         assertThat(sheet.armorClass().total()).isEqualTo(15);
         assertThat(sheet.speed().parts()).containsExactly(new Value.Part("Testling", 30));
         assertThat(sheet.hitPointMaximum().total()).isEqualTo(13);
+        assertThat(sheet.totalLoad()).as("worn and listed counts once").isEqualByComparingTo("20");
         assertThat(sheet.passivePerception().total()).isEqualTo(13);
         assertThat(sheet.abilities().get(CHARISMA).savingThrow().total()).isEqualTo(6);
         assertThat(sheet.skills().get(Skill.DECEPTION).parts())
@@ -124,7 +127,7 @@ class SheetCalculatorTest {
         assertThat(sheet.armorClass().parts()).contains(new Value.Part("Shield", 2),
                 new Value.Part("Ring of Protection", 1));
         assertThat(sheet.speed().parts()).contains(new Value.Part("Manual modifier", 5));
-        assertThat(sheet.totalLoad()).isEqualByComparingTo("12");
+        assertThat(sheet.totalLoad()).as("12 lb carried + 6 lb shield").isEqualByComparingTo("18");
         assertThat(sheet.warnings()).containsExactlyInAnyOrder(
                 "Mystery box has no weight, counted as 0 lb",
                 "Only 3 items can be attuned, 4 are",
