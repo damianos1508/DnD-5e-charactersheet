@@ -75,6 +75,7 @@ class SheetCalculatorTest {
                         Skill.INTIMIDATION, Skill.INVESTIGATION, Skill.PERCEPTION, Skill.PERSUASION,
                         Skill.SLEIGHT_OF_HAND))
                 .withArmor(ref("Chain Shirt"))
+                .withEquipment(EquipmentProficiency.LIGHT_ARMOR, EquipmentProficiency.MEDIUM_ARMOR)
                 .withInventory(new InventoryLine(ref("Chain Shirt"), null, 1, false))
                 .withAttacks(new Attack("Spear", CHARISMA, true, "1d6 piercing", null),
                         new Attack("Light crossbow", DEXTERITY, true, "1d8 piercing", true),
@@ -111,6 +112,7 @@ class SheetCalculatorTest {
                 new ClassChoice(ref("Paladin"), null, 1, List.of()), new ClassChoice(ref("Bard"), null, 1, null)))
                 .withIncrease(STRENGTH, 1)
                 .withShield()
+                .withEquipment(EquipmentProficiency.SHIELDS)
                 .withModifiers(new ManualModifier("Ring of Protection", "stat:ARMOR_CLASS", Operation.ADD, 1),
                         new ManualModifier(" ", "stat:SPEED", Operation.ADD, 5))
                 .withInventory(new InventoryLine(ref("Rope"), null, 1, true),
@@ -195,6 +197,22 @@ class SheetCalculatorTest {
                             .isThrownBy(() -> calculator.calculate(document))
                             .satisfies(e -> assertThat(e.problems()).containsExactly(problem));
                 });
+    }
+
+    @Test
+    void warnsAboutArmorAndAShieldWithoutProficiencyEvenWhenHeavierArmorIsTicked() {
+        var document = document(SHEET_SCORES, ref("Testling"),
+                List.of(new ClassChoice(ref("Bard"), null, 1, List.of())))
+                .withArmor(ref("Chain Shirt"))
+                .withShield()
+                .withEquipment(EquipmentProficiency.LIGHT_ARMOR, EquipmentProficiency.HEAVY_ARMOR)
+                .build();
+
+        assertThat(calculator.calculate(document).warnings()).containsExactly(
+                "Chain Shirt needs proficiency with medium armor: disadvantage on Strength and Dexterity rolls,"
+                        + " no spellcasting",
+                "The shield needs proficiency with shields: disadvantage on Strength and Dexterity rolls,"
+                        + " no spellcasting");
     }
 
     @Test

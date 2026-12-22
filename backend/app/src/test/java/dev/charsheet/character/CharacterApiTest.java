@@ -108,10 +108,13 @@ class CharacterApiTest {
                  "classes": [{"characterClass": {"name": "Warlock", "source": "open5e"}, "level": 1}],
                  "abilityScores": {"STRENGTH": 8, "DEXTERITY": 14, "CONSTITUTION": 14,
                                    "INTELLIGENCE": 10, "WISDOM": 10, "CHARISMA": 16},
-                 "armor": {"name": "Chain Shirt", "source": "open5e"}}
+                 "armor": {"name": "Chain Shirt", "source": "open5e"},
+                 "equipmentProficiencies": ["LIGHT_ARMOR", "SIMPLE_WEAPONS"]}
                 """);
 
         assertThat(sheet).hasStatusOk();
+        assertThat(sheet).bodyJson().extractingPath("$.warnings").asArray().containsExactly("Chain Shirt needs"
+                + " proficiency with medium armor: disadvantage on Strength and Dexterity rolls, no spellcasting");
         assertThat(sheet).bodyJson().extractingPath("$.abilities.DEXTERITY.score.parts[*].label").asArray()
                 .containsExactly("Base", "High Elf");
         assertThat(sheet).bodyJson().extractingPath("$.armorClass.total").isEqualTo(15);

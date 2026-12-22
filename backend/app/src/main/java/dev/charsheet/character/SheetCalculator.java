@@ -99,6 +99,11 @@ public class SheetCalculator {
                 resolve(ref, "armor", content::findItem, problems).flatMap(item -> armorOf(item, problems))));
         modifiers.addAll(FeatureEffects.modifiers(raceName, levels, subclasses, armor, document.shield()));
         List<ArmorClassFormula> formulas = FeatureEffects.armorClassFormulas(levels, subclasses, document.shield());
+        armor.ifPresent(worn -> untrained(document.armor().name().strip(),
+                EquipmentProficiency.valueOf(worn.category() + "_ARMOR"), document, warnings));
+        if (document.shield()) {
+            untrained("The shield", EquipmentProficiency.SHIELDS, document, warnings);
+        }
 
         document.abilityScoreIncreases().forEach((ability, increase) -> modifiers.add(
                 new Modifier(CHOSEN_INCREASE, new Target.AbilityScore(ability), Operation.ADD, increase)));
@@ -191,6 +196,14 @@ public class SheetCalculator {
                 Value.of(engine.derive(Stat.SPEED)), hitPointMaximum,
                 engine.hitDice(), attacks, spellcasting, engine.spellSlots(), engine.pactMagic().orElse(null),
                 engine.carryingCapacity(), engine.pushDragLiftLimit(), engine.totalLoad(), List.copyOf(warnings));
+    }
+
+    private static void untrained(String worn, EquipmentProficiency needed, CharacterDocument document,
+            List<String> warnings) {
+        if (!document.equipmentProficiencies().contains(needed)) {
+            warnings.add(worn + " needs proficiency with " + needed.label()
+                    + ": disadvantage on Strength and Dexterity rolls, no spellcasting");
+        }
     }
 
     private static void notNegative(String label, int value, List<String> problems) {
