@@ -25,6 +25,7 @@ final class DocumentBuilder {
     private int currentHitPoints;
     private Set<Skill> expertise = Set.of();
     private int[] trackers = new int[4];
+    private Set<EquipmentProficiency> equipment = Set.of();
 
     DocumentBuilder(Map<Ability, Integer> scores, ContentRef race, List<ClassChoice> classes) {
         this.scores = scores;
@@ -78,6 +79,11 @@ final class DocumentBuilder {
         return this;
     }
 
+    DocumentBuilder withEquipment(EquipmentProficiency... proficiencies) {
+        this.equipment = Set.of(proficiencies);
+        return this;
+    }
+
     DocumentBuilder withExpertise(Set<Skill> skills) {
         this.expertise = skills;
         return this;
@@ -91,7 +97,8 @@ final class DocumentBuilder {
 
     CharacterDocument build() {
         return new CharacterDocument("Test", null, null, trackers[0], race, null, classes, scores, increases,
-                savingThrows, skills, expertise, false, armor, shield, inventory, coins, attacks, null, null, modifiers,
+                savingThrows, skills, expertise, false, equipment, null, null, null, armor, shield, inventory, coins,
+                attacks, null, null, modifiers,
                 currentHitPoints, trackers[1], trackers[2], trackers[3], false, null, null, null, null, null, null,
                 null);
     }

@@ -7,6 +7,7 @@ export type Ability =
 export type Operation =
 	'ADD' | 'SET' | 'MINIMUM' | 'PROFICIENCY' | 'EXPERTISE' | 'ADVANTAGE' | 'DISADVANTAGE';
 export type Skill = (typeof SKILLS)[number]['key'];
+export type EquipmentProficiency = (typeof EQUIPMENT)[number]['key'];
 
 export const ABILITIES: { key: Ability; label: string; short: string }[] = [
 	{ key: 'STRENGTH', label: 'Strength', short: 'Str' },
@@ -36,6 +37,16 @@ export const SKILLS = [
 	{ key: 'SLEIGHT_OF_HAND', label: 'Sleight of Hand', ability: 'Dex' },
 	{ key: 'STEALTH', label: 'Stealth', ability: 'Dex' },
 	{ key: 'SURVIVAL', label: 'Survival', ability: 'Wis' }
+] as const;
+
+/** The armor and weapon boxes of the paper sheet. */
+export const EQUIPMENT = [
+	{ key: 'LIGHT_ARMOR', label: 'Light armor' },
+	{ key: 'MEDIUM_ARMOR', label: 'Medium armor' },
+	{ key: 'HEAVY_ARMOR', label: 'Heavy armor' },
+	{ key: 'SHIELDS', label: 'Shields' },
+	{ key: 'SIMPLE_WEAPONS', label: 'Simple weapons' },
+	{ key: 'MARTIAL_WEAPONS', label: 'Martial weapons' }
 ] as const;
 
 export const OPERATIONS: Operation[] = [
@@ -162,6 +173,10 @@ export interface CharacterDocument {
 	skillProficiencies: Skill[];
 	skillExpertise: Skill[];
 	jackOfAllTrades: boolean;
+	equipmentProficiencies: EquipmentProficiency[];
+	otherWeapons: string;
+	languages: string[];
+	tools: string[];
 	armor: ContentRef | null;
 	shield: boolean;
 	inventory: InventoryLine[];
@@ -357,6 +372,10 @@ const BLANK: CharacterDocument = {
 	skillProficiencies: [],
 	skillExpertise: [],
 	jackOfAllTrades: false,
+	equipmentProficiencies: [],
+	otherWeapons: '',
+	languages: [],
+	tools: [],
 	armor: null,
 	shield: false,
 	inventory: [],
@@ -456,7 +475,11 @@ export async function getCharacter(id: string, load = fetch): Promise<CharacterD
 				? null
 				: ((await (await checked(Promise.resolve(answer))).json()) as CharacterDocument);
 		},
-		async () => (await offline.copy(id))?.document ?? null
+		async () => {
+			// A copy kept before a field existed lacks it, as a guest's character may.
+			const kept = (await offline.copy(id))?.document;
+			return kept ? { ...BLANK, ...kept } : null;
+		}
 	);
 }
 

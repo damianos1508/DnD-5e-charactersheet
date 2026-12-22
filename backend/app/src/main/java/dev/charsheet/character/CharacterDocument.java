@@ -15,6 +15,8 @@ import java.util.stream.Collectors;
  * @param abilityScoreIncreases increases the player chose, such as the half-elf's or those at level 4, on top of the
  *     fixed increases of the race
  * @param classes the starting class first
+ * @param otherWeapons weapons outside the simple and martial groups, such as a bard's rapiers
+ * @param tools tools and other proficiencies, one per entry like the lines of the sheet
  */
 public record CharacterDocument(
         String name,
@@ -30,6 +32,10 @@ public record CharacterDocument(
         Set<Skill> skillProficiencies,
         Set<Skill> skillExpertise,
         boolean jackOfAllTrades,
+        Set<EquipmentProficiency> equipmentProficiencies,
+        String otherWeapons,
+        List<String> languages,
+        List<String> tools,
         ContentRef armor,
         boolean shield,
         List<InventoryLine> inventory,
@@ -61,6 +67,10 @@ public record CharacterDocument(
         savingThrowProficiencies = set(savingThrowProficiencies);
         skillProficiencies = set(skillProficiencies);
         skillExpertise = set(skillExpertise);
+        equipmentProficiencies = set(equipmentProficiencies);
+        otherWeapons = text(otherWeapons);
+        languages = list(languages);
+        tools = list(tools);
         inventory = list(inventory);
         coins = coins == null ? Coins.NONE : coins;
         attacks = list(attacks);

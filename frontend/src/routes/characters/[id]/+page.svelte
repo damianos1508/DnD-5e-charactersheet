@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import {
 		ABILITIES,
+		EQUIPMENT,
 		OPERATIONS,
 		SKILLS,
 		TARGETS,
@@ -455,6 +456,39 @@
 				<span>Passive Perception</span>
 				<Val label="Passive Perception" value={sheet?.passivePerception} />
 			</div>
+		</div>
+		<div class="card">
+			<h2>Proficiencies and languages</h2>
+			<div class="equipment">
+				{#each EQUIPMENT as proficiency (proficiency.key)}
+					<label>
+						<input
+							type="checkbox"
+							checked={doc.equipmentProficiencies.includes(proficiency.key)}
+							onchange={() => toggle(doc.equipmentProficiencies, proficiency.key)}
+						/>
+						{proficiency.label}
+					</label>
+				{/each}
+			</div>
+			<label class="field">
+				<span>Other weapons</span><input
+					placeholder="such as rapiers, longswords"
+					bind:value={doc.otherWeapons}
+				/>
+			</label>
+			<label class="field">
+				<span>Languages, one per line</span>
+				<textarea
+					value={doc.languages.join('\n')}
+					onchange={(e) => (doc.languages = lines(e.currentTarget.value))}></textarea>
+			</label>
+			<label class="field">
+				<span>Tools and other proficiencies, one per line</span>
+				<textarea
+					value={doc.tools.join('\n')}
+					onchange={(e) => (doc.tools = lines(e.currentTarget.value))}></textarea>
+			</label>
 		</div>
 	</section>
 
@@ -941,6 +975,11 @@
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
+	}
+	.equipment {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.25rem 0.75rem;
 	}
 	.skill {
 		display: grid;

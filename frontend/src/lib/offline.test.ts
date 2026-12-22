@@ -96,7 +96,12 @@ describe('offline copies', () => {
 		const { api, offline } = await load();
 
 		expect(await api.listCharacters()).toMatchObject([BRIAR, THORN]);
-		expect(await api.getCharacter('thorn')).toEqual({ name: 'Thorn' });
+		// A copy kept before a field existed gets it empty, so the sheet does not fail on it.
+		expect(await api.getCharacter('thorn')).toMatchObject({
+			name: 'Thorn',
+			equipmentProficiencies: [],
+			languages: []
+		});
 		expect((await offline.copy('thorn'))?.calculation.sheet).toEqual({ proficiencyBonus: 'Thorn' });
 		expect(await api.pdfAvailable()).toBe(false);
 		expect(offline.isOffline()).toBe(true);

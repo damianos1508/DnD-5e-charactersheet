@@ -17,14 +17,19 @@ class CharacterDocumentTest {
         Map<Ability, Integer> scores = new HashMap<>(Map.of(Ability.STRENGTH, 10));
         scores.put(Ability.DEXTERITY, null);
         var document = new CharacterDocument("Gappy", null, null, 0, null, null, Arrays.asList(null, null), scores,
-                null, new HashSet<>(Arrays.asList(Ability.WISDOM, null)), null, null, false, null, false, null, null,
-                null, Arrays.asList(new ContentRef("Hex", "open5e"), null), Arrays.asList("Grappler", null), null, 0,
-                0, 0, 0, false, null, null, null, null, null, null, null);
+                null, new HashSet<>(Arrays.asList(Ability.WISDOM, null)), null, null, false,
+                new HashSet<>(Arrays.asList(EquipmentProficiency.SHIELDS, null)), null, Arrays.asList("Common", null),
+                null, null, false, null, null, null, Arrays.asList(new ContentRef("Hex", "open5e"), null),
+                Arrays.asList("Grappler", null), null, 0, 0, 0, 0, false, null, null, null, null, null, null, null);
 
         assertThat(document.classes()).isEmpty();
         assertThat(document.abilityScores()).isEqualTo(Map.of(Ability.STRENGTH, 10));
         assertThat(document.savingThrowProficiencies()).containsExactly(Ability.WISDOM);
         assertThat(document.spells()).containsExactly(new ContentRef("Hex", "open5e"));
         assertThat(document.feats()).isEqualTo(List.of("Grappler"));
+        assertThat(document.equipmentProficiencies()).containsExactly(EquipmentProficiency.SHIELDS);
+        assertThat(document.languages()).isEqualTo(List.of("Common"));
+        assertThat(document.otherWeapons()).isEmpty();
+        assertThat(document.tools()).isEmpty();
     }
 }
