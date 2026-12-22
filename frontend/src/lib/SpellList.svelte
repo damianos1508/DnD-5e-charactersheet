@@ -82,6 +82,7 @@
 	summary {
 		cursor: pointer;
 		padding: 0.5rem 0;
+		overflow-wrap: anywhere;
 	}
 	small {
 		margin-left: 0.4rem;

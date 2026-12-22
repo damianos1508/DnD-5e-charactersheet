@@ -227,6 +227,7 @@ button.remove {
 	background: var(--surface);
 	padding: 0.5rem 0.75rem;
 	margin: 0 0 0.5rem;
+	overflow-wrap: anywhere;
 }
 
 .problems ul {

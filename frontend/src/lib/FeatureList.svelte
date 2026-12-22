@@ -50,6 +50,11 @@
 	h3 {
 		margin-top: 0.75rem;
 	}
+	/* Names the player made up can be long. */
+	h3,
+	.feat {
+		overflow-wrap: anywhere;
+	}
 	p {
 		margin: 0.25rem 0;
 	}

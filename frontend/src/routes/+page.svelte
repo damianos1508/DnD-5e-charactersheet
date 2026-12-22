@@ -151,6 +151,7 @@
 		font-family: var(--display);
 		font-size: 1.1rem;
 		text-decoration: none;
+		overflow-wrap: anywhere;
 	}
 	li a:hover {
 		text-decoration: underline;
