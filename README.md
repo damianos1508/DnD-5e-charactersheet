@@ -170,31 +170,7 @@ All settings are in `.env`. `.env.example` explains them, and its values work on
 
 A modular monolith with ports and adapters, shipped as one image:
 
-```mermaid
-flowchart TB
-  subgraph browser [Browser]
-    spa[SvelteKit SPA]
-    worker[Service worker] -.->|keeps the app| spa
-    spa --> kept[(Offline copies,<br/>guest characters)]
-  end
-  spa -->|REST, on a server<br/>through Caddy| app
-  subgraph image [One Docker image]
-    subgraph app [backend/app, Spring Boot]
-      login
-      character
-      pdf[pdf export]
-      content
-    end
-    rules[backend/rules<br/>pure Java]
-  end
-  login -->|OAuth2, optional| discord([Discord])
-  pdf --> character
-  character --> rules
-  character --> content
-  content -->|SRD 5.1| open5e([Open5e API])
-  content -.->|off by default| wikidot([dnd5e.wikidot.com])
-  app --> db[(PostgreSQL)]
-```
+![The parts of the app. In the browser, a SvelteKit SPA with offline copies and guest characters, kept by a service worker. It calls one Docker image over REST. In there, backend/app with login, content, character and pdf export: pdf export uses character, character uses content and backend/rules, which is pure Java. Outside of it, login uses Discord, content uses the Open5e API and, off by default, Wikidot, and the app stores everything in PostgreSQL.](docs/architecture.svg)
 
 - **`backend/rules`** calculates. It is a Maven module of its own without Spring on its classpath, so the compiler keeps it free of framework, database and network. The build fails unless its tests cover every line and branch.
 - **`backend/app`** holds the login, the characters, the PDF export and the content providers with their cache, and serves the built frontend. Derived values are never stored, only calculated.
