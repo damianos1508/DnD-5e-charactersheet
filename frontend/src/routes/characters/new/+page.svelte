@@ -22,6 +22,7 @@
 	import ContentInfo from '#lib/ContentInfo.svelte';
 	import D20 from '#lib/D20.svelte';
 	import { parseNumbers, plainText, signed } from '#lib/format.js';
+	import { proficienciesFrom } from '#lib/proficiencies.js';
 	import RefInput from '#lib/RefInput.svelte';
 
 	const STEPS = ['Race', 'Class', 'Abilities', 'Background', 'Equipment'];
@@ -77,6 +78,7 @@
 		try {
 			error = '';
 			const details = await classInfo;
+			const { equipment, otherWeapons } = proficienciesFrom(details?.proficiencies ?? '');
 			const character = {
 				name: name.trim(),
 				race,
@@ -84,6 +86,8 @@
 				classes: characterClass ? [{ characterClass, subclass, level: 1, hitPointRolls: [] }] : [],
 				abilityScores: scores,
 				savingThrowProficiencies: details?.savingThrows ?? [],
+				equipmentProficiencies: equipment,
+				otherWeapons,
 				armor,
 				shield,
 				inventory
@@ -145,8 +149,9 @@
 				bind:value={subclass}
 			/>
 			<p class="muted">
-				You start at level 1 with its saving throws. Pick a subclass only if your class takes it at
-				level 1, such as a cleric's domain. Tick its skills on the sheet afterwards.
+				You start at level 1 with its saving throws and its armor and weapon proficiencies. Pick a
+				subclass only if your class takes it at level 1, such as a cleric's domain. Tick its skills
+				on the sheet afterwards.
 			</p>
 			<ContentInfo type="CLASS" name={characterClass?.name} />
 		{:else if step === 2}
