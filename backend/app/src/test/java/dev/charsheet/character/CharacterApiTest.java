@@ -73,7 +73,7 @@ class CharacterApiTest {
     @BeforeEach
     void setUp() throws IOException {
         mvc = MockMvcTester.from(context, builder -> builder.apply(springSecurity()).addFilters(sizeLimit).build());
-        for (String endpoint : List.of("species", "classes", "items")) {
+        for (String endpoint : List.of("species", "classes", "items", "spells")) {
             seed(endpoint);
         }
     }
@@ -162,6 +162,8 @@ class CharacterApiTest {
         assertThat(mvc.get().uri("/api/content/items?name=Spear")).hasStatusOk().bodyJson()
                 .extractingPath("$.weapon.damageDice").isEqualTo("1d6");
         assertThat(mvc.get().uri("/api/content/races?name=Changeling")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/api/content/spells?name={name}", "Blindness/Deafness")).hasStatusOk().bodyJson()
+                .extractingPath("$.level").isEqualTo(2);
         assertThat(mvc.get().uri("/api/content/classes?name={name}", "50% Blood/Hunter"))
                 .as("a name the player made up").hasStatus(HttpStatus.NOT_FOUND);
     }
@@ -237,6 +239,7 @@ class CharacterApiTest {
                 ContentType type = switch (endpoint) {
                     case "species" -> ContentType.RACE;
                     case "items" -> ContentType.ITEM;
+                    case "spells" -> ContentType.SPELL;
                     default -> node.path("subclass_of").isNull() ? ContentType.CLASS : ContentType.SUBCLASS;
                 };
                 entries.add(new CachedEntry("open5e", type, node.path("key").asString(),

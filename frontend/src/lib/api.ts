@@ -124,6 +124,21 @@ export interface Item {
 	weapon: { damageDice: string; damageType: string; properties: string[] } | null;
 }
 
+/** Level 0 is a cantrip. */
+export interface Spell {
+	name: string;
+	level: number;
+	castingTime: string;
+	range: string;
+	components: string;
+	duration: string;
+	concentration: boolean;
+	ritual: boolean;
+	description: string;
+	higherLevels: string;
+	attribution: Attribution;
+}
+
 export interface ContentRef {
 	name: string;
 	source: string | null;
@@ -450,6 +465,7 @@ async function keepCopies(list: CharacterSummary[]) {
 				if (document !== null) {
 					const calculation = await calculate(JSON.stringify(document));
 					await offline.keep({ ...summary, document, calculation });
+					await Promise.all(document.spells.map(({ name }) => getSpell(name))); // keeps them too
 				}
 			} catch (error) {
 				if (error instanceof OfflineError) {
@@ -575,3 +591,31 @@ export const getRace = (name: string) => details<Race>('races', name);
 export const getClass = (name: string) => details<ClassDetails>('classes', name);
 export const getBackground = (name: string) => details<Background>('backgrounds', name);
 export const getItem = (name: string) => details<Item>('items', name);
+
+const spells = new Map<string, Promise<Spell | null>>();
+
+/** Asked once per page load. Without the server, the spell this browser kept. */
+export function getSpell(name: string): Promise<Spell | null> {
+	const asked =
+		spells.get(name) ??
+		orOffline(
+			async () => {
+				const spell = await details<Spell>('spells', name);
+				if (spell !== null) {
+					await offline.keepSpell(name, spell);
+				}
+				return spell;
+			},
+			async () => {
+				spells.delete(name); // ask again next time
+				const kept = await offline.spell(name);
+				if (kept === null) {
+					throw new OfflineError();
+				}
+				return kept;
+			}
+		);
+	spells.set(name, asked);
+	asked.catch(() => spells.delete(name));
+	return asked;
+}

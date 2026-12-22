@@ -97,6 +97,29 @@ class Open5eMapperTest {
     }
 
     @Test
+    void writesCastingTimeAndDurationLikeTheBooks() {
+        CachedEntry bless = entry("spells", ContentType.SPELL, "Bless");
+        assertThat(Open5eMapper.spell(bless).castingTime()).isEqualTo("1 action");
+        assertThat(Open5eMapper.spell(bless).duration()).isEqualTo("Concentration, up to 1 minute");
+        assertThat(Open5eMapper.spell(entry("spells", ContentType.SPELL, "Eldritch Blast")).duration())
+                .isEqualTo("instantaneous");
+
+        assertThat(castingTime(bless, "bonus-action", "null")).isEqualTo("1 bonus action");
+        assertThat(castingTime(bless, "1minute", "null")).isEqualTo("1 minute");
+        assertThat(castingTime(bless, "10minutes", "null")).isEqualTo("10 minutes");
+        assertThat(castingTime(bless, "reaction", "\"which you take when you are hit\""))
+                .isEqualTo("1 reaction, which you take when you are hit");
+    }
+
+    private static String castingTime(CachedEntry spell, String time, String reactionCondition) {
+        String payload = spell.payload()
+                .replaceFirst("\"casting_time\":\\s*\"action\"", "\"casting_time\": \"" + time + "\"")
+                .replaceFirst("\"reaction_condition\":\\s*null", "\"reaction_condition\": " + reactionCondition);
+        return Open5eMapper.spell(new CachedEntry(spell.source(), spell.type(), spell.key(), spell.name(), payload,
+                spell.licenseNote(), spell.fetchedAt())).castingTime();
+    }
+
+    @Test
     void mapsArmorWeaponsAndPlainItems() {
         var chainShirt = Open5eMapper.item(entry("items", ContentType.ITEM, "Chain Shirt"));
         var spear = Open5eMapper.item(entry("items", ContentType.ITEM, "Spear"));

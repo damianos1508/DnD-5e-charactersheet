@@ -169,11 +169,20 @@ final class Open5eMapper {
             components.add(material.isEmpty() ? "M" : "M (" + material + ")");
         }
         List<String> classes = stream(node.path("classes")).map(c -> c.path("name").asString()).toList();
+        boolean concentration = node.path("concentration").asBoolean();
+        String duration = node.path("duration").asString();
         return new Spell(entry.name(), node.path("level").asInt(), node.path("school").path("name").asString(),
-                classes, node.path("casting_time").asString(), node.path("range_text").asString(),
-                String.join(", ", components), node.path("duration").asString(),
-                node.path("concentration").asBoolean(), node.path("ritual").asBoolean(),
+                classes, castingTime(node), node.path("range_text").asString(),
+                String.join(", ", components), concentration ? "Concentration, up to " + duration : duration,
+                concentration, node.path("ritual").asBoolean(),
                 node.path("desc").asString(), node.path("higher_level").asString(""), attribution(entry));
+    }
+
+    /** Open5e writes "bonus-action" and "10minutes"; the books and Wikidot "1 bonus action" and "10 minutes". */
+    private static String castingTime(JsonNode node) {
+        String time = node.path("casting_time").asString().replace('-', ' ').replaceFirst("(?<=\\d)(?=[a-z])", " ");
+        String condition = node.path("reaction_condition").asString("");
+        return (time.matches("\\d.*") ? "" : "1 ") + time + (condition.isEmpty() ? "" : ", " + condition);
     }
 
     static Item item(CachedEntry entry) {

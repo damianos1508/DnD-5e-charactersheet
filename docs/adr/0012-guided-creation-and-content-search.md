@@ -23,5 +23,5 @@ A new character follows the order of the Player's Handbook: race, class, ability
 ## Consequences
 
 - The subclass search lists subclasses of all classes; the search does not know the chosen class. Changed by ADR 20: it now lists only those of the chosen class.
-- Spells keep their plain text list on the sheet; a search per line would need its own list editor.
+- Spells kept their plain text list on the sheet until ADR 21.
 - Half-elf and other chosen ability increases are still set on the sheet, not in the steps.

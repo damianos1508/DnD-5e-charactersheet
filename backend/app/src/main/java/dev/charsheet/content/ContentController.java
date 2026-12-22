@@ -54,6 +54,11 @@ class ContentController {
         return found(content.findItem(name));
     }
 
+    @GetMapping("/spells")
+    Spell spell(@RequestParam String name) {
+        return found(content.findSpell(name));
+    }
+
     private static <T> T found(Optional<T> entry) {
         return entry.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }

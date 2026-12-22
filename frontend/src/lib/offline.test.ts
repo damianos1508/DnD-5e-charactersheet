@@ -13,6 +13,8 @@ const ALICE = { loginEnabled: true, id: 'discord:1', name: 'Alice' };
 /** Someone else: Discord's display names are not unique. */
 const OTHER_ALICE = { ...ALICE, id: 'discord:2' };
 
+const SLASHED = { name: 'Blindness/Deafness', level: 2 };
+
 function answer(url: string, init?: RequestInit): Response {
 	if (server === null) {
 		throw new TypeError('Failed to fetch');
@@ -28,7 +30,10 @@ function answer(url: string, init?: RequestInit): Response {
 		return Response.json(server.characters);
 	}
 	if (found) {
-		return Response.json({ name: found.name });
+		return Response.json({ name: found.name, spells: [{ name: SLASHED.name }, { name: 'Own' }] });
+	}
+	if (url === '/api/content/spells?name=Blindness%2FDeafness') {
+		return Response.json(SLASHED);
 	}
 	if (
 		url === '/api/sheet' &&
@@ -117,7 +122,14 @@ describe('offline copies', () => {
 		const { api, offline } = await load();
 		await list(api);
 
-		expect(requests).toEqual(['/api/me', '/api/characters', '/api/characters/thorn', '/api/sheet']);
+		expect(requests).toEqual([
+			'/api/me',
+			'/api/characters',
+			'/api/characters/thorn',
+			'/api/sheet',
+			'/api/content/spells?name=Blindness%2FDeafness',
+			'/api/content/spells?name=Own'
+		]);
 		expect((await offline.copies()).map(({ id }) => id)).toEqual(['thorn']);
 	});
 
@@ -130,6 +142,21 @@ describe('offline copies', () => {
 
 		await api.deleteCharacter('thorn');
 		expect((await offline.copies()).map(({ id }) => id)).toEqual(['briar']);
+	});
+
+	it('bring the spells of the characters, to read them offline', async () => {
+		await list((await load()).api);
+		server = null;
+
+		const { api } = await load();
+		expect(await api.getSpell(SLASHED.name)).toEqual(SLASHED);
+		await expect(api.getSpell('Own')).rejects.toBeInstanceOf(api.OfflineError);
+
+		server = { me: ALICE, characters: [] };
+		expect(await api.getSpell('Own')).toBeNull(); // back online it asks again
+		const asked = requests.length;
+		await api.getSpell('Own');
+		expect(requests).toHaveLength(asked); // and then only once per page load
 	});
 
 	it('are forgotten when someone else logs in, or the player logs out', async () => {

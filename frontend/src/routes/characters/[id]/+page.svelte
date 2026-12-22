@@ -23,6 +23,8 @@
 	import D20 from '#lib/D20.svelte';
 	import DeathSaves from '#lib/DeathSaves.svelte';
 	import RefInput from '#lib/RefInput.svelte';
+	import SpellList from '#lib/SpellList.svelte';
+	import { ORDINALS } from '#lib/spells.js';
 	import Val from '#lib/Val.svelte';
 	import type { PageProps } from './$types';
 
@@ -55,7 +57,6 @@
 		{ key: 'gear', label: 'Gear' },
 		{ key: 'notes', label: 'Notes' }
 	];
-	const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
 	const totalLevel = $derived(doc.classes.reduce((sum, c) => sum + c.level, 0));
 	const abilityName = (key: Ability) => ABILITIES.find((a) => a.key === key)?.label ?? key;
@@ -609,15 +610,7 @@
 		</div>
 		<div class="card">
 			<h2>Spells</h2>
-			<label class="field">
-				<span>One per line</span>
-				<textarea
-					rows="8"
-					value={doc.spells.map((s) => s.name).join('\n')}
-					onchange={(e) =>
-						(doc.spells = lines(e.currentTarget.value).map((name) => ({ name, source: null })))}
-				></textarea>
-			</label>
+			<SpellList bind:spells={doc.spells} {readOnly} />
 		</div>
 	</section>
 

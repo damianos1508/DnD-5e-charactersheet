@@ -6,6 +6,7 @@
 		getClass,
 		getItem,
 		getRace,
+		getSpell,
 		type Ability,
 		type Attribution
 	} from './api';
@@ -16,7 +17,7 @@
 		name,
 		onpick
 	}: {
-		type: 'RACE' | 'CLASS' | 'BACKGROUND' | 'ITEM';
+		type: 'RACE' | 'CLASS' | 'BACKGROUND' | 'ITEM' | 'SPELL';
 		name: string | undefined;
 		/** Called with the subrace or version the player picks. */
 		onpick?: (name: string) => void;
@@ -126,6 +127,29 @@
 					}
 				);
 			}
+			case 'SPELL': {
+				const spell = await getSpell(name);
+				return (
+					spell && {
+						// One per line, to find them quickly at the table.
+						figures: [
+							[
+								`Casting time: ${spell.castingTime}`,
+								`Range: ${spell.range}`,
+								`Duration: ${spell.duration}`,
+								`Components: ${spell.components}`
+							].join('\n')
+						],
+						texts: [
+							{ title: 'Effect', text: spell.description },
+							...(spell.higherLevels
+								? [{ title: 'At higher levels', text: spell.higherLevels }]
+								: [])
+						],
+						notes: notes(spell.attribution)
+					}
+				);
+			}
 		}
 	}
 </script>
@@ -141,7 +165,7 @@
 					{/each}
 				</p>
 			{/if}
-			{#if found.figures.length}<p>{found.figures.join(' · ')}</p>{/if}
+			{#if found.figures.length}<p class="figures">{found.figures.join(' · ')}</p>{/if}
 			{#each found.notes ?? [] as note (note)}<p class="muted">{note}</p>{/each}
 			{#each found.texts as entry, i (i)}
 				<details>
@@ -163,6 +187,9 @@
 	}
 	p {
 		margin: 0.25rem 0;
+	}
+	.figures {
+		white-space: pre-line;
 	}
 	.choices {
 		display: flex;

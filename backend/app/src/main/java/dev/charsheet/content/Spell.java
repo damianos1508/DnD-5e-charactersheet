@@ -2,7 +2,7 @@ package dev.charsheet.content;
 
 import java.util.List;
 
-/** A spell. Level 0 is a cantrip. Texts such as range and duration are kept as the source writes them. */
+/** A spell. Level 0 is a cantrip. Texts such as range and duration read as in the books. */
 public record Spell(
         String name,
         int level,

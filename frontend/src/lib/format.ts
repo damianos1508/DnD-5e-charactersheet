@@ -30,9 +30,16 @@ export function explain(value: Value): string {
 	return value.disadvantage ? `${text}, with disadvantage` : text;
 }
 
-/** SRD text without its Markdown marks: "* " starts a list line, other asterisks only emphasise. */
+/**
+ * SRD text without its Markdown marks: "* " starts a list line, other asterisks only emphasise. A table row
+ * "| 1 | Sleeps |" becomes "1 · Sleeps".
+ */
 export function plainText(text: string): string {
-	return text.replace(/^\* /gm, '• ').replaceAll('*', '');
+	return text
+		.replace(/^\|[-:| ]+\|\r?\n/gm, '') // the line under the head of a table
+		.replace(/^\| *(.*?) *\| *(?=\r?$)/gm, (_, row: string) => row.replace(/ *\| */g, ' · '))
+		.replace(/^\* /gm, '• ')
+		.replaceAll('*', '');
 }
 
 /** "5, 3 7" → [5, 3, 7]; anything that is not a whole number is dropped. */

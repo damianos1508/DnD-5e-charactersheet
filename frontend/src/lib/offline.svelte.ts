@@ -1,6 +1,6 @@
 // Copies of the player's characters with their values, to read the sheet without a connection (ADR 18).
 import { online } from 'svelte/reactivity/window';
-import type { Calculation, CharacterDocument, CharacterSummary, Me } from './api';
+import type { Calculation, CharacterDocument, CharacterSummary, Me, Spell } from './api';
 
 /** Set by every request: whether the last one found no server. */
 export const connection = $state({ unreachable: false });
@@ -17,6 +17,7 @@ export interface Copy extends CharacterSummary {
 
 const CACHE = 'charsheet-offline';
 const CHARACTER = '/offline/character/';
+const SPELL = '/offline/spell/';
 const ME = '/offline/me';
 
 /** The Cache API exists on HTTPS and localhost only; elsewhere nothing is kept. */
@@ -35,6 +36,9 @@ async function write(key: string, value: unknown) {
 
 export const copy = (id: string) => read<Copy>(CHARACTER + id);
 export const keep = (kept: Copy) => write(CHARACTER + kept.id, kept);
+export const spell = (name: string) => read<Spell>(SPELL + encodeURIComponent(name));
+export const keepSpell = (name: string, kept: Spell) =>
+	write(SPELL + encodeURIComponent(name), kept);
 export const lastMe = () => read<Me>(ME);
 export const rememberMe = (me: Me) => write(ME, me);
 

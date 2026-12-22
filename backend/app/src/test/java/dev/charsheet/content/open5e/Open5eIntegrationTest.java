@@ -105,7 +105,7 @@ class Open5eIntegrationTest {
         new Open5eMirror(new Open5eClient(builder, BASE), cache, Clock.systemUTC(), true).mirrorMissing();
 
         assertThat(content.search("bl", ContentType.SPELL)).extracting(SearchHit::name)
-                .containsExactly("Bless", "Eldritch Blast");
+                .containsExactly("Bless", "Blindness/Deafness", "Eldritch Blast");
         assertThat(content.search("%", ContentType.SPELL)).isEmpty();
     }
 

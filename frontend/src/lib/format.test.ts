@@ -64,4 +64,10 @@ describe('plainText', () => {
 			'Armor: Light armor\r\n• (a) a rapier'
 		);
 	});
+
+	it('writes tables as lines', () => {
+		expect(
+			plainText('Roll:\n\n| d10 | Behavior |\r\n|---|---|\r\n| 1 | Sleeps |\n| 2-6 | | \nEnd')
+		).toBe('Roll:\n\nd10 · Behavior\r\n1 · Sleeps\n2-6 · \nEnd');
+	});
 });
