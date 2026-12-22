@@ -51,6 +51,8 @@ public class PdfExporter {
     // Like the sheet's own automatic size, a long text gets smaller type before the extra page, but stays readable.
     private static final float SMALLEST_SIZE = 7;
     private static final float SIZE_STEP = 0.5f;
+    // A line too long for its field gets type down to this size; smaller is unreadable, so its end is cut off instead.
+    private static final float SMALLEST_LINE_SIZE = 5;
     // Space PDFBox keeps between a field's border and its text.
     private static final float PADDING = 2;
     private static final String CONTINUED = "(continued on the extra page)";
@@ -242,7 +244,21 @@ public class PdfExporter {
                     field.setValue(options.get(value));
                 }
             } else {
-                field.setValue(encodable(value.replace('\n', ' ')));
+                String text = encodable(value.replace('\n', ' '));
+                if (field instanceof PDTextField line && !line.isMultiline()) {
+                    shrink(line, text);
+                }
+                field.setValue(text);
+            }
+        }
+
+        private void shrink(PDTextField field, String text) throws IOException {
+            Matcher appearance = FONT.matcher(field.getDefaultAppearance());
+            float size = appearance.find() ? Float.parseFloat(appearance.group(1)) : 0;
+            float width = field.getWidgets().getFirst().getRectangle().getWidth() - 2 * PADDING;
+            float fitting = width * 1000 / Math.max(font.getStringWidth(text), 1);
+            if (size > 0 && fitting < size) {
+                resize(field, Math.max(SMALLEST_LINE_SIZE, (float) Math.floor(fitting / SIZE_STEP) * SIZE_STEP));
             }
         }
 

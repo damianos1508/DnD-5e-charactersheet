@@ -49,9 +49,12 @@ public final class MiniForm {
 
             float y = 800;
             for (String name : List.of("Charaktername_page1", "Charaktername_page2", "Volk", "StrMod", "Bonus1",
-                    "Schaden1", "Schadentyp1", "Angriff1", "Angriff2", "Angriff3", "Angriff4", "Angriff5")) {
+                    "Schaden1", "Schadentyp1", "Angriff1", "Angriff2", "Angriff3", "Angriff4", "Angriff5",
+                    "Sprache1", "Sprache2", "SonstigeWaffen")) {
                 add(form, page, new PDTextField(form), name, new PDRectangle(50, y -= 20, 150, 14));
             }
+            // A fixed size, as most lines of the real sheet have.
+            form.getField("SonstigeWaffen").getCOSObject().setString(COSName.DA, "0 g /ScalaSans-Regular 7 Tf");
             for (String name : List.of("Klassenmerkmale1", "Klassenmerkmale2")) {
                 PDTextField box = new PDTextField(form);
                 box.setMultiline(true);
@@ -60,9 +63,11 @@ public final class MiniForm {
             PDComboBox attribute = new PDComboBox(form);
             attribute.setOptions(List.of(" ", "Stä", "Ges"));
             add(form, page, attribute, "Attr1", new PDRectangle(50, y -= 20, 40, 14));
-            PDCheckBox proficient = new PDCheckBox(form);
-            add(form, page, proficient, "StrProf", new PDRectangle(50, y -= 20, 10, 10));
-            onOff(pdf, proficient.getWidgets().getFirst());
+            for (String name : List.of("StrProf", "SchildeProf")) {
+                PDCheckBox box = new PDCheckBox(form);
+                add(form, page, box, name, new PDRectangle(50, y -= 20, 10, 10));
+                onOff(pdf, box.getWidgets().getFirst());
+            }
 
             PDFormFieldAdditionalActions calculation = new PDFormFieldAdditionalActions();
             calculation.setC(new PDActionJavaScript("ModifierBerechnung();"));

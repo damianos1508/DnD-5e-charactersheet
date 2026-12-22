@@ -6,6 +6,7 @@ import dev.charsheet.character.Attack;
 import dev.charsheet.character.CharacterDocument;
 import dev.charsheet.character.ClassChoice;
 import dev.charsheet.character.ContentRef;
+import dev.charsheet.character.EquipmentProficiency;
 import dev.charsheet.character.InventoryLine;
 import dev.charsheet.character.Sheet;
 import dev.charsheet.content.ContentProvider;
@@ -97,6 +98,13 @@ final class PdfValues {
         put("proficiencyBonus", signed(sheet.proficiencyBonus()));
         check("jackOfAllTrades", document.jackOfAllTrades());
         check("inspiration", document.inspiration());
+        for (EquipmentProficiency proficiency : EquipmentProficiency.values()) {
+            check("proficiency." + proficiency, document.equipmentProficiencies().contains(proficiency));
+        }
+        put("otherWeapons", document.otherWeapons());
+        check("otherWeapons.proficient", !document.otherWeapons().isBlank());
+        numbered("language", document.languages());
+        numbered("tool", document.tools());
     }
 
     private void combat() {
@@ -252,6 +260,16 @@ final class PdfValues {
     private void put(String key, String value) {
         if (value != null && !value.isBlank()) {
             values.put(key, value.strip());
+        }
+    }
+
+    /** Blank entries leave no gap, so the sheet's lines fill from the top. */
+    private void numbered(String list, List<String> entries) {
+        int number = 0;
+        for (String entry : entries) {
+            if (!entry.isBlank()) {
+                put(list + "." + ++number + ".name", entry);
+            }
         }
     }
 

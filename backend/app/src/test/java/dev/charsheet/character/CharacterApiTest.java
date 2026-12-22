@@ -19,6 +19,8 @@ import java.util.UUID;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.apache.pdfbox.pdmodel.interactive.form.PDCheckBox;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -171,7 +173,9 @@ class CharacterApiTest {
                  "abilityScores": {"STRENGTH": 8, "DEXTERITY": 14, "CONSTITUTION": 14,
                                    "INTELLIGENCE": 10, "WISDOM": 10, "CHARISMA": 16},
                  "attacks": [{"name": "Eldritch Blast", "ability": "CHARISMA", "proficient": true,
-                              "damage": "1d10 force", "modifierOnDamage": false}]}
+                              "damage": "1d10 force", "modifierOnDamage": false}],
+                 "equipmentProficiencies": ["SHIELDS"], "otherWeapons": "Rapiers",
+                 "languages": ["Common", " ", "Infernal", "Elvish", "Dwarvish", "Giant", "Gnomish", "Sylvan"]}
                 """).getResponse().getHeader(HttpHeaders.LOCATION);
         String draft = post("/api/characters", "{}").getResponse().getHeader(HttpHeaders.LOCATION);
 
@@ -190,6 +194,13 @@ class CharacterApiTest {
             assertThat(form.getField("Schadentyp1").getValueAsString()).isEqualTo("force");
             assertThat(form.getField("Klassenmerkmale1").getValueAsString())
                     .startsWith("Warlock 1: Otherworldly Patron\nWarlock 1: Pact");
+            assertThat(form.getField("Sprache1").getValueAsString()).isEqualTo("Common");
+            assertThat(form.getField("Sprache2").getValueAsString()).as("no gap for a blank line")
+                    .isEqualTo("Infernal");
+            assertThat(form.getField("SonstigeWaffen").getValueAsString()).isEqualTo("Rapiers");
+            assertThat(((PDCheckBox) form.getField("SchildeProf")).isChecked()).isTrue();
+            assertThat(new PDFTextStripper().getText(pdf)).as("the seventh language has no line on the sheet")
+                    .contains("Languages", "Sylvan").doesNotContain("Gnomish");
         }
         assertThat(mvc.get().uri(draft + "/pdf")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(mvc.get().uri("/api/characters/" + UUID.randomUUID() + "/pdf")).hasStatus(HttpStatus.NOT_FOUND);

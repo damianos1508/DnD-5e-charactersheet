@@ -98,6 +98,21 @@ class PdfExporterTest {
     }
 
     @Test
+    void makesOnlyALineThatIsTooLongSmallerButKeepsItReadable() throws IOException {
+        Map<String, String> sizes = Map.of("Rapiers", "/Helv 7 Tf",
+                "Hand crossbows, longswords, rapiers, shortswords", "/Helv 6 Tf",
+                "Hand crossbows, longswords, rapiers, shortswords, whips, nets and blowguns", "/Helv 5 Tf");
+        for (Map.Entry<String, String> line : sizes.entrySet()) {
+            try (PDDocument pdf = export(Map.of("otherWeapons", line.getKey()))) {
+                PDTextField field = (PDTextField) pdf.getDocumentCatalog().getAcroForm().getField("SonstigeWaffen");
+
+                assertThat(field.getValueAsString()).isEqualTo(line.getKey());
+                assertThat(field.getDefaultAppearance()).contains(line.getValue());
+            }
+        }
+    }
+
+    @Test
     void isOnlyAvailableWithATemplate() {
         assertThat(exporter.available()).isTrue();
         assertThat(new PdfExporter("").available()).isFalse();

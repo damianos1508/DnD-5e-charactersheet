@@ -98,6 +98,14 @@ fields:
   Übungsbonus: proficiencyBonus
   Alleskoenner: jackOfAllTrades
   Inspiration: inspiration
+  LeichteRüstungProf: proficiency.LIGHT_ARMOR
+  MittlereRüstungProf: proficiency.MEDIUM_ARMOR
+  SchwereRüstungProf: proficiency.HEAVY_ARMOR
+  SchildeProf: proficiency.SHIELDS
+  EinfachWaffenProf: proficiency.SIMPLE_WEAPONS
+  KriegswaffenProf: proficiency.MARTIAL_WEAPONS
+  SonstigeWaffenProf: otherWeapons.proficient
+  SonstigeWaffen: otherWeapons
   PassiveWeisheit: passivePerception
   Rüstungsklasse: armorClass
   Initiative: initiative
@@ -229,6 +237,16 @@ lists:
     heading: Spells not found in the rules content
     slots: ""
     fields: {}
+  language:
+    heading: Languages
+    slots: 1-6
+    fields:
+      Sprache{n}: name
+  tool:
+    heading: Tools and other proficiencies
+    slots: 1-6
+    fields:
+      WerkzeugUndAndere{n}: name
 
 # What a choice field shows for a value.
 options:
