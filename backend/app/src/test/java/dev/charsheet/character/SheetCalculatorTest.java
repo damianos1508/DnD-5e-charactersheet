@@ -279,6 +279,17 @@ class SheetCalculatorTest {
     }
 
     @Test
+    void remindsABardOfJackOfAllTradesFromLevel2UntilItIsTicked() {
+        var first = document(SHEET_SCORES, ref("Testling"), List.of(new ClassChoice(ref("Bard"), null, 1, List.of())));
+        var second = document(SHEET_SCORES, ref("Testling"), List.of(new ClassChoice(ref("Bard"), null, 2, List.of())));
+
+        assertThat(calculator.calculate(first.build()).warnings()).isEmpty();
+        assertThat(calculator.calculate(second.build()).warnings())
+                .containsExactly("Tick Jack of All Trades, under Character: a bard has it from level 2");
+        assertThat(calculator.calculate(second.withJackOfAllTrades().build()).warnings()).isEmpty();
+    }
+
+    @Test
     void countsFeaturesOfRaceClassAndSubclass() {
         when(content.findRace("Hill Dwarf"))
                 .thenReturn(Optional.of(new Race("Hill Dwarf", 25, Map.of(), List.of(), List.of(), SRD)));

@@ -18,6 +18,7 @@ final class DocumentBuilder {
     private Set<Skill> skills = Set.of();
     private ContentRef armor;
     private boolean shield;
+    private boolean jackOfAllTrades;
     private List<InventoryLine> inventory = List.of();
     private Coins coins;
     private List<Attack> attacks = List.of();
@@ -51,6 +52,11 @@ final class DocumentBuilder {
 
     DocumentBuilder withShield() {
         this.shield = true;
+        return this;
+    }
+
+    DocumentBuilder withJackOfAllTrades() {
+        this.jackOfAllTrades = true;
         return this;
     }
 
@@ -97,8 +103,8 @@ final class DocumentBuilder {
 
     CharacterDocument build() {
         return new CharacterDocument("Test", null, null, trackers[0], race, null, classes, scores, increases,
-                savingThrows, skills, expertise, false, equipment, null, null, null, armor, shield, inventory, coins,
-                attacks, null, null, modifiers,
+                savingThrows, skills, expertise, jackOfAllTrades, equipment, null, null, null, armor, shield, inventory,
+                coins, attacks, null, null, modifiers,
                 currentHitPoints, trackers[1], trackers[2], trackers[3], Map.of(), 0, false, null, null, null, null,
                 null, null, null);
     }

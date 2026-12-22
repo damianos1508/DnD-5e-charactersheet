@@ -36,4 +36,4 @@ Jack of All Trades is a checkbox on the character, as on the PDF sheet, instead 
 - A new kind of target does not compile until `RulesEngine.derive` handles it.
 - `MINIMUM` and `SET` show up as a single part, because the replaced parts no longer contribute.
 - Ability modifiers and the proficiency bonus are plain numbers. Their explanation is the ability score (itself a derived value) and the total level.
-- The player has to tick Jack of All Trades. The engine does not check that they have two bard levels.
+- The player has to tick Jack of All Trades. The engine does not check that they have two bard levels. Since 2026-12-22 the sheet warns a bard from level 2 on until it is ticked.

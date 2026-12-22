@@ -105,6 +105,9 @@ public class SheetCalculator {
         List<ArmorClassFormula> formulas = FeatureEffects.armorClassFormulas(levels, subclasses, document.shield());
         armor.ifPresent(worn -> untrained(document.armor().name().strip(),
                 EquipmentProficiency.valueOf(worn.category() + "_ARMOR"), document, warnings));
+        if (levels.getOrDefault("Bard", 0) >= 2 && !document.jackOfAllTrades()) {
+            warnings.add("Tick Jack of All Trades, under Character: a bard has it from level 2");
+        }
         if (document.shield()) {
             untrained("The shield", EquipmentProficiency.SHIELDS, document, warnings);
         }
