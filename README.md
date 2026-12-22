@@ -49,7 +49,7 @@ Run all commands from the repository root.
    java -jar backend/app/target/charsheet-app-0.1.0-SNAPSHOT.jar
    ```
 
-   The first start copies the SRD 5.1 (about 600 entries) from Open5e into the database, which takes a few seconds and needs internet access once. Later starts use the copy. Set `CONTENT_OPEN5E_MIRROR_ON_STARTUP=false` to skip this.
+   The first start copies the SRD 5.1 (about 600 entries) from Open5e into the database, which takes a few seconds and needs internet access once. Later starts use the copy. Set `CONTENT_OPEN5E_MIRROR_ON_STARTUP=false` in `.env` to skip this.
 
 4. Start the frontend on <http://localhost:5173>:
 
@@ -63,6 +63,23 @@ Run all commands from the repository root.
 5. Optional, for the login with Discord: create an application in the [Discord Developer Portal](https://discord.com/developers/applications), add the redirect `http://localhost:5173/login/oauth2/code/discord` under OAuth2, and set `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` in `.env`. Without them there is no login, and every character belongs to one local player. With them, visitors who do not log in are guests: their characters stay in the browser and move into their account when they log in (see [ADR 16](docs/adr/0016-login-with-discord-and-guests.md)).
 
 6. Optional, for the PDF export: put your copy of the blank character sheet (see [Data sources and licences](#data-sources-and-licences)) somewhere outside the repository or into the ignored folder `local/`, and set `PDF_TEMPLATE` in `.env` to its path. Without it the sheet shows no PDF button.
+
+7. Optional, for content beyond the SRD: set `CONTENT_WIKIDOT_ENABLED=true` in `.env` and restart the backend. The search then also offers races, subclasses, backgrounds and spells from dnd5e.wikidot.com, such as the changeling or the Hexblade. Pages are fetched when first needed and kept in the database. A character that uses such content shows "Unknown … from wikidot" while the switch is off, and calculates again once it is on. Keep it off on a public instance (see [Data sources and licences](#data-sources-and-licences)).
+
+### Configuration
+
+All settings live in `.env`, which `.env.example` lists with placeholders. The backend reads the file when started from the repository root, and Docker Compose passes it on.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | none | The database, for Compose and the backend. |
+| `POSTGRES_PORT` | `5432` | Port of the development database on your machine. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | empty | Login with Discord. Empty means no login and one local player, never on a public server. |
+| `PDF_TEMPLATE` | empty | Path to your copy of the blank sheet. Empty turns the PDF export off. |
+| `CONTENT_WIKIDOT_ENABLED` | `false` | Also look up content on dnd5e.wikidot.com. |
+| `CONTENT_OPEN5E_MIRROR_ON_STARTUP` | `true` | Copy the SRD from Open5e on a start with an empty cache. |
+| `SITE_ADDRESS` | required in `compose.prod.yaml` | The domain Caddy serves, or `http://localhost`, see [Deployment](#deployment). |
+| `CHARSHEET_IMAGE` | `charsheet:local` | The image `compose.prod.yaml` runs. |
 
 ### Checks
 
@@ -159,7 +176,7 @@ flowchart LR
 
 `backend/rules` is a separate Maven module without Spring on its classpath, so the compiler guarantees that the rules engine stays independent of framework, database and network. `backend/app` holds the login, the characters with the calculation of the sheet, the PDF export, and the content with its providers and cache; it also serves the built frontend.
 
-In the browser, a service worker keeps the app itself, and copies of the player's characters with their values let the sheet be read without a connection ([ADR 18](docs/adr/0018-read-the-sheet-offline.md)). The page runs only scripts and styles of its own, under a content security policy ([ADR 19](docs/adr/0019-content-security-policy-and-caching.md)).
+In the browser, a service worker keeps the app itself, and copies of the player's characters with their values let the sheet be read without a connection ([ADR 18](docs/adr/0018-read-the-sheet-offline.md)). The page runs only scripts and styles of its own, under a content security policy ([ADR 19](docs/adr/0019-content-security-policy-and-caching.md)). Armor and weapon proficiencies, languages and tools follow the paper sheet ([ADR 20](docs/adr/0020-proficiencies-and-languages-like-the-paper-sheet.md)).
 
 Decisions and their reasons are recorded in [docs/adr](docs/adr).
 

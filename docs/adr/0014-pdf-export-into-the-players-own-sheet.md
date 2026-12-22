@@ -29,7 +29,7 @@ Three properties of the form shape the export:
 
 **The race box leaves out the book.** A Wikidot version such as "Changeling (Mordenkainen Presents: Monsters of the Multiverse)" is too long for its box, so the sheet shows "Changeling". The mark "(UA)" stays, because it says the race is playtest material.
 
-**Missing input stays empty, but features come from the content.** The names of race traits and of class, subclass and background features up to the character's level fill their boxes. Generic traits like "Speed" or "Size" are left out, because the sheet shows them elsewhere. Age, languages, senses and the like stay empty for handwriting, as decided in M3. Texts stay English like the app.
+**Missing input stays empty, but features come from the content.** The names of race traits and of class, subclass and background features up to the character's level fill their boxes. Generic traits like "Speed" or "Size" are left out, because the sheet shows them elsewhere. Age, senses and the like stay empty for handwriting, as decided in M3. Languages, tools and the proficiency boxes are filled since ADR 20. Texts stay English like the app.
 
 ## Consequences
 

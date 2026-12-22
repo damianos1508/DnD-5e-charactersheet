@@ -40,7 +40,8 @@ Rejected:
 - a subclass the content does not know;
 - current hit points above the maximum;
 - an ability score above 30 after increases;
-- expertise in a skill without proficiency in it.
+- expertise in a skill without proficiency in it;
+- armor or a shield without proficiency (ADR 20).
 
 **A class listed twice is an error,** because its levels belong in one line. So are numbers no character can have: negative experience points, negative current or temporary hit points, and more than three successes or failures on death saves.
 

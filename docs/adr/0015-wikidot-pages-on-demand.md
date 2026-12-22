@@ -67,4 +67,4 @@ A class without "X is your spellcasting ability" casts no spells, even with such
 - Race traits are recognised as bold names that end in a full stop. Subraces described on a race page, such as the Aasimar's, end up among its traits.
 - The 2024 playtest is recognised by words in the source line. A playtest page that names its source differently would get through.
 - The class list is fixed. A class the site adds later is not found until it is added to the list.
-- The subclass search is not filtered by class. A subclass that does not belong to the chosen class is reported as unknown on the sheet.
+- The subclass search is not filtered by class. A subclass that does not belong to the chosen class is reported as unknown on the sheet. Changed by ADR 20: the search filters by the chosen class.
