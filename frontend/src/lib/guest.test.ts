@@ -85,6 +85,18 @@ describe('guest mode', () => {
 		expect(JSON.parse(items.get('charsheet.guest-characters') ?? '')).toEqual({});
 	});
 
+	it('hands each of them over once when several tabs open after the login', async () => {
+		await (await load(GUEST)).createCharacter({ name: 'Thorn' });
+		let last = Promise.resolve();
+		const request = (_name: string, work: () => Promise<void>) => (last = last.then(work));
+		vi.stubGlobal('navigator', { locks: { request } });
+
+		const tabs = [await load(ALICE), await load(ALICE)];
+		await Promise.all(tabs.map((tab) => tab.me()));
+
+		expect(created).toHaveLength(1);
+	});
+
 	it('keeps a guest character within the size the server takes', async () => {
 		const api = await load(GUEST);
 		const { id } = await api.createCharacter({ name: 'Thorn' });

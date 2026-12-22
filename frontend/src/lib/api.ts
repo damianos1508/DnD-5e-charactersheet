@@ -349,7 +349,9 @@ export async function me(): Promise<Me> {
 			}
 			await offline.rememberMe(answer);
 			if (answer.name !== null) {
-				await adoptGuestCharacters();
+				// One tab at a time: several opened after the login would each move the same characters.
+				const locks = navigator.locks as LockManager | undefined; // on HTTPS and localhost only
+				await (locks?.request('guest-characters', adoptGuestCharacters) ?? adoptGuestCharacters());
 			}
 			return answer;
 		},
