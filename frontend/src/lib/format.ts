@@ -77,3 +77,11 @@ export function toggle<T>(list: T[], item: T): void {
 		list.splice(index, 1);
 	}
 }
+
+/** Hit points never drop below 0, and current ones never rise above the maximum (unknown in a draft). */
+export function clamped(input: HTMLInputElement, maximum = Infinity): number {
+	const typed = Number.isNaN(input.valueAsNumber) ? 0 : input.valueAsNumber;
+	const value = Math.min(Math.max(typed, 0), maximum);
+	input.value = String(value); // also when the stored value stays the same, so the field shows it
+	return value;
+}

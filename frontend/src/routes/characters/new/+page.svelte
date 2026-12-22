@@ -401,12 +401,6 @@
 	.ability small {
 		white-space: nowrap;
 	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: 0.5rem;
-	}
 	.text {
 		white-space: pre-line;
 		margin: 0.25rem 0 0.5rem 1rem;

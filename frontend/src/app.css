@@ -196,6 +196,10 @@ button.remove {
 .field > span {
 	order: 1;
 	margin-top: 0.15rem;
+}
+
+.label,
+.field > span {
 	font-family: var(--display);
 	font-size: 0.68rem;
 	letter-spacing: 0.04em;
@@ -211,6 +215,21 @@ button.remove {
 .field select {
 	width: 100%;
 	min-width: 0;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 0.5rem;
+}
+
+/* A label or name on the left, its value on the right. */
+.line {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.5rem;
 }
 
 .source {
@@ -260,4 +279,39 @@ button.remove {
 	font-size: 0.65rem;
 	color: var(--accent);
 	margin-left: 0.15rem;
+}
+
+/* One line per entry: the names of the columns stand above the first one only. */
+.table .row {
+	display: grid;
+	gap: 0 0.4rem;
+}
+
+.table .row > .field > span {
+	order: -1;
+	margin: 0;
+}
+
+.table .row:not(:first-of-type) > .field > span {
+	position: absolute;
+	clip-path: inset(50%);
+}
+
+.table .row > .field > .source {
+	display: none;
+}
+
+.table input[type='checkbox'] {
+	margin: 0.45rem 0;
+}
+
+.table .remove {
+	min-width: 0;
+	padding: 0.4rem 0;
+}
+
+@media (min-width: 768px) {
+	.table {
+		grid-column: 1 / -1;
+	}
 }

@@ -20,7 +20,7 @@
 	} from '#lib/api.js';
 	import { explanation } from '#lib/explanation.svelte.js';
 	import { copy, keep } from '#lib/offline.svelte.js';
-	import { parseNumbers, toggle } from '#lib/format.js';
+	import { clamped, parseNumbers, toggle } from '#lib/format.js';
 	import D20 from '#lib/D20.svelte';
 	import DeathSaves from '#lib/DeathSaves.svelte';
 	import FeatureList from '#lib/FeatureList.svelte';
@@ -184,14 +184,6 @@
 			disabled.forEach((control) => (control.disabled = true));
 			return () => disabled.forEach((control) => (control.disabled = false));
 		};
-	}
-
-	/** Hit points never drop below 0, and current ones never rise above the maximum (unknown in a draft). */
-	function clamped(input: HTMLInputElement, maximum = Infinity): number {
-		const typed = Number.isNaN(input.valueAsNumber) ? 0 : input.valueAsNumber;
-		const value = Math.min(Math.max(typed, 0), maximum);
-		input.value = String(value); // also when the stored value stays the same, so the field shows it
-		return value;
 	}
 
 	/** Empty inputs remove the entry: the server takes no gaps in its maps. */
@@ -953,12 +945,6 @@
 	.stat > .label {
 		order: 2;
 	}
-	.label {
-		font-family: var(--display);
-		font-size: 0.68rem;
-		letter-spacing: 0.04em;
-		color: var(--muted);
-	}
 	.stat:first-child {
 		grid-template-columns: auto auto;
 		column-gap: 0.5rem;
@@ -1000,10 +986,6 @@
 		align-content: start;
 	}
 	.row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: 0.5rem;
 		padding: 0.5rem 0;
 		border-bottom: 1px solid var(--rule-soft);
 	}
@@ -1015,26 +997,9 @@
 	.check {
 		margin-left: 0.75rem;
 	}
-	/* One line per entry: the names of the columns stand above the first one only. */
 	.table .row {
-		display: grid;
-		gap: 0 0.4rem;
 		padding: 0;
 		border: 0;
-	}
-	.table .row > :global(.field > span) {
-		order: -1;
-		margin: 0;
-	}
-	.table .row:not(:first-of-type) > :global(.field > span) {
-		position: absolute;
-		clip-path: inset(50%);
-	}
-	.table .row > :global(.field > .source) {
-		display: none;
-	}
-	.table input[type='checkbox'] {
-		margin: 0.45rem 0;
 	}
 	.items .row {
 		grid-template-columns: minmax(0, 1fr) 2.75rem 2.25rem 3.25rem 1.75rem;
@@ -1055,10 +1020,6 @@
 	}
 	.attacks .remove {
 		grid-area: 1 / -2;
-	}
-	.table .remove {
-		min-width: 0;
-		padding: 0.4rem 0;
 	}
 	.class > :global(.field:not(.narrow)) {
 		flex-basis: 6rem;
@@ -1131,12 +1092,6 @@
 		font-size: 0.75rem;
 		margin: 0;
 	}
-	.line {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.5rem;
-	}
 	.slots {
 		display: flex;
 		flex-wrap: wrap;
@@ -1200,9 +1155,6 @@
 			padding-top: 0.75rem;
 			grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 			align-items: start;
-		}
-		.table {
-			grid-column: 1 / -1;
 		}
 		.items .row {
 			grid-template-columns: minmax(0, 1fr) 4rem 3rem 3.5rem 1.75rem;
