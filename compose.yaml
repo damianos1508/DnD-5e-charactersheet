@@ -1,6 +1,34 @@
+# docker compose up -d                        only the database, for development
+# docker compose --profile app up -d --build  the whole app for yourself, without a login: http://localhost:8081
+
+# Fixed, so the characters stay when the folder is moved, renamed or downloaded again.
+name: dnd-5e-charactersheet
+
 services:
+  app:
+    profiles: [app]
+    build: .
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CONTENT_WIKIDOT_ENABLED: ${CONTENT_WIKIDOT_ENABLED:-false}
+      CONTENT_OPEN5E_MIRROR_ON_STARTUP: ${CONTENT_OPEN5E_MIRROR_ON_STARTUP:-true}
+      PDF_TEMPLATE: ${PDF_TEMPLATE:-}
+    ports:
+      # Bound to localhost: without a login, whoever reaches the app can change every character (ADR 16).
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./local:/app/local:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:18-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
       POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
@@ -10,6 +38,9 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
 
 volumes:
   postgres-data:

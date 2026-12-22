@@ -14,6 +14,8 @@ M6 brings the public demo. The app should run on one small server, and its owner
 
 **`compose.prod.yaml` next to the development `compose.yaml`.** It runs as its own project, `charsheet-prod`, so a local test never touches the development database. PostgreSQL has no published port. Compose refuses to start without the Discord settings (ADR 16).
 
+**A private instance is the profile `app` in `compose.yaml`** (added 2026-12-22). `docker compose --profile app up -d --build` runs the same image without Caddy and without a login, published on `127.0.0.1` only. It shares the database with development, so characters are the same in both, and the project has a fixed name, so they do not depend on the name of the folder. Rejected: a third Compose file, with longer commands and a database of its own; and making the Discord settings optional in `compose.prod.yaml`, where forgetting them would open a server to everyone.
+
 **The CI publishes, the owner updates.** After the backend and frontend checks pass on `main`, a CI job builds the image and pushes it to GitHub Container Registry, tagged `latest` and with the commit. On the server, `docker compose pull` and `up -d` update by hand. Rejected: automatic updates on the server (an untested moment of downtime nobody watches), images only for version tags (one more step for every update of a demo).
 
 **The local test runs over plain HTTP.** On `http://localhost` Caddy leaves out HTTPS, so the browser shows no certificate warning. The `Secure` flag of cookies and the HTTPS redirect are therefore only exercised on the server.
