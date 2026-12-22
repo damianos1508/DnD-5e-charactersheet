@@ -31,11 +31,12 @@ export function explain(value: Value): string {
 }
 
 /**
- * SRD text without its Markdown marks: "* " starts a list line, other asterisks only emphasise. A table row
- * "| 1 | Sleeps |" becomes "1 · Sleeps".
+ * SRD text without its Markdown marks: "* " starts a list line, other asterisks only emphasise, "### " starts a
+ * heading. A table row "| 1 | Sleeps |" becomes "1 · Sleeps".
  */
 export function plainText(text: string): string {
 	return text
+		.replace(/^#+ */gm, '')
 		.replace(/^\|[-:| ]+\|\r?\n/gm, '') // the line under the head of a table
 		.replace(/^\| *(.*?) *\| *(?=\r?$)/gm, (_, row: string) => row.replace(/ *\| */g, ' · '))
 		.replace(/^\* /gm, '• ')

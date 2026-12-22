@@ -65,9 +65,15 @@ describe('plainText', () => {
 		);
 	});
 
+	it('drops the marks of headings', () => {
+		expect(plainText('Choose one.\n\n###Archery\nBonus #2\n### Defense')).toBe(
+			'Choose one.\n\nArchery\nBonus #2\nDefense'
+		);
+	});
+
 	it('writes tables as lines', () => {
 		expect(
-			plainText('Roll:\n\n| d10 | Behavior |\r\n|---|---|\r\n| 1 | Sleeps |\n| 2-6 | | \nEnd')
-		).toBe('Roll:\n\nd10 · Behavior\r\n1 · Sleeps\n2-6 · \nEnd');
+			plainText('Roll:\n\n| # | Behavior |\r\n|---|---|\r\n| 1 | Sleeps |\n| 2-6 | | \nEnd')
+		).toBe('Roll:\n\n# · Behavior\r\n1 · Sleeps\n2-6 · \nEnd');
 	});
 });
