@@ -14,7 +14,7 @@ M3 part 2 shows the sheet in the browser. The project requires a mobile-first, o
 
 **Changes save themselves.** 0.4 seconds after the last change the sheet recalculates and saves. Leaving the page saves before the next page loads, and closing the tab sends the last change with `keepalive`. A save button was rejected because it is easily forgotten at the table.
 
-**Tabs at the bottom on phones, columns on desktop.** Abilities, Combat, Spells, Gear and Notes sit in a bottom bar within thumb reach. From 900 px wide all sections show side by side and the tab bar disappears.
+**Tabs at the bottom on phones, columns on desktop.** Abilities, Combat, Spells, Gear and Notes sit in a bottom bar within thumb reach. From 900 px wide all sections show side by side and the tab bar disappears. Changed in ADR 23.
 
 **Cinzel and amber.** Headings and labels use Cinzel (SIL Open Font License, bundled through Fontsource so it works offline), the rest the system font. Amber has the best contrast of the accent colours tried on the dark background.
 

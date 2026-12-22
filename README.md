@@ -2,7 +2,7 @@
 
 A web app to create and keep Dungeons & Dragons 5e characters (2014 rules, multiclassing included). It calculates every derived value, shows how each one came about, and can fill in your copy of a character sheet PDF.
 
-![The character sheet of Brunna Stonehearth, a level 3 hill dwarf cleric: hit points, armor class, the six abilities, skills, armor, attacks, the features of her class, subclass and race, and background](docs/screenshots/sheet.png)
+![The character sheet of Brunna Stonehearth, a level 3 hill dwarf cleric: the six abilities and skills on the left, armor and attacks in the middle, and tabs for features, spells, gear and character on the right, with her spells open](docs/screenshots/sheet.png)
 
 - **Create step by step:** race, class, abilities, background and equipment, with the rules text next to each choice.
 - **See where a number comes from:** a click on a value explains it, such as 27 hit points = Cleric 18 + Constitution 6 + Dwarven Toughness 3.

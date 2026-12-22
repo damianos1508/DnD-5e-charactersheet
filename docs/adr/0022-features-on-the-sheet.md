@@ -8,7 +8,7 @@ The paper sheet has a large box for class features. The app showed them only whi
 
 ## Decisions
 
-**Features get a tab of their own.** On phones it is the sixth tab, between Combat and Spells; on desktop it is a section between the same two. Rejected: a box under the attacks, which makes the combat tab long and mixes in traits that have nothing to do with fighting; a box under the notes, where nobody looks for it.
+**Features get a tab of their own.** On phones it is the sixth tab, between Combat and Spells; on desktop it is a section between the same two (a tab there too since ADR 23). Rejected: a box under the attacks, which makes the combat tab long and mixes in traits that have nothing to do with fighting; a box under the notes, where nobody looks for it.
 
 **Only features up to the current level are listed.** That is what the character has, as on paper and in the PDF, and a level up brings the new ones by itself. A feature that improves later shows the level at which it was gained. Rejected: later features in a folded block or in grey, which helps with planning but is easily mistaken for something the character can already do.
 
