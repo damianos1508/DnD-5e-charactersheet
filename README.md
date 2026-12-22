@@ -171,7 +171,7 @@ All settings are in `.env`. `.env.example` explains them, and its values work on
 A modular monolith with ports and adapters, shipped as one image:
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph browser [Browser]
     spa[SvelteKit SPA]
     worker[Service worker] -.->|keeps the app| spa
