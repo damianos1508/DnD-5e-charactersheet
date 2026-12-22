@@ -167,7 +167,6 @@
 		};
 	}
 
-	/** Empty inputs remove the entry: the server takes no gaps in its maps. */
 	/** Hit points never drop below 0, and current ones never rise above the maximum (unknown in a draft). */
 	function clamped(input: HTMLInputElement, maximum = Infinity): number {
 		const typed = Number.isNaN(input.valueAsNumber) ? 0 : input.valueAsNumber;
@@ -176,6 +175,7 @@
 		return value;
 	}
 
+	/** Empty inputs remove the entry: the server takes no gaps in its maps. */
 	function setEntry(
 		map: Partial<Record<Ability, number>>,
 		key: Ability,
