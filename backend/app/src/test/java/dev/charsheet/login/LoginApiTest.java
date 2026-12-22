@@ -7,18 +7,23 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import dev.charsheet.pdf.MiniForm;
 import jakarta.servlet.http.Cookie;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -27,6 +32,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -90,6 +97,20 @@ class LoginApiTest {
         // Cancelled at Discord: back to the start page, which says so.
         assertThat(mvc.get().uri("/login/oauth2/code/discord?error=access_denied&state=unknown"))
                 .hasStatus(HttpStatus.FOUND).hasRedirectedUrl("/?login=failed");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void aFailedLoginCannotFakeEntriesOfTheLog(CapturedOutput log) {
+        MvcTestResult start = mvc.get().uri("/oauth2/authorization/discord").exchange();
+        String state = UriComponentsBuilder.fromUriString(start.getResponse().getRedirectedUrl()).build(true)
+                .getQueryParams().getFirst("state");
+
+        assertThat(mvc.get().uri("/login/oauth2/code/discord").session((MockHttpSession) start.getRequest()
+                .getSession()).param("error", "x").param("error_description", "nice try\nFORGED")
+                .param("state", UriUtils.decode(state, StandardCharsets.UTF_8))).hasRedirectedUrl("/?login=failed");
+
+        assertThat(log).contains("nice try FORGED");
     }
 
     @Test

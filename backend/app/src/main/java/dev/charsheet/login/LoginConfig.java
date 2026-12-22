@@ -72,7 +72,9 @@ class LoginConfig {
     private static AuthenticationFailureHandler failedLogin() {
         AuthenticationFailureHandler startPage = new SimpleUrlAuthenticationFailureHandler("/?login=failed");
         return (request, response, exception) -> {
-            LOG.warn("A login with Discord failed: {}", exception.getMessage());
+            // The message repeats text from the address, and a line break in it could fake an entry of the log.
+            LOG.warn("A login with Discord failed: {}",
+                    String.valueOf(exception.getMessage()).replaceAll("\\p{Cntrl}", " "));
             startPage.onAuthenticationFailure(request, response, exception);
         };
     }
