@@ -36,9 +36,10 @@ content:
   open5e:
     base-url: "https://api.open5e.com/v2"
     # Copies the SRD 5.1 into the cache on startup wherever the cache is still empty.
-    mirror-on-startup: true
+    # Named here so that .env sets it too: Spring reads that file as properties, which take no environment names.
+    mirror-on-startup: "${CONTENT_OPEN5E_MIRROR_ON_STARTUP:true}"
   wikidot:
     # Off by default: dnd5e.wikidot.com is not openly licensed, so only private instances should use it (ADR 15).
     # Set CONTENT_WIKIDOT_ENABLED=true to look up what the SRD lacks there, such as the Hexblade.
-    enabled: false
+    enabled: "${CONTENT_WIKIDOT_ENABLED:false}"
     base-url: "https://dnd5e.wikidot.com"

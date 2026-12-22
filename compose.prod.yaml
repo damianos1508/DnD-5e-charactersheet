@@ -25,6 +25,7 @@ services:
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?an instance on a server needs the login with Discord}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?an instance on a server needs the login with Discord}
       CONTENT_WIKIDOT_ENABLED: ${CONTENT_WIKIDOT_ENABLED:-false}
+      CONTENT_OPEN5E_MIRROR_ON_STARTUP: ${CONTENT_OPEN5E_MIRROR_ON_STARTUP:-true}
       # A path below local/, which is mounted read-only. Empty: no PDF export.
       PDF_TEMPLATE: ${PDF_TEMPLATE:-}
       # Caddy passes on the address the browser used, so Discord returns there and cookies are secure on HTTPS.
