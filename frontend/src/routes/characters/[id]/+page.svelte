@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
 	import { tick } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { Attachment } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
 	import {
@@ -45,7 +46,12 @@
 	// svelte-ignore state_referenced_locally
 	let problems = $state<string[]>(data.copy?.calculation.problems ?? []);
 	let status = $state<'saved' | 'saving' | 'failed' | 'loggedOut'>('saved');
-	let tab = $state('abilities');
+	// A draft opens where its missing entries belong.
+	let tab = $state(
+		doc.race && doc.classes.length > 0 && Object.keys(doc.abilityScores).length === ABILITIES.length
+			? 'abilities'
+			: 'character'
+	);
 	let showWarnings = $state(false);
 	const warnings = $derived(
 		(sheet?.warnings ?? []).map((text) => ({ text, row: rowWithoutWeight(text) }))
@@ -57,8 +63,19 @@
 		{ key: 'features', label: 'Features' },
 		{ key: 'spells', label: 'Spells' },
 		{ key: 'gear', label: 'Gear' },
-		{ key: 'notes', label: 'Notes' }
+		{ key: 'character', label: 'Character' }
 	];
+	// With enough room the abilities, and then combat too, stay in view beside the tabs (ADR 23).
+	const twoColumns = new MediaQuery('min-width: 900px');
+	const threeColumns = new MediaQuery('min-width: 1200px');
+	const tabs = $derived(TABS.slice(threeColumns.current ? 2 : twoColumns.current ? 1 : 0));
+	const current = $derived(tabs.some(({ key }) => key === tab) ? tab : tabs[0].key);
+	let headerHeight = $state(0);
+
+	function section(key: string) {
+		const pinned = !tabs.some((t) => t.key === key);
+		return { pinned, shown: pinned || key === current };
+	}
 
 	const totalLevel = $derived(doc.classes.reduce((sum, c) => sum + c.level, 0));
 	const abilityName = (key: Ability) => ABILITIES.find((a) => a.key === key)?.label ?? key;
@@ -207,7 +224,7 @@
 </svelte:head>
 <svelte:window onpagehide={() => void save()} ononline={() => (readOnly = false)} />
 
-<header class="top" {@attach lock(readOnly)}>
+<header class="top" bind:offsetHeight={headerHeight} {@attach lock(readOnly)}>
 	<div class="title">
 		<a href={resolve('/')} class="home" aria-label="All characters"><D20 size={30} /></a>
 		<input class="name" aria-label="Character name" placeholder="Name" bind:value={doc.name} />
@@ -323,488 +340,521 @@
 	</div>
 {/if}
 
-<main class="sections" {@attach lock(readOnly)}>
-	<section class={{ shown: tab === 'abilities' }} aria-label="Abilities">
-		<div class="card">
-			<h2>Character</h2>
-			<RefInput label="Race" type="RACE" bind:value={doc.race} />
-			{#each doc.classes as choice, i (choice)}
-				<div class="row">
-					<RefInput
-						label={i === 0 ? 'Starting class' : 'Class'}
-						type="CLASS"
-						bind:value={choice.characterClass}
-					/>
-					<RefInput
-						label="Subclass"
-						type="SUBCLASS"
-						forClass={choice.characterClass?.name}
-						bind:value={choice.subclass}
-					/>
-					<label class="field narrow">
-						<span>Level</span><input type="number" min="1" max="20" bind:value={choice.level} />
-					</label>
-					<label class="field">
-						<span>HP rolls</span>
-						<input
-							placeholder="average"
-							value={choice.hitPointRolls.join(', ')}
-							onchange={(e) => (choice.hitPointRolls = parseNumbers(e.currentTarget.value))}
-						/>
-					</label>
-					<button
-						type="button"
-						class="remove"
-						aria-label="Remove class"
-						onclick={() => doc.classes.splice(i, 1)}
-					>
-						×
-					</button>
-				</div>
-			{/each}
+<div class="layout" style:--header="{headerHeight}px">
+	<nav class="tabs" aria-label="Sheet sections">
+		{#each tabs as t (t.key)}
 			<button
 				type="button"
-				onclick={() =>
-					doc.classes.push({ characterClass: null, subclass: null, level: 1, hitPointRolls: [] })}
+				aria-pressed={current === t.key}
+				onclick={() => {
+					tab = t.key;
+					scrollTo(0, 0);
+				}}
 			>
-				Add class
+				{t.label}
 			</button>
-		</div>
-
-		<div class="card checks">
-			<label><input type="checkbox" bind:checked={doc.jackOfAllTrades} /> Jack of All Trades</label>
-			<label><input type="checkbox" bind:checked={doc.inspiration} /> Inspiration</label>
-		</div>
-
-		<div class="abilities">
-			{#each ABILITIES as ability (ability.key)}
-				<div class="card ability">
-					<h3>{ability.label}</h3>
-					<Val
-						big
-						sign
-						label="{ability.label} modifier"
-						value={sheet?.abilities[ability.key].modifier}
-						why="({sheet?.abilities[ability.key].score.total} − 10) ÷ 2, rounded down"
-					/>
-					<span class="score">
-						<Val label="{ability.label} score" value={sheet?.abilities[ability.key].score} />
-					</span>
-					<div class="inputs">
-						<label class="field">
-							<span>Base</span>
+		{/each}
+	</nav>
+	<main class="sections" {@attach lock(readOnly)}>
+		<section class={section('abilities')} aria-label="Abilities">
+			<div class="abilities">
+				{#each ABILITIES as ability (ability.key)}
+					<div class="card ability">
+						<h3>{ability.label}</h3>
+						<Val
+							big
+							sign
+							label="{ability.label} modifier"
+							value={sheet?.abilities[ability.key].modifier}
+							why="({sheet?.abilities[ability.key].score.total} − 10) ÷ 2, rounded down"
+						/>
+						<span class="score">
+							<Val label="{ability.label} score" value={sheet?.abilities[ability.key].score} />
+						</span>
+						<label class="save">
 							<input
-								type="number"
-								min="1"
-								max="30"
-								aria-label="{ability.label} base score"
-								bind:value={
-									() => doc.abilityScores[ability.key],
-									(v) => setEntry(doc.abilityScores, ability.key, v)
-								}
+								type="checkbox"
+								aria-label="{ability.label} saving throw proficiency"
+								checked={doc.savingThrowProficiencies.includes(ability.key)}
+								onchange={() => toggle(doc.savingThrowProficiencies, ability.key)}
 							/>
-						</label>
-						<label class="field">
-							<span>Increase</span>
-							<input
-								type="number"
-								aria-label="{ability.label} chosen increase"
-								bind:value={
-									() => doc.abilityScoreIncreases[ability.key],
-									(v) => setEntry(doc.abilityScoreIncreases, ability.key, v)
-								}
+							Save
+							<Val
+								sign
+								label="{ability.label} saving throw"
+								value={sheet?.abilities[ability.key].savingThrow}
 							/>
 						</label>
 					</div>
-					<label class="save">
-						<input
-							type="checkbox"
-							aria-label="{ability.label} saving throw proficiency"
-							checked={doc.savingThrowProficiencies.includes(ability.key)}
-							onchange={() => toggle(doc.savingThrowProficiencies, ability.key)}
-						/>
-						Save
-						<Val
-							sign
-							label="{ability.label} saving throw"
-							value={sheet?.abilities[ability.key].savingThrow}
-						/>
-					</label>
-				</div>
-			{/each}
-		</div>
-
-		<div class="card">
-			<h2>Skills</h2>
-			<p class="muted legend">Proficiency · Expertise</p>
-			{#each SKILLS as skill (skill.key)}
-				<div class="skill">
-					<input
-						type="checkbox"
-						aria-label="{skill.label} proficiency"
-						checked={doc.skillProficiencies.includes(skill.key)}
-						onchange={() => toggle(doc.skillProficiencies, skill.key)}
-					/>
-					<input
-						type="checkbox"
-						aria-label="{skill.label} expertise"
-						checked={doc.skillExpertise.includes(skill.key)}
-						onchange={() => toggle(doc.skillExpertise, skill.key)}
-					/>
-					<span>{skill.label} <small class="muted">{skill.ability}</small></span>
-					<Val sign label={skill.label} value={sheet?.skills[skill.key]} />
-				</div>
-			{/each}
-			<div class="skill passive">
-				<span>Passive Perception</span>
-				<Val label="Passive Perception" value={sheet?.passivePerception} />
-			</div>
-		</div>
-		<div class="card">
-			<h2>Proficiencies and languages</h2>
-			<div class="equipment">
-				{#each EQUIPMENT as proficiency (proficiency.key)}
-					<label>
-						<input
-							type="checkbox"
-							checked={doc.equipmentProficiencies.includes(proficiency.key)}
-							onchange={() => toggle(doc.equipmentProficiencies, proficiency.key)}
-						/>
-						{proficiency.label}
-					</label>
 				{/each}
 			</div>
-			<label class="field">
-				<span>Other weapons</span><input
-					placeholder="such as rapiers, longswords"
-					bind:value={doc.otherWeapons}
-				/>
-			</label>
-			<label class="field">
-				<span>Languages, one per line</span>
-				<textarea
-					value={doc.languages.join('\n')}
-					onchange={(e) => (doc.languages = lines(e.currentTarget.value))}></textarea>
-			</label>
-			<label class="field">
-				<span>Tools and other proficiencies, one per line</span>
-				<textarea
-					value={doc.tools.join('\n')}
-					onchange={(e) => (doc.tools = lines(e.currentTarget.value))}></textarea>
-			</label>
-		</div>
-	</section>
 
-	<section class={{ shown: tab === 'combat' }} aria-label="Combat">
-		<div class="card">
-			<h2>Combat</h2>
-			<RefInput label="Armor" type="ITEM" bind:value={doc.armor} />
-			<label><input type="checkbox" bind:checked={doc.shield} /> Shield</label>
-			<p class="line">Speed <Val label="Speed" value={sheet?.speed} unit="ft" /></p>
-			<p class="line">
-				Hit dice
-				<span>
-					{Object.entries(sheet?.hitDice ?? {})
-						.map(([die, count]) => `${count}d${die}`)
-						.join(' + ') || '–'}
-				</span>
-			</p>
-			<DeathSaves bind:successes={doc.deathSaveSuccesses} bind:failures={doc.deathSaveFailures} />
-		</div>
-
-		<div class="card">
-			<h2>Attacks</h2>
-			{#each doc.attacks as attack, i (attack)}
-				<div class="row">
-					<label class="field"><span>Name</span><input bind:value={attack.name} /></label>
-					<label class="field narrow">
-						<span>Ability</span>
-						<select bind:value={attack.ability}>
-							{#each ABILITIES as ability (ability.key)}<option value={ability.key}>
-									{ability.short}
-								</option>{/each}
-						</select>
-					</label>
-					<label class="field narrow">
-						<span>Prof.</span><input type="checkbox" bind:checked={attack.proficient} />
-					</label>
-					<label class="field">
-						<span>Damage</span><input bind:value={attack.damage} placeholder="1d6 piercing" />
-					</label>
-					<label class="field narrow" title="Add the ability modifier to the damage">
-						<span>+ Mod.</span><input type="checkbox" bind:checked={attack.modifierOnDamage} />
-					</label>
-					<span class="line">
-						<Val sign label="{attack.name} attack bonus" value={sheet?.attacks[i]?.attackBonus} />
-						<Val sign label="{attack.name} damage bonus" value={sheet?.attacks[i]?.damageBonus} />
-					</span>
-					<button
-						type="button"
-						class="remove"
-						aria-label="Remove attack"
-						onclick={() => doc.attacks.splice(i, 1)}
-					>
-						×
-					</button>
+			<div class="card">
+				<h2>Skills</h2>
+				<p class="muted legend">Proficiency · Expertise</p>
+				{#each SKILLS as skill (skill.key)}
+					<div class="skill">
+						<input
+							type="checkbox"
+							aria-label="{skill.label} proficiency"
+							checked={doc.skillProficiencies.includes(skill.key)}
+							onchange={() => toggle(doc.skillProficiencies, skill.key)}
+						/>
+						<input
+							type="checkbox"
+							aria-label="{skill.label} expertise"
+							checked={doc.skillExpertise.includes(skill.key)}
+							onchange={() => toggle(doc.skillExpertise, skill.key)}
+						/>
+						<span>{skill.label} <small class="muted">{skill.ability}</small></span>
+						<Val sign label={skill.label} value={sheet?.skills[skill.key]} />
+					</div>
+				{/each}
+				<div class="skill passive">
+					<span>Passive Perception</span>
+					<Val label="Passive Perception" value={sheet?.passivePerception} />
 				</div>
-			{/each}
-			<button
-				type="button"
-				onclick={() =>
-					doc.attacks.push({
-						name: '',
-						ability: 'STRENGTH',
-						proficient: true,
-						damage: '',
-						modifierOnDamage: true
-					})}
-			>
-				Add attack
-			</button>
-		</div>
-	</section>
+			</div>
+		</section>
 
-	<section class={{ shown: tab === 'features' }} aria-label="Features">
-		<div class="card">
-			<h2>Features</h2>
-			<FeatureList character={doc} {readOnly} />
-		</div>
-	</section>
-
-	<section class={{ shown: tab === 'spells' }} aria-label="Spells">
-		<div class="card">
-			<h2>Spellcasting</h2>
-			{#each sheet?.spellcasting ?? [] as casting (casting.ability)}
+		<section class={section('combat')} aria-label="Combat">
+			<div class="card">
+				<h2>Combat</h2>
+				<RefInput label="Armor" type="ITEM" bind:value={doc.armor} />
+				<div class="checks">
+					<label><input type="checkbox" bind:checked={doc.shield} /> Shield</label>
+					<label><input type="checkbox" bind:checked={doc.inspiration} /> Inspiration</label>
+				</div>
+				<p class="line">Speed <Val label="Speed" value={sheet?.speed} unit="ft" /></p>
 				<p class="line">
-					{abilityName(casting.ability)}
+					Hit dice
 					<span>
-						DC <Val
-							label="Spell save DC ({abilityName(casting.ability)})"
-							value={casting.spellSaveDc}
-						/>
-						Attack <Val
-							sign
-							label="Spell attack bonus ({abilityName(casting.ability)})"
-							value={casting.spellAttackBonus}
-						/>
+						{Object.entries(sheet?.hitDice ?? {})
+							.map(([die, count]) => `${count}d${die}`)
+							.join(' + ') || '–'}
 					</span>
 				</p>
-			{:else}
-				<p class="muted">No spellcasting class.</p>
-			{/each}
-			<div class="slots">
-				{#each sheet?.spellSlots ?? [] as slots, level (level)}
-					{#if slots > 0}
+				<DeathSaves bind:successes={doc.deathSaveSuccesses} bind:failures={doc.deathSaveFailures} />
+			</div>
+
+			<div class="card table attacks">
+				<h2>Attacks</h2>
+				{#each doc.attacks as attack, i (attack)}
+					<div class="row">
+						<label class="field"><span>Name</span><input bind:value={attack.name} /></label>
+						<span class="field narrow">
+							<span>Hit</span>
+							<Val sign label="{attack.name} attack bonus" value={sheet?.attacks[i]?.attackBonus} />
+						</span>
+						<span class="field narrow">
+							<span>Dmg</span>
+							<Val sign label="{attack.name} damage bonus" value={sheet?.attacks[i]?.damageBonus} />
+						</span>
+						<label class="field narrow">
+							<span>Ability</span>
+							<select bind:value={attack.ability}>
+								{#each ABILITIES as ability (ability.key)}<option value={ability.key}>
+										{ability.short}
+									</option>{/each}
+							</select>
+						</label>
+						<label class="field narrow">
+							<span>Prof.</span><input type="checkbox" bind:checked={attack.proficient} />
+						</label>
+						<label class="field damage">
+							<span>Damage</span><input bind:value={attack.damage} placeholder="1d6 piercing" />
+						</label>
+						<label class="field narrow" title="Add the ability modifier to the damage">
+							<span>+ Mod.</span><input type="checkbox" bind:checked={attack.modifierOnDamage} />
+						</label>
+						<button
+							type="button"
+							class="remove"
+							aria-label="Remove attack"
+							onclick={() => doc.attacks.splice(i, 1)}
+						>
+							×
+						</button>
+					</div>
+				{/each}
+				<button
+					type="button"
+					onclick={() =>
+						doc.attacks.push({
+							name: '',
+							ability: 'STRENGTH',
+							proficient: true,
+							damage: '',
+							modifierOnDamage: true
+						})}
+				>
+					Add attack
+				</button>
+			</div>
+		</section>
+
+		<section class={section('features')} aria-label="Features">
+			<div class="card">
+				<h2>Features</h2>
+				<FeatureList character={doc} {readOnly} />
+			</div>
+		</section>
+
+		<section class={section('spells')} aria-label="Spells">
+			<div class="card">
+				<h2>Spellcasting</h2>
+				{#each sheet?.spellcasting ?? [] as casting (casting.ability)}
+					<p class="line">
+						{abilityName(casting.ability)}
 						<span>
-							{ORDINALS[level]}
+							DC <Val
+								label="Spell save DC ({abilityName(casting.ability)})"
+								value={casting.spellSaveDc}
+							/>
+							Attack <Val
+								sign
+								label="Spell attack bonus ({abilityName(casting.ability)})"
+								value={casting.spellAttackBonus}
+							/>
+						</span>
+					</p>
+				{:else}
+					<p class="muted">No spellcasting class.</p>
+				{/each}
+				<div class="slots">
+					{#each sheet?.spellSlots ?? [] as slots, level (level)}
+						{#if slots > 0}
+							<span>
+								{ORDINALS[level]}
+								<Val
+									label="{ORDINALS[level]} level spell slots"
+									value={slots}
+									why="spell slots by the levels of your spellcasting classes (multiclass table)"
+								/>
+							</span>
+						{/if}
+					{/each}
+					{#if sheet?.pactMagic}
+						<span>
+							Pact {ORDINALS[sheet.pactMagic.slotLevel - 1]}
 							<Val
-								label="{ORDINALS[level]} level spell slots"
-								value={slots}
-								why="spell slots by the levels of your spellcasting classes (multiclass table)"
+								label="Pact magic slots"
+								value={sheet.pactMagic.slots}
+								why="pact magic slots by warlock level, regained on a short rest"
 							/>
 						</span>
 					{/if}
+				</div>
+			</div>
+			<div class="card">
+				<h2>Spells</h2>
+				<SpellList bind:spells={doc.spells} {readOnly} />
+			</div>
+		</section>
+
+		<section class={section('gear')} aria-label="Gear">
+			<div class="card table items">
+				<h2>Inventory</h2>
+				{#each doc.inventory as line, i (line)}
+					<div class="row">
+						<RefInput label="Item" type="ITEM" bind:value={line.item} />
+						<label class="field narrow">
+							<span>lb each</span><input
+								type="number"
+								step="any"
+								placeholder="auto"
+								id="weight-{i}"
+								bind:value={line.weight}
+							/>
+						</label>
+						<label class="field narrow">
+							<span>Qty</span><input type="number" min="0" bind:value={line.quantity} />
+						</label>
+						<label class="field narrow">
+							<span>Attuned</span><input type="checkbox" bind:checked={line.attuned} />
+						</label>
+						<button
+							type="button"
+							class="remove"
+							aria-label="Remove item"
+							onclick={() => doc.inventory.splice(i, 1)}
+						>
+							×
+						</button>
+					</div>
 				{/each}
-				{#if sheet?.pactMagic}
+				<button
+					type="button"
+					onclick={() =>
+						doc.inventory.push({ item: null, weight: null, quantity: 1, attuned: false })}
+				>
+					Add item
+				</button>
+			</div>
+			<div class="card">
+				<h2>Coins</h2>
+				<div class="row coins">
+					<label class="field narrow">
+						<span>CP</span><input type="number" min="0" bind:value={doc.coins.copper} />
+					</label>
+					<label class="field narrow">
+						<span>SP</span><input type="number" min="0" bind:value={doc.coins.silver} />
+					</label>
+					<label class="field narrow">
+						<span>EP</span><input type="number" min="0" bind:value={doc.coins.electrum} />
+					</label>
+					<label class="field narrow">
+						<span>GP</span><input type="number" min="0" bind:value={doc.coins.gold} />
+					</label>
+					<label class="field narrow">
+						<span>PP</span><input type="number" min="0" bind:value={doc.coins.platinum} />
+					</label>
+				</div>
+				<p class="line">
+					Load
 					<span>
-						Pact {ORDINALS[sheet.pactMagic.slotLevel - 1]}
 						<Val
-							label="Pact magic slots"
-							value={sheet.pactMagic.slots}
-							why="pact magic slots by warlock level, regained on a short rest"
+							label="Total load"
+							value={sheet?.totalLoad}
+							unit="lb"
+							why="items × quantity, plus 1 lb per 50 coins"
+						/>
+						of
+						<Val
+							label="Carrying capacity"
+							value={sheet?.carryingCapacity}
+							unit="lb"
+							why="15 × Strength score"
 						/>
 					</span>
-				{/if}
+				</p>
+				<p class="line">
+					Push, drag, lift
+					<Val
+						label="Push, drag, lift"
+						value={sheet?.pushDragLiftLimit}
+						unit="lb"
+						why="30 × Strength score"
+					/>
+				</p>
 			</div>
-		</div>
-		<div class="card">
-			<h2>Spells</h2>
-			<SpellList bind:spells={doc.spells} {readOnly} />
-		</div>
-	</section>
+		</section>
 
-	<section class={{ shown: tab === 'gear' }} aria-label="Gear">
-		<div class="card">
-			<h2>Inventory</h2>
-			{#each doc.inventory as line, i (line)}
-				<div class="row">
-					<RefInput label="Item" type="ITEM" bind:value={line.item} />
-					<label class="field narrow">
-						<span>lb each</span><input
+		<section class={section('character')} aria-label="Character">
+			<div class="card">
+				<h2>Notes</h2>
+				<label class="field">
+					<span>Notes</span><textarea rows="6" bind:value={doc.notes}></textarea>
+				</label>
+				<label class="field">
+					<span>Feats, one per line</span>
+					<textarea
+						value={doc.feats.join('\n')}
+						onchange={(e) => (doc.feats = lines(e.currentTarget.value))}></textarea>
+				</label>
+			</div>
+			<div class="card">
+				<h2>Character</h2>
+				<RefInput label="Race" type="RACE" bind:value={doc.race} />
+				{#each doc.classes as choice, i (choice)}
+					<div class="row class">
+						<RefInput
+							label={i === 0 ? 'Starting class' : 'Class'}
+							type="CLASS"
+							bind:value={choice.characterClass}
+						/>
+						<RefInput
+							label="Subclass"
+							type="SUBCLASS"
+							forClass={choice.characterClass?.name}
+							bind:value={choice.subclass}
+						/>
+						<label class="field narrow">
+							<span>Level</span><input type="number" min="1" max="20" bind:value={choice.level} />
+						</label>
+						<label class="field">
+							<span>HP rolls</span>
+							<input
+								placeholder="average"
+								value={choice.hitPointRolls.join(', ')}
+								onchange={(e) => (choice.hitPointRolls = parseNumbers(e.currentTarget.value))}
+							/>
+						</label>
+						<button
+							type="button"
+							class="remove"
+							aria-label="Remove class"
+							onclick={() => doc.classes.splice(i, 1)}
+						>
+							×
+						</button>
+					</div>
+				{/each}
+				<button
+					type="button"
+					onclick={() =>
+						doc.classes.push({ characterClass: null, subclass: null, level: 1, hitPointRolls: [] })}
+				>
+					Add class
+				</button>
+				<label class="check">
+					<input type="checkbox" bind:checked={doc.jackOfAllTrades} /> Jack of All Trades
+				</label>
+			</div>
+
+			<div class="card">
+				<h2>Ability scores</h2>
+				<div class="scores">
+					<span></span>
+					{#each ABILITIES as ability (ability.key)}<h3>{ability.short}</h3>{/each}
+					<span class="label">Base</span>
+					{#each ABILITIES as ability (ability.key)}
+						<input
 							type="number"
-							step="any"
-							placeholder="auto"
-							id="weight-{i}"
-							bind:value={line.weight}
+							min="1"
+							max="30"
+							aria-label="{ability.label} base score"
+							bind:value={
+								() => doc.abilityScores[ability.key],
+								(v) => setEntry(doc.abilityScores, ability.key, v)
+							}
+						/>
+					{/each}
+					<span class="label">Increase</span>
+					{#each ABILITIES as ability (ability.key)}
+						<input
+							type="number"
+							aria-label="{ability.label} chosen increase"
+							bind:value={
+								() => doc.abilityScoreIncreases[ability.key],
+								(v) => setEntry(doc.abilityScoreIncreases, ability.key, v)
+							}
+						/>
+					{/each}
+				</div>
+			</div>
+			<div class="card">
+				<h2>Proficiencies and languages</h2>
+				<div class="equipment">
+					{#each EQUIPMENT as proficiency (proficiency.key)}
+						<label>
+							<input
+								type="checkbox"
+								checked={doc.equipmentProficiencies.includes(proficiency.key)}
+								onchange={() => toggle(doc.equipmentProficiencies, proficiency.key)}
+							/>
+							{proficiency.label}
+						</label>
+					{/each}
+				</div>
+				<label class="field">
+					<span>Other weapons</span><input
+						placeholder="such as rapiers, longswords"
+						bind:value={doc.otherWeapons}
+					/>
+				</label>
+				<label class="field">
+					<span>Languages, one per line</span>
+					<textarea
+						value={doc.languages.join('\n')}
+						onchange={(e) => (doc.languages = lines(e.currentTarget.value))}></textarea>
+				</label>
+				<label class="field">
+					<span>Tools and other proficiencies, one per line</span>
+					<textarea
+						value={doc.tools.join('\n')}
+						onchange={(e) => (doc.tools = lines(e.currentTarget.value))}></textarea>
+				</label>
+			</div>
+			<div class="card">
+				<h2>Background</h2>
+				<RefInput label="Background" type="BACKGROUND" bind:value={doc.background} />
+				<div class="row">
+					<label class="field"><span>Player</span><input bind:value={doc.player} /></label>
+					<label class="field"><span>Alignment</span><input bind:value={doc.alignment} /></label>
+					<label class="field">
+						<span>Experience points</span><input
+							type="number"
+							min="0"
+							value={doc.experiencePoints}
+							onchange={(e) => (doc.experiencePoints = clamped(e.currentTarget))}
 						/>
 					</label>
-					<label class="field narrow">
-						<span>Qty</span><input type="number" min="0" bind:value={line.quantity} />
-					</label>
-					<label class="field narrow">
-						<span>Attuned</span><input type="checkbox" bind:checked={line.attuned} />
-					</label>
-					<button
-						type="button"
-						class="remove"
-						aria-label="Remove item"
-						onclick={() => doc.inventory.splice(i, 1)}
-					>
-						×
-					</button>
 				</div>
-			{/each}
-			<button
-				type="button"
-				onclick={() =>
-					doc.inventory.push({ item: null, weight: null, quantity: 1, attuned: false })}
-			>
-				Add item
-			</button>
-		</div>
-		<div class="card">
-			<h2>Coins</h2>
-			<div class="row coins">
-				<label class="field narrow">
-					<span>CP</span><input type="number" min="0" bind:value={doc.coins.copper} />
+				<div class="pairs">
+					<label class="field">
+						<span>Personality traits</span><textarea bind:value={doc.personalityTraits}></textarea>
+					</label>
+					<label class="field">
+						<span>Ideals</span><textarea bind:value={doc.ideals}></textarea>
+					</label>
+					<label class="field">
+						<span>Bonds</span><textarea bind:value={doc.bonds}></textarea>
+					</label>
+					<label class="field">
+						<span>Flaws</span><textarea bind:value={doc.flaws}></textarea>
+					</label>
+				</div>
+				<label class="field">
+					<span>Appearance</span><textarea bind:value={doc.appearance}></textarea>
 				</label>
-				<label class="field narrow">
-					<span>SP</span><input type="number" min="0" bind:value={doc.coins.silver} />
-				</label>
-				<label class="field narrow">
-					<span>EP</span><input type="number" min="0" bind:value={doc.coins.electrum} />
-				</label>
-				<label class="field narrow">
-					<span>GP</span><input type="number" min="0" bind:value={doc.coins.gold} />
-				</label>
-				<label class="field narrow">
-					<span>PP</span><input type="number" min="0" bind:value={doc.coins.platinum} />
+				<label class="field">
+					<span>Backstory</span><textarea rows="6" bind:value={doc.backstory}></textarea>
 				</label>
 			</div>
-			<p class="line">
-				Load
-				<span>
-					<Val
-						label="Total load"
-						value={sheet?.totalLoad}
-						unit="lb"
-						why="items × quantity, plus 1 lb per 50 coins"
-					/>
-					of
-					<Val
-						label="Carrying capacity"
-						value={sheet?.carryingCapacity}
-						unit="lb"
-						why="15 × Strength score"
-					/>
-				</span>
-			</p>
-			<p class="line">
-				Push, drag, lift
-				<Val
-					label="Push, drag, lift"
-					value={sheet?.pushDragLiftLimit}
-					unit="lb"
-					why="30 × Strength score"
-				/>
-			</p>
-		</div>
-	</section>
-
-	<section class={{ shown: tab === 'notes' }} aria-label="Notes">
-		<div class="card">
-			<h2>Background</h2>
-			<RefInput label="Background" type="BACKGROUND" bind:value={doc.background} />
-			<label class="field"><span>Player</span><input bind:value={doc.player} /></label>
-			<label class="field"><span>Alignment</span><input bind:value={doc.alignment} /></label>
-			<label class="field">
-				<span>Experience points</span><input
-					type="number"
-					min="0"
-					value={doc.experiencePoints}
-					onchange={(e) => (doc.experiencePoints = clamped(e.currentTarget))}
-				/>
-			</label>
-			<label class="field">
-				<span>Personality traits</span><textarea bind:value={doc.personalityTraits}></textarea>
-			</label>
-			<label class="field"><span>Ideals</span><textarea bind:value={doc.ideals}></textarea></label>
-			<label class="field"><span>Bonds</span><textarea bind:value={doc.bonds}></textarea></label>
-			<label class="field"><span>Flaws</span><textarea bind:value={doc.flaws}></textarea></label>
-			<label class="field">
-				<span>Appearance</span><textarea bind:value={doc.appearance}></textarea>
-			</label>
-			<label class="field">
-				<span>Backstory</span><textarea rows="6" bind:value={doc.backstory}></textarea>
-			</label>
-			<label class="field">
-				<span>Notes</span><textarea rows="6" bind:value={doc.notes}></textarea>
-			</label>
-			<label class="field">
-				<span>Feats, one per line</span>
-				<textarea
-					value={doc.feats.join('\n')}
-					onchange={(e) => (doc.feats = lines(e.currentTarget.value))}></textarea>
-			</label>
-		</div>
-		<div class="card">
-			<h2>Modifiers</h2>
-			<p class="muted">For what the rules content does not cover, such as a Ring of Protection.</p>
-			{#each doc.modifiers as modifier, i (modifier)}
-				<div class="row">
-					<label class="field"><span>Source</span><input bind:value={modifier.source} /></label>
-					<label class="field">
-						<span>Changes</span>
-						<select bind:value={modifier.target}>
-							{#each TARGETS as target (target.value)}<option value={target.value}>
-									{target.label}
-								</option>{/each}
-						</select>
-					</label>
-					<label class="field narrow">
-						<span>How</span>
-						<select bind:value={modifier.operation}>
-							{#each OPERATIONS as operation (operation)}<option value={operation}>
-									{operation.toLowerCase()}
-								</option>{/each}
-						</select>
-					</label>
-					<label class="field narrow">
-						<span>Value</span><input type="number" bind:value={modifier.value} />
-					</label>
-					<button
-						type="button"
-						class="remove"
-						aria-label="Remove modifier"
-						onclick={() => doc.modifiers.splice(i, 1)}
-					>
-						×
-					</button>
-				</div>
-			{/each}
-			<button
-				type="button"
-				onclick={() =>
-					doc.modifiers.push({
-						source: '',
-						target: 'stat:ARMOR_CLASS',
-						operation: 'ADD',
-						value: 1
-					})}
-			>
-				Add modifier
-			</button>
-		</div>
-	</section>
-</main>
-
-<nav class="tabs" aria-label="Sheet sections">
-	{#each TABS as t (t.key)}
-		<button type="button" aria-pressed={tab === t.key} onclick={() => (tab = t.key)}>
-			{t.label}
-		</button>
-	{/each}
-</nav>
+			<div class="card">
+				<h2>Modifiers</h2>
+				<p class="muted">
+					For what the rules content does not cover, such as a Ring of Protection.
+				</p>
+				{#each doc.modifiers as modifier, i (modifier)}
+					<div class="row">
+						<label class="field"><span>Source</span><input bind:value={modifier.source} /></label>
+						<label class="field">
+							<span>Changes</span>
+							<select bind:value={modifier.target}>
+								{#each TARGETS as target (target.value)}<option value={target.value}>
+										{target.label}
+									</option>{/each}
+							</select>
+						</label>
+						<label class="field narrow">
+							<span>How</span>
+							<select bind:value={modifier.operation}>
+								{#each OPERATIONS as operation (operation)}<option value={operation}>
+										{operation.toLowerCase()}
+									</option>{/each}
+							</select>
+						</label>
+						<label class="field narrow">
+							<span>Value</span><input type="number" bind:value={modifier.value} />
+						</label>
+						<button
+							type="button"
+							class="remove"
+							aria-label="Remove modifier"
+							onclick={() => doc.modifiers.splice(i, 1)}
+						>
+							×
+						</button>
+					</div>
+				{/each}
+				<button
+					type="button"
+					onclick={() =>
+						doc.modifiers.push({
+							source: '',
+							target: 'stat:ARMOR_CLASS',
+							operation: 'ADD',
+							value: 1
+						})}
+				>
+					Add modifier
+				</button>
+			</div>
+		</section>
+	</main>
+</div>
 
 <div id="explanation" popover>
 	<strong>{explanation.label}</strong>
@@ -814,6 +864,7 @@
 <style>
 	:global(:root) {
 		--tabs-height: calc(3rem + env(safe-area-inset-bottom));
+		scroll-padding-block: 9rem var(--tabs-height); /* keeps what has the focus clear of the bars */
 	}
 	.top {
 		position: sticky;
@@ -892,12 +943,20 @@
 	}
 	.stat > .label {
 		order: 2;
+	}
+	.label {
 		font-family: var(--display);
 		font-size: 0.68rem;
 		letter-spacing: 0.04em;
 		color: var(--muted);
 	}
+	.stat:first-child {
+		grid-template-columns: auto auto;
+		column-gap: 0.5rem;
+		align-items: center;
+	}
 	.hp {
+		grid-column: 1 / -1;
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
@@ -908,6 +967,7 @@
 		font-size: 1.2rem;
 	}
 	.temp {
+		order: 2;
 		font-size: 0.75rem;
 		color: var(--muted);
 	}
@@ -918,7 +978,7 @@
 	.notices {
 		padding: 0.5rem 0.75rem 0;
 	}
-	.sections {
+	.layout {
 		padding: 0.75rem 0.75rem 5rem;
 	}
 	section:not(.shown) {
@@ -926,6 +986,7 @@
 	}
 	section {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
 		align-content: start;
 	}
@@ -940,10 +1001,75 @@
 	.checks {
 		display: flex;
 		gap: 1.5rem;
+		margin-top: 0.5rem;
+	}
+	.check {
+		margin-left: 0.75rem;
+	}
+	/* One line per entry: the names of the columns stand above the first one only. */
+	.table .row {
+		display: grid;
+		gap: 0 0.4rem;
+		padding: 0;
+		border: 0;
+	}
+	.table .row > :global(.field > span) {
+		order: -1;
+		margin: 0;
+	}
+	.table .row:not(:first-of-type) > :global(.field > span) {
+		position: absolute;
+		clip-path: inset(50%);
+	}
+	.table .row > :global(.field > .source) {
+		display: none;
+	}
+	.table input[type='checkbox'] {
+		margin: 0.45rem 0;
+	}
+	.items .row {
+		grid-template-columns: minmax(0, 1fr) 2.75rem 2.25rem 3.25rem 1.75rem;
+	}
+	/* Two lines, the numbers to roll with at the end of the first. */
+	.attacks .row {
+		grid-template-columns: 3.5rem 2.25rem minmax(0, 1fr) 2.75rem 2.75rem 1.75rem;
+		padding-bottom: 0.5rem;
+	}
+	.attacks .row > .field:first-child {
+		grid-column: span 3;
+	}
+	.attacks .damage {
+		grid-column: span 2;
+	}
+	.attacks .remove {
+		grid-area: 1 / -2;
+	}
+	.table .remove {
+		min-width: 0;
+		padding: 0.4rem 0;
+	}
+	.class > :global(.field:not(.narrow)) {
+		flex-basis: 6rem;
+	}
+	.scores {
+		display: grid;
+		grid-template-columns: auto repeat(6, minmax(0, 1fr));
+		align-items: center;
+		gap: 0.25rem;
+		text-align: center;
+	}
+	.scores input {
+		width: 100%;
+		text-align: center;
+	}
+	.pairs {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 0 0.75rem;
 	}
 	.abilities {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
 		gap: 0.5rem;
 	}
 	.ability {
@@ -956,18 +1082,10 @@
 		margin: 0;
 		font-size: 0.75rem;
 	}
-	/* The score in a small box under the modifier, as on the printed sheet. */
+	/* The score in a small box, as on the printed sheet. */
 	.score {
 		border: 1px solid var(--rule-soft);
 		padding: 0 0.4rem;
-	}
-	.inputs {
-		display: flex;
-		gap: 0.35rem;
-	}
-	.ability .field input {
-		width: 2.5rem;
-		text-align: center;
 	}
 	.coins {
 		display: grid;
@@ -976,7 +1094,10 @@
 	.save {
 		display: flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.3rem;
+	}
+	.save > :global(.val) {
+		min-width: 2rem;
 	}
 	.equipment {
 		display: grid;
@@ -1014,7 +1135,8 @@
 		inset: auto 0 0;
 		height: var(--tabs-height);
 		display: grid;
-		grid-template-columns: repeat(6, 1fr);
+		grid-auto-flow: column;
+		z-index: 1;
 		background: var(--bg);
 		border-top: 1px solid var(--rule);
 		padding-bottom: env(safe-area-inset-bottom);
@@ -1022,7 +1144,7 @@
 	.tabs button {
 		border: 0;
 		border-top: 2px solid transparent;
-		padding: 0 0.25rem;
+		padding: 0;
 		font-family: var(--display);
 		font-size: 0.72rem;
 	}
@@ -1047,40 +1169,91 @@
 		font-size: 1.1rem;
 	}
 	@media (min-width: 900px) {
-		/* Abilities fill the first column and the other sections stack beside them, so no column stays half
-		   empty and combat stays at the top. The last row takes what is left over. */
-		.sections {
+		.top {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem 1rem;
+		}
+		.title {
+			flex: 1 1 22rem;
+		}
+		.stats {
+			margin: 0;
+			grid-template-columns: 2.4fr 1fr 1fr 1fr;
+			width: 32rem;
+		}
+		.layout {
 			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			grid-template-rows: repeat(4, auto) 1fr;
-			gap: 0.75rem;
+			grid-template-columns: 22rem minmax(0, 1fr);
+			grid-template-rows: auto 1fr;
+			gap: 0 0.75rem;
 			align-items: start;
-			padding-bottom: 1rem;
+			padding: 0 0.75rem 1rem;
 		}
-		section:not(.shown) {
-			display: grid;
+		.sections {
+			display: contents;
 		}
-		section[aria-label='Abilities'] {
-			grid-row: 1 / -1;
+		section {
+			grid-area: 2 / -2;
+			padding-top: 0.75rem;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+			align-items: start;
+		}
+		.table {
+			grid-column: 1 / -1;
+		}
+		.items .row {
+			grid-template-columns: minmax(0, 1fr) 4rem 3rem 3.5rem 1.75rem;
+		}
+		/* Stays in view, whatever the tabs show; scrolls on its own if the window is too low for it. */
+		.pinned {
+			grid-area: 1 / 1 / -1;
+			grid-template-columns: minmax(0, 1fr);
+			position: sticky;
+			top: var(--header);
+			max-height: calc(100dvh - var(--header));
+			overflow-y: auto;
+		}
+		.ability {
+			grid-template-columns: auto auto;
+			align-items: center;
+			padding-block: 0.4rem;
+		}
+		.ability h3,
+		.save {
+			grid-column: 1 / -1;
+		}
+		.skill {
+			padding: 0;
+			line-height: 1.2;
 		}
 		.tabs {
-			display: none;
+			position: sticky;
+			inset: var(--header) auto auto;
+			grid-area: 1 / -2;
+			height: 2.75rem;
+			border: 0;
+			border-bottom: 1px solid var(--rule);
+		}
+		.tabs button {
+			border: 0;
+			border-bottom: 2px solid transparent;
+			font-size: 0.85rem;
+		}
+		.tabs button[aria-pressed='true'] {
+			border-bottom-color: var(--accent);
 		}
 		:global(:root) {
 			--tabs-height: 0px;
 		}
-		.stats {
-			max-width: 40rem;
-		}
 	}
 	@media (min-width: 1200px) {
-		.sections {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-			grid-template-rows: repeat(3, auto) 1fr;
+		.layout {
+			grid-template-columns: 22rem repeat(2, minmax(0, 1fr));
 		}
-		section[aria-label='Notes'] {
-			grid-column: 3;
-			grid-row: 1 / -1;
+		.pinned[aria-label='Combat'] {
+			grid-column: 2;
 		}
 	}
 </style>

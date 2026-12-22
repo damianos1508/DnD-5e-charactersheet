@@ -80,6 +80,8 @@ select {
 textarea {
 	width: 100%;
 	resize: vertical;
+	field-sizing: content; /* as tall as its text */
+	min-height: 3.5rem;
 	border: 1px solid var(--rule);
 }
 
