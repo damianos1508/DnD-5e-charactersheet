@@ -75,6 +75,10 @@ public class SheetCalculator {
             if (!r.subraces().isEmpty()) {
                 warnings.add("Pick a subrace or version of " + r.name() + ": " + String.join(", ", r.subraces()));
             }
+            if (!r.chosenIncreases().isEmpty() && document.abilityScoreIncreases().isEmpty()) {
+                warnings.add("Enter the ability score increases you choose for " + r.name() + ", under Character: "
+                        + r.chosenIncreases());
+            }
         });
         if (document.classes().isEmpty()) {
             problems.add("Add a class");

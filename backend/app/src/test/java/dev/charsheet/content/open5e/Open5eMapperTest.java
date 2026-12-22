@@ -48,6 +48,8 @@ class Open5eMapperTest {
         assertThat(race("Human").abilityIncreases())
                 .isEqualTo(Arrays.stream(Ability.values()).collect(Collectors.toMap(Function.identity(), a -> 1)));
         assertThat(race("Half-Elf").abilityIncreases()).isEqualTo(Map.of(CHARISMA, 2));
+        assertThat(race("Half-Elf").chosenIncreases()).contains("two other ability scores of your choice");
+        assertThat(race("Human").chosenIncreases()).isEmpty();
     }
 
     @Test

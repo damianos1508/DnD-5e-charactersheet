@@ -38,6 +38,7 @@
 	let method = $state<Method>('standard');
 	let rolls = $state('');
 	let scores = $state<Partial<Record<Ability, number>>>({});
+	let increases = $state<Partial<Record<Ability, number | null>>>({}); // the ones the race leaves to the player
 	let background = $state<ContentRef | null>(null);
 	let armor = $state<ContentRef | null>(null);
 	let shield = $state(false);
@@ -61,6 +62,11 @@
 		step = to;
 		await tick();
 		heading?.focus(); // screen readers hear the new step instead of staying on the button
+	}
+
+	function chooseRace(next: ContentRef | null) {
+		race = next;
+		increases = {}; // they belong to the race before
 	}
 
 	function chooseMethod(next: Method) {
@@ -94,6 +100,9 @@
 				background,
 				classes: characterClass ? [{ characterClass, subclass, level: 1, hitPointRolls: [] }] : [],
 				abilityScores: scores,
+				abilityScoreIncreases: Object.fromEntries(
+					Object.entries(increases).filter(([, increase]) => increase)
+				),
 				savingThrowProficiencies: details?.savingThrows ?? [],
 				equipmentProficiencies: equipment,
 				otherWeapons,
@@ -145,11 +154,11 @@
 
 		{#if step === 0}
 			<label class="field"><span>Name</span><input bind:value={name} /></label>
-			<RefInput label="Race" type="RACE" bind:value={race} />
+			<RefInput label="Race" type="RACE" bind:value={() => race, chooseRace} />
 			<ContentInfo
 				type="RACE"
 				name={race?.name}
-				onpick={(picked: string) => (race = { name: picked, source: race?.source ?? null })}
+				onpick={(picked: string) => chooseRace({ name: picked, source: race?.source ?? null })}
 			/>
 		{:else if step === 1}
 			<RefInput label="Class" type="CLASS" bind:value={characterClass} />
@@ -221,6 +230,12 @@
 				<p>Still to assign: {leftOver(pool, assigned).join(', ') || 'nothing'}</p>
 			{/if}
 
+			{#await raceInfo then found}
+				{#if found?.chosenIncreases}
+					<p>{found.name}: {found.chosenIncreases} Enter what you choose beside the score.</p>
+				{/if}
+			{/await}
+
 			<div class="abilities">
 				{#each ABILITIES as ability (ability.key)}
 					<div class="ability">
@@ -245,14 +260,28 @@
 								{/each}
 							</select>
 						{/if}
-						{#await raceInfo then found}
-							{#if found?.abilityIncreases[ability.key]}
-								<small class="muted">
-									{signed(found.abilityIncreases[ability.key] ?? 0)}
-									{found.name}
-								</small>
-							{/if}
-						{/await}
+						<span class="increases">
+							{#await raceInfo then found}
+								{#if found?.abilityIncreases[ability.key]}
+									<small class="muted">
+										{signed(found.abilityIncreases[ability.key] ?? 0)}
+										race
+									</small>
+								{/if}
+								{#if found?.chosenIncreases}
+									<label>
+										+
+										<input
+											type="number"
+											min="0"
+											max="3"
+											aria-label="{ability.label} chosen increase"
+											bind:value={increases[ability.key]}
+										/>
+									</label>
+								{/if}
+							{/await}
+						</span>
 					</div>
 				{/each}
 			</div>
@@ -398,8 +427,18 @@
 		align-items: center;
 		gap: 0.5rem;
 	}
-	.ability small {
+	.ability small,
+	.increases label {
 		white-space: nowrap;
+	}
+	.increases {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.75rem;
+	}
+	.increases input {
+		width: 2.5rem;
 	}
 	.text {
 		white-space: pre-line;

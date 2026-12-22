@@ -98,6 +98,8 @@ export interface Race {
 	name: string;
 	speed: number;
 	abilityIncreases: Partial<Record<Ability, number>>;
+	/** The rule that lets the player choose increases; empty if all of them are fixed. */
+	chosenIncreases: string;
 	traits: Trait[];
 	/** Subraces, or the book versions of a race from Wikidot; the player picks one. */
 	subraces: string[];

@@ -18,6 +18,7 @@ import dev.charsheet.content.ContentProvider;
 import dev.charsheet.content.Item;
 import dev.charsheet.content.Race;
 import dev.charsheet.content.Subclass;
+import dev.charsheet.content.Trait;
 import dev.charsheet.rules.Ability;
 import dev.charsheet.rules.Armor;
 import dev.charsheet.rules.CharacterClass;
@@ -261,6 +262,20 @@ class SheetCalculatorTest {
                 "Pick a subrace or version of Elfling: High Elfling, Wood Elfling",
                 "Unknown subclass 'Banana Knight' of Bard, its features are not counted",
                 "Current hit points are above the maximum of 10");
+    }
+
+    @Test
+    void remindsOfIncreasesThePlayerChoosesUntilOneIsEntered() {
+        when(content.findRace("Halfling-ish")).thenReturn(Optional.of(new Race("Halfling-ish", 30, Map.of(),
+                List.of(new Trait("Ability Score Increase", "One ability score of your choice increases by 1.")),
+                List.of(), SRD)));
+        var bard = List.of(new ClassChoice(ref("Bard"), null, 1, List.of()));
+
+        assertThat(calculator.calculate(document(SHEET_SCORES, ref("Halfling-ish"), bard).build()).warnings())
+                .containsExactly("Enter the ability score increases you choose for Halfling-ish, under Character: "
+                        + "One ability score of your choice increases by 1.");
+        assertThat(calculator.calculate(document(SHEET_SCORES, ref("Halfling-ish"), bard)
+                .withIncrease(WISDOM, 1).build()).warnings()).isEmpty();
     }
 
     @Test
