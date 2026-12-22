@@ -145,6 +145,8 @@ To try this setup on your own computer first, add the redirect `http://localhost
 
 Keep the PDF export and Wikidot off on a public instance (see [Data sources and licences](#data-sources-and-licences)).
 
+An account holds up to 100 characters. Neither the app nor Caddy limits how many requests a visitor sends, so a flood of them can slow the server down or stop it. If you open the app to strangers, turn on the protection your hosting provider offers against this, or put a service with such a limit in front.
+
 ## Configuration
 
 All settings are in `.env`. `.env.example` explains them, and its values work on your own computer as they are.
