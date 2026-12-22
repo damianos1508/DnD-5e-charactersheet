@@ -43,6 +43,7 @@
 	let shield = $state(false);
 	let inventory = $state<InventoryLine[]>([]);
 	let error = $state.raw<unknown>(null);
+	let creating = $state(false); // a double click must not create two characters
 
 	// Only hints: without the server they are missing, as an await that fails would replace the whole page.
 	const raceInfo = $derived(race ? getRace(race.name).catch(() => null) : null);
@@ -81,6 +82,7 @@
 		b?.benefits.find((benefit) => benefit.name === 'Equipment')?.description;
 
 	async function finish() {
+		creating = true;
 		try {
 			error = null;
 			// Not classInfo, which stays null if the server was away when the class was picked.
@@ -108,6 +110,8 @@
 			await goto(resolve('/characters/[id]', { id }));
 		} catch (cause) {
 			error = cause;
+		} finally {
+			creating = false;
 		}
 	}
 </script>
@@ -311,7 +315,9 @@
 		{#if step < STEPS.length - 1}
 			<button type="button" class="primary" onclick={() => void go(step + 1)}>Next</button>
 		{:else}
-			<button type="button" class="primary" onclick={() => void finish()}>Create character</button>
+			<button type="button" class="primary" disabled={creating} onclick={() => void finish()}>
+				Create character
+			</button>
 		{/if}
 	</nav>
 </main>
