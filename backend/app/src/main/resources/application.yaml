@@ -13,6 +13,8 @@ spring:
     username: "${POSTGRES_USER}"
     password: "${POSTGRES_PASSWORD}"
 server:
+  # Without a login, nobody else on the network may reach the app; the image listens on every address of its container.
+  address: "${SERVER_ADDRESS:127.0.0.1}"
   # Not 8080, which other local services commonly occupy. Override with SERVER_PORT.
   port: 8081
   servlet:

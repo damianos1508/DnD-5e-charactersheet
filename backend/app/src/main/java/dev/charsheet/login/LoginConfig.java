@@ -1,5 +1,6 @@
 package dev.charsheet.login;
 
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,8 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.firewall.HttpFirewall;
+import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 /**
  * Login with Discord if this instance has a Discord application, otherwise none: then every character belongs to one
@@ -26,6 +29,7 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 class LoginConfig {
 
     private static final Logger LOG = LoggerFactory.getLogger(LoginConfig.class);
+    private static final Set<String> THIS_COMPUTER = Set.of("localhost", "127.0.0.1", "[::1]");
 
     @Bean
     @ConditionalOnExpression("!'${charsheet.login.discord-client-id:}'.isBlank()")
@@ -66,6 +70,17 @@ class LoginConfig {
             http.authorizeHttpRequests(requests -> requests.anyRequest().permitAll());
         }
         return http.build();
+    }
+
+    /**
+     * Without a login, the app answers only under the names of the computer it runs on. A page of another site could
+     * otherwise point its own name at 127.0.0.1 (DNS rebinding) and then read and change every character.
+     */
+    @Bean
+    HttpFirewall firewall(CurrentPlayer player) {
+        var firewall = new StrictHttpFirewall();
+        firewall.setAllowedHostnames(name -> player.loginEnabled() || THIS_COMPUTER.contains(name));
+        return firewall;
     }
 
     /** Back to the start page, which says so. The log tells a cancelled login from a wrong client secret. */

@@ -19,5 +19,7 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=backend /backend/app/target/charsheet-app-*.jar app.jar
 USER nobody
+# Which addresses of the computer reach the container is up to the ports in the Compose files.
+ENV SERVER_ADDRESS=0.0.0.0
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]

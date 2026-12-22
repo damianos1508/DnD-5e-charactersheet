@@ -241,6 +241,17 @@ class CharacterApiTest {
     }
 
     @Test
+    void withoutLoginAnswersOnlyUnderTheNamesOfThisComputer() {
+        for (String name : List.of("evil.example", "localhost.evil.example", "192.168.0.5")) {
+            assertThat(mvc.get().uri("http://" + name + ":8081/api/characters")).as(name)
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        for (String name : List.of("localhost", "127.0.0.1", "[::1]")) {
+            assertThat(mvc.get().uri("http://" + name + ":8081/api/characters")).as(name).hasStatusOk();
+        }
+    }
+
+    @Test
     void refusesWeightsThatTakeLongToAdd() {
         String line = "{\"inventory\": [{\"quantity\": 1, \"weight\": %s}]}";
         for (String weight : List.of("1e5000000", "1e-5000000", "1e2147483648")) {
