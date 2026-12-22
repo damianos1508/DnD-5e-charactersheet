@@ -1,5 +1,6 @@
 package dev.charsheet.login;
 
+import java.time.Duration;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,8 +16,10 @@ import org.springframework.security.oauth2.client.registration.InMemoryClientReg
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
@@ -65,7 +68,7 @@ class LoginConfig {
             http.authorizeHttpRequests(requests -> requests
                             .requestMatchers("/api/characters/**").authenticated()
                             .anyRequest().permitAll())
-                    .oauth2Login(login -> login.defaultSuccessUrl("/", true).failureHandler(failedLogin()));
+                    .oauth2Login(login -> login.successHandler(finishedLogin()).failureHandler(failedLogin()));
         } else {
             http.authorizeHttpRequests(requests -> requests.anyRequest().permitAll());
         }
@@ -81,6 +84,18 @@ class LoginConfig {
         var firewall = new StrictHttpFirewall();
         firewall.setAllowedHostnames(name -> player.loginEnabled() || THIS_COMPUTER.contains(name));
         return firewall;
+    }
+
+    /**
+     * To the start page. Only now does the session last a game evening without touching the sheet: one that merely
+     * started a login ends after the short timeout in application.yaml.
+     */
+    static AuthenticationSuccessHandler finishedLogin() {
+        var startPage = new SimpleUrlAuthenticationSuccessHandler("/");
+        return (request, response, authentication) -> {
+            request.getSession().setMaxInactiveInterval((int) Duration.ofHours(12).toSeconds());
+            startPage.onAuthenticationSuccess(request, response, authentication);
+        };
     }
 
     /** Back to the start page, which says so. The log tells a cancelled login from a wrong client secret. */

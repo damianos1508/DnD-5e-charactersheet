@@ -23,6 +23,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
@@ -112,6 +114,17 @@ class LoginApiTest {
                 .param("state", UriUtils.decode(state, StandardCharsets.UTF_8))).hasRedirectedUrl("/?login=failed");
 
         assertThat(log).contains("nice try FORGED");
+    }
+
+    @Test
+    void aFinishedLoginLastsAGameEvening() throws Exception {
+        var request = new MockHttpServletRequest();
+        var response = new MockHttpServletResponse();
+
+        LoginConfig.finishedLogin().onAuthenticationSuccess(request, response, null);
+
+        assertThat(request.getSession().getMaxInactiveInterval()).isEqualTo(12 * 60 * 60);
+        assertThat(response.getRedirectedUrl()).isEqualTo("/");
     }
 
     @Test
