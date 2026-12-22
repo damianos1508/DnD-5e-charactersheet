@@ -4,7 +4,7 @@ Date: 2026-12-21. Status: accepted
 
 ## Context
 
-The first version of the sheet used rounded cards with filled backgrounds and looked like any web app. The student asked for something more natural and closer to the game, and named what to leave out: purple or neon gradients, glow, glass and blur, rounded cards with soft shadows, a kicker line above titles, emoji, icon tiles, gradient text, bouncing, elastic, zooming or spinning motion, decorative particles, mouse effects, and monospace as a costume for body text. The project already rules out parchment textures and ornate frames. The colours stay.
+The first version of the sheet used rounded cards with filled backgrounds and looked like any web app. It should look more natural and closer to the game, without the usual decoration: purple or neon gradients, glow, glass and blur, rounded cards with soft shadows, a kicker line above titles, emoji, icon tiles, gradient text, bouncing, elastic, zooming or spinning motion, decorative particles, mouse effects, and monospace as a costume for body text. The project already rules out parchment textures and ornate frames. The colours stay.
 
 ## Decisions
 

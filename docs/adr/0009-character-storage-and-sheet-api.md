@@ -24,4 +24,3 @@ M3 adds characters: the player's input must be stored, and the frontend needs ev
 
 - A shield adds 2 as an `ADD` modifier. Inventory items without a weight count as 0 lb with a warning.
 - There is no login and no limit on document size yet. Both come with M6, before the public demo.
-- Deleting characters is the student's task of this part.

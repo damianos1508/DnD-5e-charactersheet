@@ -10,7 +10,7 @@ M6 left two gaps: the app sends no Content Security Policy, and browsers keep no
 
 **SvelteKit writes the CSP into `index.html` as a meta tag.** It adds the hash of its inline start script at each build, so the policy always fits. Scripts, styles, images, fonts and requests may come from the app's own origin only; plugins (`object-src`) are refused, and `<base>` and forms may only point to the app itself. Rejected: the CSP as a header from Spring Boot, which would cover every answer, but needs the hash handed from the frontend build to the backend, or inline scripts allowed altogether, which takes most of the protection away. In development, SvelteKit sends the same policy as a header and allows inline styles, which Vite needs.
 
-**No inline styles and no `data:` images.** The one inline style, of the wrapper in `app.html`, moved to `app.css`; the favicon is a file in `static/` instead of being embedded by Vite. So the policy needs no exceptions.
+**No inline styles and no `data:` images.** The one inline style, of the wrapper in `app.html`, moved to `app.css`; the favicon is a file in `static/` instead of being embedded by Vite. One exception remains, allowed by its hash: the inline style with which SvelteKit hides its announcer of page changes for screen readers.
 
 **Being framed by other sites stays refused by Spring Security's `X-Frame-Options: DENY`.** A meta tag cannot carry `frame-ancestors`.
 
