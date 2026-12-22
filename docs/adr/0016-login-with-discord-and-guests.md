@@ -27,7 +27,7 @@ M6 brings the public demo. The project requires a login with Discord, and every 
 - A read-only sample character: less to try, and a sample to maintain.
 - A button to adopt the characters after the login: safer on a shared computer, but one more step.
 
-**Request bodies are limited to 64 KB.** A character document has a few kilobytes; a test character with three classes has 1.4 KB. Larger bodies are refused with 413 before they are read, bodies without a stated length with 411. The limit also protects the calculation, which guests can call.
+**Request bodies are limited to 64 KB.** A character document has a few kilobytes; a test character with three classes has 1.4 KB. Larger bodies are refused with 413 before they are read, bodies without a stated length with 411. The limit also protects the calculation, which guests can call. Size alone is not enough for that: a weight such as `1e600000000` is short, but adding to it takes minutes, so weights with more than 100 zeros or decimal places are refused.
 
 ## Consequences
 

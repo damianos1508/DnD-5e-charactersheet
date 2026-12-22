@@ -228,6 +228,17 @@ class CharacterApiTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(HttpStatus.LENGTH_REQUIRED);
     }
 
+    @Test
+    void refusesWeightsThatTakeLongToAdd() {
+        String line = "{\"inventory\": [{\"quantity\": 1, \"weight\": %s}]}";
+        for (String weight : List.of("1e5000000", "1e-5000000", "1e2147483648")) {
+            assertThat(post("/api/sheet", line.formatted(weight))).as(weight).hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat(post("/api/characters", line.formatted(weight))).as(weight).hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        assertThat(post("/api/characters", line.formatted("1.5e-7")))
+                .as("a small number as JavaScript writes it").hasStatus(HttpStatus.CREATED);
+    }
+
     private MvcTestResult post(String uri, String body) {
         return mvc.post().uri(uri).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
