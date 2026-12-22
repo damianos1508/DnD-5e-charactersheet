@@ -233,6 +233,14 @@ class CharacterApiTest {
     }
 
     @Test
+    void refusesTextsTheDatabaseCannotStore() {
+        String nul = "{\"name\": \"Thorn\", \"notes\": \"a\\u0000b\"}";
+        assertThat(post("/api/characters", nul)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/characters", nul.replace("notes", "player"))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/content/spells?name={name}", "a\0b")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void refusesWeightsThatTakeLongToAdd() {
         String line = "{\"inventory\": [{\"quantity\": 1, \"weight\": %s}]}";
         for (String weight : List.of("1e5000000", "1e-5000000", "1e2147483648")) {
