@@ -9,7 +9,9 @@ let requests: string[];
 
 const THORN = { id: 'thorn', name: 'Thorn', updatedAt: '2026-12-21T10:00:00Z' };
 const BRIAR = { id: 'briar', name: 'Briar', updatedAt: '2026-12-21T11:00:00Z' };
-const ALICE = { loginEnabled: true, name: 'Alice' };
+const ALICE = { loginEnabled: true, id: 'discord:1', name: 'Alice' };
+/** Someone else: Discord's display names are not unique. */
+const OTHER_ALICE = { ...ALICE, id: 'discord:2' };
 
 function answer(url: string, init?: RequestInit): Response {
 	if (server === null) {
@@ -132,13 +134,13 @@ describe('offline copies', () => {
 
 	it('are forgotten when someone else logs in, or the player logs out', async () => {
 		await list((await load()).api);
-		server = { me: { loginEnabled: true, name: 'Bob' }, characters: [] };
+		server = { me: OTHER_ALICE, characters: [] };
 
 		const { api, offline } = await load();
 		await api.me();
 		expect(await offline.copies()).toEqual([]);
 
-		await list((await load()).api); // Bob's own characters: none
+		await list((await load()).api); // the other Alice's own characters: none
 		server = { me: ALICE, characters: [THORN] };
 		const again = await load();
 		await list(again.api);

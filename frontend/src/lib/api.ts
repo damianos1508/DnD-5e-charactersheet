@@ -297,9 +297,11 @@ async function checked(response: Promise<Response>): Promise<Response> {
 	return answer;
 }
 
-/** Whether this instance has a login, and the name of the player if one is logged in. */
+/** Whether this instance has a login, and who is logged in; for a guest, id and name are null. */
 export interface Me {
 	loginEnabled: boolean;
+	/** Tells players apart, as display names are not unique. */
+	id: string | null;
 	name: string | null;
 }
 
@@ -310,7 +312,7 @@ export async function me(): Promise<Me> {
 	who ??= orOffline(
 		async () => {
 			const answer = (await (await checked(request('/api/me'))).json()) as Me;
-			if ((await offline.lastMe())?.name !== answer.name) {
+			if ((await offline.lastMe())?.id !== answer.id) {
 				await offline.forgetAll(); // someone else, or a guest who just logged in
 			}
 			await offline.rememberMe(answer);

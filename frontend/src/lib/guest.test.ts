@@ -33,7 +33,7 @@ async function load(me: Me) {
 	return import('./api');
 }
 
-const GUEST = { loginEnabled: true, name: null };
+const GUEST = { loginEnabled: true, id: null, name: null };
 
 describe('guest mode', () => {
 	beforeEach(() => {
@@ -67,7 +67,7 @@ describe('guest mode', () => {
 		await asGuest.createCharacter({ name: 'Thorn' });
 		await asGuest.createCharacter({ name: 'Briar' });
 
-		const loggedIn = await load({ loginEnabled: true, name: 'Alice' });
+		const loggedIn = await load({ loginEnabled: true, id: 'discord:1', name: 'Alice' });
 		await loggedIn.me();
 
 		expect(created.map((body) => (JSON.parse(body) as { name: string }).name).sort()).toEqual([
@@ -84,14 +84,14 @@ describe('guest mode', () => {
 		await expect(
 			api.saveCharacter(id, JSON.stringify({ name: 'Thorn', backstory: 'x'.repeat(70_000) }))
 		).rejects.toThrow();
-		const loggedIn = await load({ loginEnabled: true, name: 'Alice' });
+		const loggedIn = await load({ loginEnabled: true, id: 'discord:1', name: 'Alice' });
 		await loggedIn.me(); // so the takeover cannot get stuck on a character the server refuses
 
 		expect(created).toHaveLength(1);
 	});
 
 	it('stores on the server where there is no login', async () => {
-		const api = await load({ loginEnabled: false, name: null });
+		const api = await load({ loginEnabled: false, id: 'local', name: null });
 
 		expect(await api.createCharacter({ name: 'Thorn' })).toEqual({ id: 'server-1' });
 		expect(items.size).toBe(0);

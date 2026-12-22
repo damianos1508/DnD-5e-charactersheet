@@ -209,7 +209,7 @@ class CharacterApiTest {
     @Test
     void withoutLoginEverythingBelongsToTheLocalPlayerAndWritesNeedTheCsrfToken() {
         assertThat(mvc.get().uri("/api/me")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
-                {"loginEnabled": false, "name": null}
+                {"loginEnabled": false, "id": "local", "name": null}
                 """);
         assertThat(mvc.post().uri("/api/characters").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .hasStatus(HttpStatus.FORBIDDEN);

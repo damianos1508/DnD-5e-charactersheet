@@ -65,7 +65,7 @@ class LoginApiTest {
     void guestsCalculateAndSearchButStoreNothingOnTheServer() {
         MvcTestResult me = mvc.get().uri("/api/me").exchange();
         assertThat(me).hasStatusOk().bodyJson().isLenientlyEqualTo("""
-                {"loginEnabled": true, "name": null}
+                {"loginEnabled": true, "id": null, "name": null}
                 """);
         // The token cookie for writing requests, also for guests.
         assertThat(me.getResponse().getHeader(HttpHeaders.SET_COOKIE)).startsWith("XSRF-TOKEN=");
@@ -116,6 +116,8 @@ class LoginApiTest {
         assertThat(mvc.get().uri("/api/me").with(ALICE)).bodyJson().extractingPath("$.name")
                 .isEqualTo("Alice the Bold");
         assertThat(mvc.get().uri("/api/me").with(BOB)).bodyJson().extractingPath("$.name").isEqualTo("bob");
+        assertThat(mvc.get().uri("/api/me").with(BOB)).bodyJson().extractingPath("$.id").as("names are not unique")
+                .isEqualTo("discord:1002");
         assertThat(mvc.post().uri("/logout").with(ALICE)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(mvc.post().uri("/logout").with(ALICE).with(csrfToken())).hasStatus(HttpStatus.OK);
     }

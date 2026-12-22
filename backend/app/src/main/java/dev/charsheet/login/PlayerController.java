@@ -7,8 +7,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class PlayerController {
 
-    /** Whether this instance has a login, and the name of the player if one is logged in. */
-    record Me(boolean loginEnabled, String name) {
+    /**
+     * Whether this instance has a login, and who is logged in. The ID tells players apart, because Discord's display
+     * names are not unique; it is null for a guest.
+     */
+    record Me(boolean loginEnabled, String id, String name) {
     }
 
     private final CurrentPlayer player;
@@ -21,6 +24,6 @@ class PlayerController {
     @GetMapping("/api/me")
     Me me(CsrfToken csrf) {
         csrf.getToken();
-        return new Me(player.loginEnabled(), player.name().orElse(null));
+        return new Me(player.loginEnabled(), player.id().orElse(null), player.name().orElse(null));
     }
 }
