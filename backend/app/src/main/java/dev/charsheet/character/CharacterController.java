@@ -22,6 +22,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 class CharacterController {
 
+    /** Of one account, so that nobody can fill the disk of a server (ADR 16). */
+    static final int MAX_CHARACTERS = 100;
+
     private final CharacterRepository characters;
     private final SheetCalculator calculator;
     private final CurrentPlayer player;
@@ -37,8 +40,12 @@ class CharacterController {
         return characters.findAll(player.owner());
     }
 
+    // synchronized, so that requests at the same time cannot all count before the first of them is stored.
     @PostMapping("/api/characters")
-    ResponseEntity<CharacterSummary> create(@RequestBody CharacterDocument document) {
+    synchronized ResponseEntity<CharacterSummary> create(@RequestBody CharacterDocument document) {
+        if (player.loginEnabled() && characters.findAll(player.owner()).size() >= MAX_CHARACTERS) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
         CharacterSummary created = characters.create(player.owner(), document);
         return ResponseEntity.created(URI.create("/api/characters/" + created.id())).body(created);
     }

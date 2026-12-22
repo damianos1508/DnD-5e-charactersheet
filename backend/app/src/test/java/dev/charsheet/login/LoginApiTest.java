@@ -50,6 +50,7 @@ class LoginApiTest {
 
     private static final RequestPostProcessor ALICE = player("1001", "alice", "Alice the Bold");
     private static final RequestPostProcessor BOB = player("1002", "bob", null);
+    private static final RequestPostProcessor CAROL = player("1003", "carol", null);
 
     @Autowired
     private WebApplicationContext context;
@@ -111,6 +112,18 @@ class LoginApiTest {
                 .param("state", UriUtils.decode(state, StandardCharsets.UTF_8))).hasRedirectedUrl("/?login=failed");
 
         assertThat(log).contains("nice try FORGED");
+    }
+
+    @Test
+    void anAccountHoldsAHundredCharacters() {
+        String first = post("/api/characters", "{}", CAROL).getResponse().getHeader(HttpHeaders.LOCATION);
+        for (int i = 1; i < 100; i++) {
+            assertThat(post("/api/characters", "{}", CAROL)).hasStatus(HttpStatus.CREATED);
+        }
+
+        assertThat(post("/api/characters", "{}", CAROL)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(mvc.delete().uri(first).with(CAROL).with(csrfToken())).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(post("/api/characters", "{}", CAROL)).as("after deleting one").hasStatus(HttpStatus.CREATED);
     }
 
     @Test

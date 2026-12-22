@@ -281,6 +281,9 @@ export class LoggedOutError extends Error {}
 /** The server does not accept what was sent, so sending the same again does not help. */
 export class RefusedError extends Error {}
 
+/** The account holds as many characters as the server allows. */
+export class FullError extends RefusedError {}
+
 /** No answer from the server: no network, or no app behind the proxy while it is updated. */
 export class OfflineError extends Error {}
 
@@ -319,6 +322,9 @@ async function checked(response: Promise<Response>): Promise<Response> {
 	const answer = await response;
 	if (answer.status === 401) {
 		throw new LoggedOutError();
+	}
+	if (answer.status === 409) {
+		throw new FullError();
 	}
 	if ([400, 413, 422].includes(answer.status)) {
 		throw new RefusedError(`${answer.status} ${answer.url}`);

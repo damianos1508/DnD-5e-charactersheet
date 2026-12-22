@@ -112,25 +112,35 @@ describe('guest mode', () => {
 
 	it('leaves a character the server refuses in the browser, and still moves the others', async () => {
 		const asGuest = await load(GUEST);
-		for (const name of ['Thorn', 'Broken', 'Briar']) {
+		for (const name of ['Thorn', 'Broken', 'OneTooMany', 'Briar']) {
 			await asGuest.createCharacter({ name });
 		}
-		refusals = { Broken: 400 };
+		refusals = { Broken: 400, OneTooMany: 409 };
 
 		await (await load(ALICE)).me();
 
 		expect(created).toHaveLength(2);
-		expect(await (await load(GUEST)).listCharacters()).toMatchObject([{ name: 'Broken' }]);
+		const left = await (await load(GUEST)).listCharacters();
+		expect(left.map(({ name }) => name).sort()).toEqual(['Broken', 'OneTooMany']);
 	});
 
 	it('tells why a character was not created', async () => {
-		refusals = { NoSession: 401, BadNumber: 400, TooLarge: 413, NoServer: 503, Crash: 500 };
+		refusals = {
+			NoSession: 401,
+			Full: 409,
+			BadNumber: 400,
+			TooLarge: 413,
+			NoServer: 503,
+			Crash: 500
+		};
 		const api = await load(ALICE);
 		const failure = (name: string) =>
 			api.createCharacter({ name }).catch((error: unknown) => error);
 
 		expect(await failure('NoSession')).toBeInstanceOf(api.LoggedOutError);
+		expect(await failure('Full')).toBeInstanceOf(api.FullError);
 		expect(await failure('BadNumber')).toBeInstanceOf(api.RefusedError);
+		expect(await failure('BadNumber')).not.toBeInstanceOf(api.FullError);
 		expect(await failure('TooLarge')).toBeInstanceOf(api.RefusedError);
 		expect(await failure('NoServer')).toBeInstanceOf(api.OfflineError);
 		const crash = await failure('Crash');
