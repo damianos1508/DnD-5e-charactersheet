@@ -1,0 +1,123 @@
+{
+  "about": "Invented content. PdfValuesTest and features.test.ts both read this file, so the PDF and the sheet keep listing the same features (ADR 22).",
+  "document": {
+    "race": { "name": "Pebblefolk", "source": null },
+    "background": { "name": "Lantern Keeper", "source": null },
+    "classes": [
+      {
+        "characterClass": { "name": "Lamplighter", "source": null },
+        "subclass": { "name": "Wick Warden", "source": null },
+        "level": 3,
+        "hitPointRolls": []
+      },
+      {
+        "characterClass": { "name": "Tidecaller", "source": null },
+        "subclass": null,
+        "level": 1,
+        "hitPointRolls": []
+      }
+    ],
+    "abilityScores": {
+      "STRENGTH": 10,
+      "DEXTERITY": 10,
+      "CONSTITUTION": 10,
+      "INTELLIGENCE": 10,
+      "WISDOM": 10,
+      "CHARISMA": 10
+    }
+  },
+  "classes": [
+    {
+      "characterClass": {
+        "name": "Lamplighter",
+        "hitDie": 8,
+        "spellcastingAbility": null,
+        "progression": "NONE",
+        "multiclassRequirement": []
+      },
+      "savingThrows": [],
+      "proficiencies": "",
+      "equipment": "",
+      "features": [
+        { "name": "Bright Step", "description": "Gained exactly at the level.", "levels": [3] },
+        { "name": "Steady Flame", "description": "Grows later, levels unsorted.", "levels": [9, 2] },
+        { "name": "First Spark", "description": "Listed after later ones.", "levels": [1] },
+        { "name": "Beacon", "description": "One level too high.", "levels": [4] },
+        { "name": "Lamp Oil", "description": "Belongs to no level.", "levels": [] },
+        { "name": "Second Spark", "description": "Keeps its place after the first.", "levels": [1] }
+      ],
+      "attribution": { "source": "test", "licenseNote": "invented", "fetchedAt": "2026-01-01T00:00:00Z" }
+    },
+    {
+      "characterClass": {
+        "name": "Tidecaller",
+        "hitDie": 6,
+        "spellcastingAbility": null,
+        "progression": "NONE",
+        "multiclassRequirement": []
+      },
+      "savingThrows": [],
+      "proficiencies": "",
+      "equipment": "",
+      "features": [
+        { "name": "Low Tide", "description": "The level of this class counts.", "levels": [1] },
+        { "name": "High Tide", "description": "Not the level of the character.", "levels": [2] }
+      ],
+      "attribution": { "source": "test", "licenseNote": "invented", "fetchedAt": "2026-01-01T00:00:00Z" }
+    }
+  ],
+  "subclasses": [
+    {
+      "name": "Wick Warden",
+      "className": "Lamplighter",
+      "features": [
+        { "name": "Warding Glow", "description": "By the level of its class.", "levels": [3] },
+        { "name": "Endless Wick", "description": "Later.", "levels": [7] }
+      ],
+      "spellcastingAbility": null,
+      "attribution": { "source": "test", "licenseNote": "invented", "fetchedAt": "2026-01-01T00:00:00Z" }
+    }
+  ],
+  "races": [
+    {
+      "name": "Pebblefolk",
+      "speed": 25,
+      "abilityIncreases": {},
+      "traits": [
+        { "name": "Ability Score Increase", "description": "Left out." },
+        { "name": "Age", "description": "Left out." },
+        { "name": "Alignment", "description": "Left out." },
+        { "name": "Size", "description": "Left out." },
+        { "name": "Speed", "description": "Left out." },
+        { "name": "Languages", "description": "Left out." },
+        { "name": "Stone Nap", "description": "Listed." }
+      ],
+      "subraces": [],
+      "attribution": { "source": "test", "licenseNote": "invented", "fetchedAt": "2026-01-01T00:00:00Z" }
+    }
+  ],
+  "backgrounds": [
+    {
+      "name": "Lantern Keeper",
+      "description": "",
+      "benefits": [
+        { "name": "Skill Proficiencies", "description": "Left out." },
+        { "name": "Tool Proficiencies", "description": "Left out." },
+        { "name": "Equipment", "description": "Left out." },
+        { "name": "Suggested Characteristics", "description": "Left out." },
+        { "name": "Safe Harbor", "description": "Listed." }
+      ],
+      "attribution": { "source": "test", "licenseNote": "invented", "fetchedAt": "2026-01-01T00:00:00Z" }
+    }
+  ],
+  "features": [
+    "Lamplighter 1: First Spark",
+    "Lamplighter 1: Second Spark",
+    "Lamplighter 2: Steady Flame",
+    "Lamplighter 3: Bright Step",
+    "Wick Warden 3: Warding Glow",
+    "Tidecaller 1: Low Tide",
+    "Lantern Keeper: Safe Harbor"
+  ],
+  "raceTraits": ["Stone Nap"]
+}

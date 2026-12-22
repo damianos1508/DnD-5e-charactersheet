@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Value } from './api';
-import { explain, parseNumbers, plainText, signed, toggle } from './format';
+import { explain, parseNumbers, plainText, signed, sourceNotes, toggle } from './format';
 
 const value = (total: number, ...parts: [string, number][]): Value => ({
 	total,
@@ -75,5 +75,16 @@ describe('plainText', () => {
 		expect(
 			plainText('Roll:\n\n| # | Behavior |\r\n|---|---|\r\n| 1 | Sleeps |\n| 2-6 | | \nEnd')
 		).toBe('Roll:\n\n# · Behavior\r\n1 · Sleeps\n2-6 · \nEnd');
+	});
+});
+
+describe('sourceNotes', () => {
+	const from = (source: string, licenseNote: string) => sourceNotes({ source, licenseNote });
+
+	it('names the book of Wikidot content and warns of playtest material', () => {
+		expect(from('open5e', 'SRD 5.1, CC-BY-4.0')).toEqual([]);
+		expect(from('wikidot', 'My Book, via a wiki')).toEqual(['From My Book, via a wiki.']);
+		expect(from('wikidot', 'via a wiki')).toEqual(['Taken via a wiki.']);
+		expect(from('wikidot', 'Unearthed Arcana 12, via a wiki')).toHaveLength(2);
 	});
 });

@@ -8,6 +8,7 @@ A web app to create and keep Dungeons & Dragons 5e characters (2014 rules, multi
 - **See where a number comes from:** a click on a value explains it, such as 27 hit points = Cleric 18 + Constitution 6 + Dwarven Toughness 3.
 - **Search the rules content:** races, classes, subclasses, spells and items of the SRD 5.1, the part of the official rules that is free to use. It is smaller than the books, with one subclass per class for example.
 - **Look up your spells:** sorted from cantrips to 9th level; a tap opens casting time, range, duration and the effect.
+- **Look up your features:** what class, subclass, race and background give you up to your level; a tap opens the text.
 - **Get told what does not add up:** armor without proficiency, a missing subrace, more hit points than the maximum.
 - **Take it to the table:** made for the phone first, installable, and readable without a connection.
 - **Alone or with others:** without a login on your own computer, or on a server, where players log in with Discord and can use their phones.

@@ -35,7 +35,7 @@ final class PdfValues {
     static final String CHECKED = "true";
 
     // Race traits the sheet shows as numbers elsewhere, and background benefits that are proficiencies or equipment:
-    // neither belongs in a list of features.
+    // neither belongs in a list of features. The sheet in the browser has the same rules in features.ts (ADR 22).
     private static final Set<String> NOT_FEATURES = Set.of("Ability Score Increase", "Age", "Alignment", "Size",
             "Speed", "Equipment", "Languages", "Skill Proficiencies", "Tool Proficiencies",
             "Suggested Characteristics");

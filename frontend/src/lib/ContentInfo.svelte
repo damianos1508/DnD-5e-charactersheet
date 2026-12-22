@@ -7,10 +7,9 @@
 		getItem,
 		getRace,
 		getSpell,
-		type Ability,
-		type Attribution
+		type Ability
 	} from './api';
-	import { plainText, signed } from './format';
+	import { plainText, signed, sourceNotes } from './format';
 
 	let {
 		type,
@@ -28,22 +27,6 @@
 		texts: { title: string; text: string }[];
 		choices?: string[];
 		notes?: string[];
-	}
-
-	/** Wikidot content is not openly licensed and may be playtest material, so the player is told. */
-	function notes(attribution: Attribution): string[] {
-		if (attribution.source !== 'wikidot') {
-			return [];
-		}
-		return [
-			// A page without a book line has a note that starts with "via".
-			`${attribution.licenseNote.startsWith('via') ? 'Taken' : 'From'} ${attribution.licenseNote}.`,
-			...(attribution.licenseNote.startsWith('Unearthed Arcana')
-				? [
-						'Unearthed Arcana is playtest material that never became final. Ask your DM before you use it.'
-					]
-				: [])
-		];
 	}
 
 	const abilityName = (ability: Ability) =>
@@ -66,7 +49,7 @@
 						],
 						texts: race.traits.map((t) => ({ title: t.name, text: t.description })),
 						choices: race.subraces,
-						notes: notes(race.attribution)
+						notes: sourceNotes(race.attribution)
 					}
 				);
 			}
@@ -88,7 +71,7 @@
 								.filter((f) => f.levels.includes(1))
 								.map((f) => ({ title: `${f.name} (level 1)`, text: f.description }))
 						],
-						notes: notes(details.attribution)
+						notes: sourceNotes(details.attribution)
 					}
 				);
 			}
@@ -101,7 +84,7 @@
 							{ title: 'Description', text: background.description },
 							...background.benefits.map((b) => ({ title: b.name, text: b.description }))
 						],
-						notes: notes(background.attribution)
+						notes: sourceNotes(background.attribution)
 					}
 				);
 			}
@@ -146,7 +129,7 @@
 								? [{ title: 'At higher levels', text: spell.higherLevels }]
 								: [])
 						],
-						notes: notes(spell.attribution)
+						notes: sourceNotes(spell.attribution)
 					}
 				);
 			}

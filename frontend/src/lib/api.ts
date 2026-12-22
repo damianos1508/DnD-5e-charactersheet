@@ -89,6 +89,11 @@ export interface Trait {
 	description: string;
 }
 
+/** With the class levels at which it is gained or improves. */
+export interface Feature extends Trait {
+	levels: number[];
+}
+
 export interface Race {
 	name: string;
 	speed: number;
@@ -104,7 +109,13 @@ export interface ClassDetails {
 	savingThrows: Ability[];
 	proficiencies: string;
 	equipment: string;
-	features: { name: string; description: string; levels: number[] }[];
+	features: Feature[];
+	attribution: Attribution;
+}
+
+export interface Subclass {
+	name: string;
+	features: Feature[];
 	attribution: Attribution;
 }
 
@@ -465,7 +476,11 @@ async function keepCopies(list: CharacterSummary[]) {
 				if (document !== null) {
 					const calculation = await calculate(JSON.stringify(document));
 					await offline.keep({ ...summary, document, calculation });
-					await Promise.all(document.spells.map(({ name }) => getSpell(name))); // keeps them too
+					// Asking for the texts keeps them too.
+					await Promise.all([
+						...document.spells.map(({ name }) => getSpell(name)),
+						...featureSources(document).map(({ details }) => details)
+					]);
 				}
 			} catch (error) {
 				if (error instanceof OfflineError) {
@@ -580,42 +595,80 @@ export async function searchContent(
 }
 
 /** Null if there is no such entry, for example a name the player made up. */
-async function details<T>(path: string, name: string): Promise<T | null> {
-	const answer = await request(`/api/content/${path}?${new URLSearchParams({ name })}`);
+async function details<T>(path: string, params: Record<string, string>): Promise<T | null> {
+	const answer = await request(`/api/content/${path}?${new URLSearchParams(params)}`);
 	return answer.status === 404
 		? null
 		: ((await checked(Promise.resolve(answer))).json() as Promise<T>);
 }
 
-export const getRace = (name: string) => details<Race>('races', name);
-export const getClass = (name: string) => details<ClassDetails>('classes', name);
-export const getBackground = (name: string) => details<Background>('backgrounds', name);
-export const getItem = (name: string) => details<Item>('items', name);
+const asked = new Map<string, Promise<unknown>>();
 
-const spells = new Map<string, Promise<Spell | null>>();
-
-/** Asked once per page load. Without the server, the spell this browser kept. */
-export function getSpell(name: string): Promise<Spell | null> {
-	const asked =
-		spells.get(name) ??
+/** Asked once per page load. Without the server, what this browser kept under the kind and the names. */
+function keptDetails<T>(
+	kind: string,
+	path: string,
+	params: Record<string, string>
+): Promise<T | null> {
+	const key = [kind, ...Object.values(params).map(encodeURIComponent)].join('/');
+	const asking =
+		(asked.get(key) as Promise<T | null> | undefined) ??
 		orOffline(
 			async () => {
-				const spell = await details<Spell>('spells', name);
-				if (spell !== null) {
-					await offline.keepSpell(name, spell);
+				const entry = await details<T>(path, params);
+				if (entry !== null) {
+					await offline.keepContent(key, entry);
 				}
-				return spell;
+				return entry;
 			},
 			async () => {
-				spells.delete(name); // ask again next time
-				const kept = await offline.spell(name);
+				asked.delete(key); // ask again next time
+				const kept = await offline.content<T>(key);
 				if (kept === null) {
 					throw new OfflineError();
 				}
 				return kept;
 			}
 		);
-	spells.set(name, asked);
-	asked.catch(() => spells.delete(name));
-	return asked;
+	asked.set(key, asking);
+	asking.catch(() => asked.delete(key));
+	return asking;
+}
+
+export const getItem = (name: string) => details<Item>('items', { name });
+export const getSpell = (name: string) => keptDetails<Spell>('spell', 'spells', { name });
+export const getRace = (name: string) => keptDetails<Race>('race', 'races', { name });
+export const getClass = (name: string) => keptDetails<ClassDetails>('class', 'classes', { name });
+export const getSubclass = (forClass: string, name: string) =>
+	keptDetails<Subclass>('subclass', 'subclasses', { forClass, name });
+export const getBackground = (name: string) =>
+	keptDetails<Background>('background', 'backgrounds', { name });
+
+/** Something that gives the character features. Its details are null if the rules content does not know it. */
+export interface FeatureSource {
+	name: string;
+	/** The level in the class, for a class or subclass. */
+	level?: number;
+	details: Promise<ClassDetails | Subclass | Race | Background | null>;
+}
+
+/** Each class followed by its subclass, then race and background. */
+export function featureSources({ classes, race, background }: CharacterDocument): FeatureSource[] {
+	const sources: FeatureSource[] = [];
+	for (const { characterClass, subclass, level } of classes) {
+		if (characterClass) {
+			const { name } = characterClass;
+			sources.push({ name, level, details: getClass(name) });
+			if (subclass) {
+				sources.push({ name: subclass.name, level, details: getSubclass(name, subclass.name) });
+			}
+		}
+	}
+	if (race) {
+		sources.push({ name: race.name, details: getRace(race.name) });
+	}
+	if (background) {
+		sources.push({ name: background.name, details: getBackground(background.name) });
+	}
+	return sources;
 }

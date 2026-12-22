@@ -1,4 +1,4 @@
-import type { Value } from './api';
+import type { Attribution, Value } from './api';
 
 const MINUS = '−';
 
@@ -41,6 +41,22 @@ export function plainText(text: string): string {
 		.replace(/^\| *(.*?) *\| *(?=\r?$)/gm, (_, row: string) => row.replace(/ *\| */g, ' · '))
 		.replace(/^\* /gm, '• ')
 		.replaceAll('*', '');
+}
+
+/** Wikidot content is not openly licensed and may be playtest material, so the player is told. */
+export function sourceNotes(attribution: Attribution): string[] {
+	if (attribution.source !== 'wikidot') {
+		return [];
+	}
+	return [
+		// A page without a book line has a note that starts with "via".
+		`${attribution.licenseNote.startsWith('via') ? 'Taken' : 'From'} ${attribution.licenseNote}.`,
+		...(attribution.licenseNote.startsWith('Unearthed Arcana')
+			? [
+					'Unearthed Arcana is playtest material that never became final. Ask your DM before you use it.'
+				]
+			: [])
+	];
 }
 
 /** "5, 3 7" → [5, 3, 7]; anything that is not a whole number is dropped. */

@@ -14,6 +14,7 @@ const ALICE = { loginEnabled: true, id: 'discord:1', name: 'Alice' };
 const OTHER_ALICE = { ...ALICE, id: 'discord:2' };
 
 const SLASHED = { name: 'Blindness/Deafness', level: 2 };
+const FIEND = { name: 'The Fiend', features: [] };
 
 function answer(url: string, init?: RequestInit): Response {
 	if (server === null) {
@@ -30,10 +31,19 @@ function answer(url: string, init?: RequestInit): Response {
 		return Response.json(server.characters);
 	}
 	if (found) {
-		return Response.json({ name: found.name, spells: [{ name: SLASHED.name }, { name: 'Own' }] });
+		return Response.json({
+			name: found.name,
+			spells: [{ name: SLASHED.name }, { name: 'Own' }],
+			classes: [{ characterClass: { name: 'Warlock' }, subclass: { name: FIEND.name }, level: 1 }],
+			race: { name: 'Own race' },
+			background: null
+		});
 	}
 	if (url === '/api/content/spells?name=Blindness%2FDeafness') {
 		return Response.json(SLASHED);
+	}
+	if (url === '/api/content/subclasses?forClass=Warlock&name=The+Fiend') {
+		return Response.json(FIEND);
 	}
 	if (
 		url === '/api/sheet' &&
@@ -128,7 +138,10 @@ describe('offline copies', () => {
 			'/api/characters/thorn',
 			'/api/sheet',
 			'/api/content/spells?name=Blindness%2FDeafness',
-			'/api/content/spells?name=Own'
+			'/api/content/spells?name=Own',
+			'/api/content/classes?name=Warlock',
+			'/api/content/subclasses?forClass=Warlock&name=The+Fiend',
+			'/api/content/races?name=Own+race'
 		]);
 		expect((await offline.copies()).map(({ id }) => id)).toEqual(['thorn']);
 	});
@@ -144,13 +157,15 @@ describe('offline copies', () => {
 		expect((await offline.copies()).map(({ id }) => id)).toEqual(['briar']);
 	});
 
-	it('bring the spells of the characters, to read them offline', async () => {
+	it('bring the spells and features of the characters, to read them offline', async () => {
 		await list((await load()).api);
 		server = null;
 
 		const { api } = await load();
 		expect(await api.getSpell(SLASHED.name)).toEqual(SLASHED);
 		await expect(api.getSpell('Own')).rejects.toBeInstanceOf(api.OfflineError);
+		expect(await api.getSubclass('Warlock', FIEND.name)).toEqual(FIEND);
+		await expect(api.getSubclass('Bard', FIEND.name)).rejects.toBeInstanceOf(api.OfflineError);
 
 		server = { me: ALICE, characters: [] };
 		expect(await api.getSpell('Own')).toBeNull(); // back online it asks again

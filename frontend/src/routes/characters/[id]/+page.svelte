@@ -22,6 +22,7 @@
 	import { parseNumbers, toggle } from '#lib/format.js';
 	import D20 from '#lib/D20.svelte';
 	import DeathSaves from '#lib/DeathSaves.svelte';
+	import FeatureList from '#lib/FeatureList.svelte';
 	import RefInput from '#lib/RefInput.svelte';
 	import SpellList from '#lib/SpellList.svelte';
 	import { ORDINALS } from '#lib/spells.js';
@@ -53,6 +54,7 @@
 	const TABS = [
 		{ key: 'abilities', label: 'Abilities' },
 		{ key: 'combat', label: 'Combat' },
+		{ key: 'features', label: 'Features' },
 		{ key: 'spells', label: 'Spells' },
 		{ key: 'gear', label: 'Gear' },
 		{ key: 'notes', label: 'Notes' }
@@ -562,6 +564,13 @@
 		</div>
 	</section>
 
+	<section class={{ shown: tab === 'features' }} aria-label="Features">
+		<div class="card">
+			<h2>Features</h2>
+			<FeatureList character={doc} {readOnly} />
+		</div>
+	</section>
+
 	<section class={{ shown: tab === 'spells' }} aria-label="Spells">
 		<div class="card">
 			<h2>Spellcasting</h2>
@@ -1005,7 +1014,7 @@
 		inset: auto 0 0;
 		height: var(--tabs-height);
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
+		grid-template-columns: repeat(6, 1fr);
 		background: var(--bg);
 		border-top: 1px solid var(--rule);
 		padding-bottom: env(safe-area-inset-bottom);
@@ -1043,7 +1052,7 @@
 		.sections {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			grid-template-rows: auto auto auto 1fr;
+			grid-template-rows: repeat(4, auto) 1fr;
 			gap: 0.75rem;
 			align-items: start;
 			padding-bottom: 1rem;
@@ -1067,7 +1076,7 @@
 	@media (min-width: 1200px) {
 		.sections {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
-			grid-template-rows: auto auto 1fr;
+			grid-template-rows: repeat(3, auto) 1fr;
 		}
 		section[aria-label='Notes'] {
 			grid-column: 3;

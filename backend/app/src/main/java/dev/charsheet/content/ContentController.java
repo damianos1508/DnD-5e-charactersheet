@@ -44,6 +44,11 @@ class ContentController {
         return found(content.findClass(name));
     }
 
+    @GetMapping("/subclasses")
+    Subclass subclass(@RequestParam String forClass, @RequestParam String name) {
+        return found(content.findSubclass(forClass, name));
+    }
+
     @GetMapping("/backgrounds")
     Background background(@RequestParam String name) {
         return found(content.findBackground(name));

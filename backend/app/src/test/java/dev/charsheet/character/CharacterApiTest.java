@@ -159,6 +159,10 @@ class CharacterApiTest {
                 .extractingPath("$[0].attribution.source").isEqualTo("open5e");
         assertThat(mvc.get().uri("/api/content/classes?name=warlock")).hasStatusOk().bodyJson()
                 .extractingPath("$.equipment").asString().contains("light crossbow");
+        assertThat(mvc.get().uri("/api/content/subclasses?forClass=warlock&name=the fiend")).hasStatusOk().bodyJson()
+                .extractingPath("$.features[0].name").isEqualTo("Dark One's Blessing");
+        assertThat(mvc.get().uri("/api/content/subclasses?forClass=Paladin&name=The Fiend"))
+                .as("a subclass of another class").hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/api/content/items?name=Spear")).hasStatusOk().bodyJson()
                 .extractingPath("$.weapon.damageDice").isEqualTo("1d6");
         assertThat(mvc.get().uri("/api/content/races?name=Changeling")).hasStatus(HttpStatus.NOT_FOUND);
