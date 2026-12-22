@@ -66,7 +66,7 @@
 		{ key: 'character', label: 'Character' }
 	];
 	// With enough room the abilities, and then combat too, stay in view beside the tabs (ADR 23).
-	const twoColumns = new MediaQuery('min-width: 900px');
+	const twoColumns = new MediaQuery('min-width: 768px');
 	const threeColumns = new MediaQuery('min-width: 1200px');
 	const tabs = $derived(TABS.slice(threeColumns.current ? 2 : twoColumns.current ? 1 : 0));
 	const current = $derived(tabs.some(({ key }) => key === tab) ? tab : tabs[0].key);
@@ -418,25 +418,6 @@
 		</section>
 
 		<section class={section('combat')} aria-label="Combat">
-			<div class="card">
-				<h2>Combat</h2>
-				<RefInput label="Armor" type="ITEM" bind:value={doc.armor} />
-				<div class="checks">
-					<label><input type="checkbox" bind:checked={doc.shield} /> Shield</label>
-					<label><input type="checkbox" bind:checked={doc.inspiration} /> Inspiration</label>
-				</div>
-				<p class="line">Speed <Val label="Speed" value={sheet?.speed} unit="ft" /></p>
-				<p class="line">
-					Hit dice
-					<span>
-						{Object.entries(sheet?.hitDice ?? {})
-							.map(([die, count]) => `${count}d${die}`)
-							.join(' + ') || '–'}
-					</span>
-				</p>
-				<DeathSaves bind:successes={doc.deathSaveSuccesses} bind:failures={doc.deathSaveFailures} />
-			</div>
-
 			<div class="card table attacks">
 				<h2>Attacks</h2>
 				{#each doc.attacks as attack, i (attack)}
@@ -446,11 +427,7 @@
 							<span>Hit</span>
 							<Val sign label="{attack.name} attack bonus" value={sheet?.attacks[i]?.attackBonus} />
 						</span>
-						<span class="field narrow">
-							<span>Dmg</span>
-							<Val sign label="{attack.name} damage bonus" value={sheet?.attacks[i]?.damageBonus} />
-						</span>
-						<label class="field narrow">
+						<label class="field narrow ability-choice">
 							<span>Ability</span>
 							<select bind:value={attack.ability}>
 								{#each ABILITIES as ability (ability.key)}<option value={ability.key}>
@@ -461,9 +438,13 @@
 						<label class="field narrow">
 							<span>Prof.</span><input type="checkbox" bind:checked={attack.proficient} />
 						</label>
-						<label class="field damage">
+						<label class="field">
 							<span>Damage</span><input bind:value={attack.damage} placeholder="1d6 piercing" />
 						</label>
+						<span class="field narrow">
+							<span>Bonus</span>
+							<Val sign label="{attack.name} damage bonus" value={sheet?.attacks[i]?.damageBonus} />
+						</span>
 						<label class="field narrow" title="Add the ability modifier to the damage">
 							<span>+ Mod.</span><input type="checkbox" bind:checked={attack.modifierOnDamage} />
 						</label>
@@ -490,6 +471,25 @@
 				>
 					Add attack
 				</button>
+			</div>
+
+			<div class="card">
+				<h2>Combat</h2>
+				<RefInput label="Armor" type="ITEM" bind:value={doc.armor} />
+				<div class="checks">
+					<label><input type="checkbox" bind:checked={doc.shield} /> Shield</label>
+					<label><input type="checkbox" bind:checked={doc.inspiration} /> Inspiration</label>
+				</div>
+				<p class="line">Speed <Val label="Speed" value={sheet?.speed} unit="ft" /></p>
+				<p class="line">
+					Hit dice
+					<span>
+						{Object.entries(sheet?.hitDice ?? {})
+							.map(([die, count]) => `${count}d${die}`)
+							.join(' + ') || '–'}
+					</span>
+				</p>
+				<DeathSaves bind:successes={doc.deathSaveSuccesses} bind:failures={doc.deathSaveFailures} />
 			</div>
 		</section>
 
@@ -553,44 +553,6 @@
 		</section>
 
 		<section class={section('gear')} aria-label="Gear">
-			<div class="card table items">
-				<h2>Inventory</h2>
-				{#each doc.inventory as line, i (line)}
-					<div class="row">
-						<RefInput label="Item" type="ITEM" bind:value={line.item} />
-						<label class="field narrow">
-							<span>lb each</span><input
-								type="number"
-								step="any"
-								placeholder="auto"
-								id="weight-{i}"
-								bind:value={line.weight}
-							/>
-						</label>
-						<label class="field narrow">
-							<span>Qty</span><input type="number" min="0" bind:value={line.quantity} />
-						</label>
-						<label class="field narrow">
-							<span>Attuned</span><input type="checkbox" bind:checked={line.attuned} />
-						</label>
-						<button
-							type="button"
-							class="remove"
-							aria-label="Remove item"
-							onclick={() => doc.inventory.splice(i, 1)}
-						>
-							×
-						</button>
-					</div>
-				{/each}
-				<button
-					type="button"
-					onclick={() =>
-						doc.inventory.push({ item: null, weight: null, quantity: 1, attuned: false })}
-				>
-					Add item
-				</button>
-			</div>
 			<div class="card">
 				<h2>Coins</h2>
 				<div class="row coins">
@@ -637,6 +599,45 @@
 						why="30 × Strength score"
 					/>
 				</p>
+			</div>
+
+			<div class="card table items">
+				<h2>Inventory</h2>
+				{#each doc.inventory as line, i (line)}
+					<div class="row">
+						<RefInput label="Item" type="ITEM" bind:value={line.item} />
+						<label class="field narrow">
+							<span>lb each</span><input
+								type="number"
+								step="any"
+								placeholder="auto"
+								id="weight-{i}"
+								bind:value={line.weight}
+							/>
+						</label>
+						<label class="field narrow">
+							<span>Qty</span><input type="number" min="0" bind:value={line.quantity} />
+						</label>
+						<label class="field narrow">
+							<span>Attuned</span><input type="checkbox" bind:checked={line.attuned} />
+						</label>
+						<button
+							type="button"
+							class="remove"
+							aria-label="Remove item"
+							onclick={() => doc.inventory.splice(i, 1)}
+						>
+							×
+						</button>
+					</div>
+				{/each}
+				<button
+					type="button"
+					onclick={() =>
+						doc.inventory.push({ item: null, weight: null, quantity: 1, attuned: false })}
+				>
+					Add item
+				</button>
 			</div>
 		</section>
 
@@ -866,7 +867,12 @@
 		--tabs-height: calc(3rem + env(safe-area-inset-bottom));
 		scroll-padding-block: 9rem var(--tabs-height); /* keeps what has the focus clear of the bars */
 	}
+	/* One row where both parts fit, otherwise two. */
 	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
 		position: sticky;
 		top: 0;
 		z-index: 1;
@@ -875,6 +881,8 @@
 		padding: 0.5rem 0.75rem;
 	}
 	.title {
+		flex: 999 1 19rem;
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -885,6 +893,7 @@
 	}
 	.name {
 		flex: 1;
+		width: 10rem;
 		min-width: 0;
 		font-family: var(--display);
 		font-size: 1.25rem;
@@ -927,10 +936,10 @@
 		font-size: 0.8rem;
 	}
 	.stats {
+		flex: 1 1 30rem;
 		display: grid;
 		grid-template-columns: 1.6fr 1fr 1fr 1fr;
 		gap: 0.5rem;
-		margin-top: 0.5rem;
 		text-align: center;
 	}
 	/* As on the printed sheet: the value in a square box, its name underneath. */
@@ -1030,16 +1039,19 @@
 	.items .row {
 		grid-template-columns: minmax(0, 1fr) 2.75rem 2.25rem 3.25rem 1.75rem;
 	}
-	/* Two lines, the numbers to roll with at the end of the first. */
+	/* Two lines: to hit, then the damage with its bonus right after the dice. */
 	.attacks .row {
-		grid-template-columns: 3.5rem 2.25rem minmax(0, 1fr) 2.75rem 2.75rem 1.75rem;
+		grid-template-columns: 3.5rem 2rem minmax(0, 1fr) 2.5rem 2.5rem;
 		padding-bottom: 0.5rem;
 	}
 	.attacks .row > .field:first-child {
 		grid-column: span 3;
 	}
-	.attacks .damage {
-		grid-column: span 2;
+	.attacks :global(.val) {
+		padding-block: 0.3rem; /* as high as the inputs beside it */
+	}
+	.attacks .ability-choice {
+		grid-column: 1;
 	}
 	.attacks .remove {
 		grid-area: 1 / -2;
@@ -1069,7 +1081,7 @@
 	}
 	.abilities {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(max(6.5rem, 26%), 1fr)); /* never 4 + 2 */
 		gap: 0.5rem;
 	}
 	.ability {
@@ -1168,20 +1180,9 @@
 		margin: 0.25rem 0 0;
 		font-size: 1.1rem;
 	}
-	@media (min-width: 900px) {
-		.top {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem 1rem;
-		}
+	@media (min-width: 768px) {
 		.title {
-			flex: 1 1 22rem;
-		}
-		.stats {
-			margin: 0;
-			grid-template-columns: 2.4fr 1fr 1fr 1fr;
-			width: 32rem;
+			min-width: min-content;
 		}
 		.layout {
 			display: grid;
