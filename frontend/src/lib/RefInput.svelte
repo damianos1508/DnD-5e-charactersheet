@@ -79,6 +79,7 @@
 			aria-autocomplete="list"
 			aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined}
 			autocomplete="off"
+			spellcheck="false"
 			value={value?.name ?? ''}
 			oninput={(event) => search(event.currentTarget.value)}
 			onfocus={(event) => search(event.currentTarget.value)}

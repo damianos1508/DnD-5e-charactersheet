@@ -256,7 +256,7 @@
 		margin-left: 0.75rem;
 	}
 	.class > :global(.field:not(.narrow)) {
-		flex-basis: 6rem;
+		flex-basis: 8rem;
 	}
 	.scores {
 		display: grid;
