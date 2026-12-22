@@ -12,6 +12,7 @@ A web app to create and keep Dungeons & Dragons 5e characters (2014 rules, multi
 - **Look up your features:** what class, subclass, race and background give you up to your level; a tap opens the text.
 - **Get told what does not add up:** armor without proficiency, a missing subrace, more hit points than the maximum.
 - **Take it to the table:** made for the phone first, installable, and readable without a connection.
+- **Keep a copy:** save all your characters to a file and load them again, also in another browser or account.
 - **Alone or with others:** without a login on your own computer, or on a server, where players log in with Discord and can use their phones.
 
 | The explanation of a value | The first step of a new character |
@@ -47,7 +48,9 @@ From then on the app starts together with Docker Desktop. Only this computer can
 | update it | get the new version, keep your `.env` and the folder `local/`, then `docker compose --profile app up -d --build` |
 | remove it, **with all characters** | `docker compose --profile app down -v` |
 
-Updating, stopping, or moving the folder keeps the characters. To save them in a file `backup.sql` (`charsheet` is the database user and the database from `.env`):
+Updating, stopping, or moving the folder keeps the characters. To be safe, use **Save to a file** below the list of characters from time to time. **Load from a file** adds the characters of such a file to the list.
+
+To back up the whole database instead, with the user and database name from `.env`:
 
 ```sh
 docker compose exec postgres pg_dump -U charsheet --clean --if-exists -f /tmp/backup.sql charsheet
@@ -130,7 +133,7 @@ docker compose -f compose.prod.yaml pull
 docker compose -f compose.prod.yaml up -d
 ```
 
-To back up the characters, with the user and database name from `.env`:
+Players can save their own characters to a file in the app. To back up those of everyone, with the user and database name from `.env`:
 
 ```sh
 docker compose -f compose.prod.yaml exec -T postgres pg_dump -U charsheet --clean --if-exists charsheet > backup.sql

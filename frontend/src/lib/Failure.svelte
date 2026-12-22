@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { FullError, LoggedOutError, OfflineError, RefusedError } from './api';
+	import { FileError } from './backup';
 
 	/** What a request threw, or null while all is well. */
 	let { error }: { error: unknown } = $props();
@@ -19,6 +20,8 @@
 		{:else if error instanceof FullError}
 			Your account is full. Delete a character you no longer need
 			<a href={resolve('/')} target="_blank">in a new tab</a>, then try again here.
+		{:else if error instanceof FileError}
+			This file does not hold characters saved by this app. Nothing was added.
 		{:else if error instanceof RefusedError}
 			The server does not accept these entries. Check the numbers, such as a quantity or a roll.
 		{:else}

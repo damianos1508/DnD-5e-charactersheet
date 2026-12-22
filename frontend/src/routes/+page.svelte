@@ -9,6 +9,7 @@
 		type CharacterSummary,
 		type Me
 	} from '#lib/api.js';
+	import { addCharacters, charactersAsText } from '#lib/backup.js';
 	import D20 from '#lib/D20.svelte';
 	import Failure from '#lib/Failure.svelte';
 	import { isOffline } from '#lib/offline.svelte.js';
@@ -16,15 +17,28 @@
 	let characters = $state<CharacterSummary[]>([]);
 	let who = $state<Me | null>(null);
 	let error = $state.raw<unknown>(null);
+	let backupError = $state.raw<unknown>(null);
+	let picker = $state<HTMLInputElement>();
+	let adding = $state(false); // one file at a time
+	let added = $state(0);
 
-	async function attempt(action: () => Promise<void>) {
-		try {
-			error = null;
-			await action();
-		} catch (cause) {
+	async function attempt(
+		action: () => Promise<void>,
+		report = (cause: unknown) => {
 			error = cause;
 		}
+	) {
+		try {
+			report(null);
+			await action();
+		} catch (cause) {
+			report(cause);
+		}
 	}
+	/** Shown beside the buttons of the backup, which a long list pushes far down. */
+	const besideBackup = (cause: unknown) => {
+		backupError = cause;
+	};
 
 	const offline = $derived(isOffline());
 
@@ -50,6 +64,33 @@
 		void attempt(async () => {
 			await deleteCharacter(character.id);
 			characters = characters.filter((c) => c.id !== character.id);
+		});
+	}
+
+	function saveToFile() {
+		void attempt(async () => {
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(
+				new Blob([await charactersAsText()], { type: 'application/json' })
+			);
+			link.download = `characters-${new Date().toLocaleDateString('sv')}.json`; // Swedish: 2026-12-31
+			link.click();
+		}, besideBackup);
+	}
+
+	function loadFromFile(input: HTMLInputElement) {
+		const file = input.files?.[0];
+		if (!file) {
+			return;
+		}
+		adding = true;
+		added = 0;
+		void attempt(async () => {
+			added = await addCharacters(await file.text());
+			characters = await listCharacters();
+		}, besideBackup).finally(() => {
+			adding = false;
+			input.value = ''; // or choosing the same file again would do nothing
 		});
 	}
 </script>
@@ -109,6 +150,32 @@
 		<a class="new" href={resolve('/characters/new')}>New character</a>
 	{/if}
 
+	<h2>Backup</h2>
+	<p class="muted">
+		Save all your characters to a file from time to time. Loading a file adds its characters to the
+		list and changes none that are there.
+	</p>
+	<div class="row">
+		{#if characters.length}
+			<button type="button" onclick={saveToFile}>Save to a file</button>
+		{/if}
+		{#if !offline}
+			<button type="button" disabled={adding} onclick={() => picker?.click()}>
+				{adding ? 'Loading …' : 'Load from a file'}
+			</button>
+			<input
+				bind:this={picker}
+				type="file"
+				accept=".json"
+				aria-label="File with characters"
+				hidden
+				onchange={(event) => loadFromFile(event.currentTarget)}
+			/>
+		{/if}
+	</div>
+	<Failure error={backupError} />
+	<p role="status">{added ? `Characters added: ${added}` : ''}</p>
+
 	<footer>
 		This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards
 		of the Coast LLC and available at
@@ -159,6 +226,9 @@
 	li.muted {
 		padding: 0.75rem 0.25rem;
 	}
+	.row {
+		margin-bottom: 0.75rem;
+	}
 	/* Looks like the primary button; it is a link because it only goes to the next page. */
 	.new {
 		display: inline-block;
@@ -166,6 +236,9 @@
 		background: var(--accent);
 		color: var(--bg);
 		text-decoration: none;
+	}
+	h2:not(:first-of-type) {
+		margin-top: 2.5rem;
 	}
 	.account {
 		color: var(--muted);
