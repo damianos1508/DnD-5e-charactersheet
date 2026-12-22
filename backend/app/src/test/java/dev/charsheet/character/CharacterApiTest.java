@@ -157,11 +157,13 @@ class CharacterApiTest {
                 .hasStatusOk().bodyJson().extractingPath("$[*].name").asArray().containsExactly("The Fiend");
         assertThat(mvc.get().uri("/api/content/search?type=RACE&query=elf")).bodyJson()
                 .extractingPath("$[0].attribution.source").isEqualTo("open5e");
-        assertThat(mvc.get().uri("/api/content/classes/warlock")).hasStatusOk().bodyJson()
+        assertThat(mvc.get().uri("/api/content/classes?name=warlock")).hasStatusOk().bodyJson()
                 .extractingPath("$.equipment").asString().contains("light crossbow");
-        assertThat(mvc.get().uri("/api/content/items/Spear")).hasStatusOk().bodyJson()
+        assertThat(mvc.get().uri("/api/content/items?name=Spear")).hasStatusOk().bodyJson()
                 .extractingPath("$.weapon.damageDice").isEqualTo("1d6");
-        assertThat(mvc.get().uri("/api/content/races/Changeling")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/api/content/races?name=Changeling")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/api/content/classes?name={name}", "50% Blood/Hunter"))
+                .as("a name the player made up").hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test

@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,23 +32,25 @@ class ContentController {
                 : content.search(query.strip(), type);
     }
 
-    @GetMapping("/races/{name}")
-    Race race(@PathVariable String name) {
+    // The name is a parameter, not part of the path: the server refuses paths with an encoded slash or percent
+    // sign, as in "Blindness/Deafness".
+    @GetMapping("/races")
+    Race race(@RequestParam String name) {
         return found(content.findRace(name));
     }
 
-    @GetMapping("/classes/{name}")
-    ClassDetails characterClass(@PathVariable String name) {
+    @GetMapping("/classes")
+    ClassDetails characterClass(@RequestParam String name) {
         return found(content.findClass(name));
     }
 
-    @GetMapping("/backgrounds/{name}")
-    Background background(@PathVariable String name) {
+    @GetMapping("/backgrounds")
+    Background background(@RequestParam String name) {
         return found(content.findBackground(name));
     }
 
-    @GetMapping("/items/{name}")
-    Item item(@PathVariable String name) {
+    @GetMapping("/items")
+    Item item(@RequestParam String name) {
         return found(content.findItem(name));
     }
 

@@ -565,7 +565,7 @@ export async function searchContent(
 
 /** Null if there is no such entry, for example a name the player made up. */
 async function details<T>(path: string, name: string): Promise<T | null> {
-	const answer = await request(`/api/content/${path}/${encodeURIComponent(name)}`);
+	const answer = await request(`/api/content/${path}?${new URLSearchParams({ name })}`);
 	return answer.status === 404
 		? null
 		: ((await checked(Promise.resolve(answer))).json() as Promise<T>);
