@@ -511,12 +511,14 @@ export async function calculate(json: string): Promise<Calculation> {
 	return { sheet: (await (await checked(Promise.resolve(answer))).json()) as Sheet, problems: [] };
 }
 
+/** forClass keeps only the subclasses of that class. */
 export async function searchContent(
 	type: ContentType,
 	query: string,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	forClass = ''
 ): Promise<SearchHit[]> {
-	const params = new URLSearchParams({ type, query });
+	const params = new URLSearchParams({ type, query, forClass });
 	return (await checked(request(`/api/content/search?${params}`, { signal }))).json() as Promise<
 		SearchHit[]
 	>;

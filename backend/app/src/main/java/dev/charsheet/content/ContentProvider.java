@@ -22,4 +22,7 @@ public interface ContentProvider {
 
     /** Entries whose name contains the query, names starting with it first. */
     List<SearchHit> search(String query, ContentType type);
+
+    /** Like {@link #search}, but only the subclasses of the class with that name. */
+    List<SearchHit> searchSubclasses(String query, String className);
 }

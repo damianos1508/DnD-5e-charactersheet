@@ -143,6 +143,13 @@ class CharacterApiTest {
     void searchesContentAndShowsDetails() {
         assertThat(mvc.get().uri("/api/content/search?type=RACE&query=elf")).hasStatusOk().bodyJson()
                 .extractingPath("$[*].name").asArray().containsExactly("Elf", "Half-Elf", "High Elf");
+        assertThat(mvc.get().uri("/api/content/search?type=SUBCLASS&forClass=warlock")).hasStatusOk().bodyJson()
+                .extractingPath("$[*].name").asArray().containsExactly("The Fiend");
+        assertThat(mvc.get().uri("/api/content/search?type=SUBCLASS&forClass=Paladin")).hasStatusOk().bodyJson()
+                .extractingPath("$").asArray().isEmpty();
+        assertThat(mvc.get().uri("/api/content/search?type=SUBCLASS&forClass={blank}", " "))
+                .as("blank means every class")
+                .hasStatusOk().bodyJson().extractingPath("$[*].name").asArray().containsExactly("The Fiend");
         assertThat(mvc.get().uri("/api/content/search?type=RACE&query=elf")).bodyJson()
                 .extractingPath("$[0].attribution.source").isEqualTo("open5e");
         assertThat(mvc.get().uri("/api/content/classes/warlock")).hasStatusOk().bodyJson()

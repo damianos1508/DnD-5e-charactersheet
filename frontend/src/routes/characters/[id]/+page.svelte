@@ -331,7 +331,12 @@
 						type="CLASS"
 						bind:value={choice.characterClass}
 					/>
-					<RefInput label="Subclass" type="SUBCLASS" bind:value={choice.subclass} />
+					<RefInput
+						label="Subclass"
+						type="SUBCLASS"
+						forClass={choice.characterClass?.name}
+						bind:value={choice.subclass}
+					/>
 					<label class="field narrow">
 						<span>Level</span><input type="number" min="1" max="20" bind:value={choice.level} />
 					</label>

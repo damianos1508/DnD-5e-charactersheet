@@ -77,4 +77,13 @@ class Open5eProvider implements ContentProvider {
                 .map(entry -> new SearchHit(type, entry.name(), Open5eMapper.attribution(entry)))
                 .toList();
     }
+
+    @Override
+    public List<SearchHit> searchSubclasses(String query, String className) {
+        return cache.search(ID, ContentType.SUBCLASS, query, ALL).stream()
+                .filter(entry -> Open5eMapper.subclass(entry).className().equalsIgnoreCase(className))
+                .limit(SEARCH_LIMIT)
+                .map(entry -> new SearchHit(ContentType.SUBCLASS, entry.name(), Open5eMapper.attribution(entry)))
+                .toList();
+    }
 }

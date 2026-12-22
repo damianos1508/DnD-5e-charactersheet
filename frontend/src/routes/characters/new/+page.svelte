@@ -138,7 +138,12 @@
 			/>
 		{:else if step === 1}
 			<RefInput label="Class" type="CLASS" bind:value={characterClass} />
-			<RefInput label="Subclass" type="SUBCLASS" bind:value={subclass} />
+			<RefInput
+				label="Subclass"
+				type="SUBCLASS"
+				forClass={characterClass?.name}
+				bind:value={subclass}
+			/>
 			<p class="muted">
 				You start at level 1 with its saving throws. Pick a subclass only if your class takes it at
 				level 1, such as a cleric's domain. Tick its skills on the sheet afterwards.

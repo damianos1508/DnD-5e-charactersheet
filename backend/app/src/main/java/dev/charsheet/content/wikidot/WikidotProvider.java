@@ -116,6 +116,20 @@ class WikidotProvider implements ContentProvider {
         return Optional.empty();
     }
 
+    /** A subclass page lies under its class, as "warlock:hexblade" does. */
+    @Override
+    public List<SearchHit> searchSubclasses(String query, String className) {
+        index(ContentType.SUBCLASS);
+        return cache.find(ID, ContentType.CLASS, className)
+                .map(characterClass -> cache.search(ID, ContentType.SUBCLASS, query, Integer.MAX_VALUE).stream()
+                        .filter(entry -> entry.key().startsWith(characterClass.key() + ":"))
+                        .limit(SEARCH_LIMIT)
+                        .map(entry -> new SearchHit(ContentType.SUBCLASS, entry.name(),
+                                WikidotParser.attribution(entry, "")))
+                        .toList())
+                .orElse(List.of());
+    }
+
     @Override
     public List<SearchHit> search(String query, ContentType type) {
         index(type);

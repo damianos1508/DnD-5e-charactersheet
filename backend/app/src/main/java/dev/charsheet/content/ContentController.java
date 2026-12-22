@@ -21,10 +21,16 @@ class ContentController {
         this.content = content;
     }
 
-    /** Names containing the query, those starting with it first. An empty query lists the first entries. */
+    /**
+     * Names containing the query, those starting with it first. An empty query lists the first entries. For
+     * subclasses, {@code forClass} keeps only those of that class.
+     */
     @GetMapping("/search")
-    List<SearchHit> search(@RequestParam(defaultValue = "") String query, @RequestParam ContentType type) {
-        return content.search(query.strip(), type);
+    List<SearchHit> search(@RequestParam(defaultValue = "") String query, @RequestParam ContentType type,
+            @RequestParam(defaultValue = "") String forClass) {
+        return type == ContentType.SUBCLASS && !forClass.isBlank()
+                ? content.searchSubclasses(query.strip(), forClass.strip())
+                : content.search(query.strip(), type);
     }
 
     @GetMapping("/races/{name}")

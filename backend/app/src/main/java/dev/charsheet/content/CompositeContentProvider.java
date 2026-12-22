@@ -60,9 +60,18 @@ public class CompositeContentProvider implements ContentProvider {
 
     @Override
     public List<SearchHit> search(String query, ContentType type) {
+        return merged(provider -> provider.search(query, type));
+    }
+
+    @Override
+    public List<SearchHit> searchSubclasses(String query, String className) {
+        return merged(provider -> provider.searchSubclasses(query, className));
+    }
+
+    private List<SearchHit> merged(Function<ContentProvider, List<SearchHit>> search) {
         Map<String, SearchHit> hits = new LinkedHashMap<>();
         for (ContentProvider provider : providers) {
-            for (SearchHit hit : provider.search(query, type)) {
+            for (SearchHit hit : search.apply(provider)) {
                 hits.putIfAbsent(hit.name().toLowerCase(Locale.ROOT), hit);
             }
         }

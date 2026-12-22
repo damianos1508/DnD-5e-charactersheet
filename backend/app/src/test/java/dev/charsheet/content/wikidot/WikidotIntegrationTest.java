@@ -210,6 +210,12 @@ class WikidotIntegrationTest {
     void readsSubclassesOfOpen5eClassesAndTellsSameNamesApart() {
         assertThat(content.search("", ContentType.SUBCLASS)).extracting(SearchHit::name)
                 .containsExactly("Cogwright", "Seeker (UA)", "Veilblade");
+        assertThat(content.searchSubclasses("", "WARLOCK")).extracting(SearchHit::name)
+                .containsExactly("Seeker (UA)", "Veilblade");
+        assertThat(content.searchSubclasses("seek", "Lurking Ranger")).extracting(SearchHit::name)
+                .as("the same name under another class").containsExactly("Seeker (UA)");
+        assertThat(content.searchSubclasses("veil", "Gadgeteer")).isEmpty();
+        assertThat(content.searchSubclasses("", "Nobody")).isEmpty();
 
         Subclass veilblade = content.findSubclass("Warlock", "Veilblade").orElseThrow();
         assertThat(veilblade.className()).isEqualTo("Warlock");

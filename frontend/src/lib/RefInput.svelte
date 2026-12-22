@@ -9,8 +9,9 @@
 	let {
 		label,
 		type,
-		value = $bindable()
-	}: { label: string; type: ContentType; value: ContentRef | null } = $props();
+		value = $bindable(),
+		forClass = ''
+	}: { label: string; type: ContentType; value: ContentRef | null; forClass?: string } = $props();
 
 	const id = $props.id();
 	let input = $state<HTMLInputElement>();
@@ -25,7 +26,7 @@
 		timer = setTimeout(() => {
 			request?.abort();
 			request = new AbortController();
-			searchContent(type, query.trim(), request.signal).then(
+			searchContent(type, query.trim(), request.signal, forClass).then(
 				(found) => {
 					hits = found;
 					active = -1;
