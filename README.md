@@ -32,6 +32,7 @@ You only need Docker. There is no account and no login, and your characters stay
    ```
 
    The first time, Docker downloads and builds everything, which takes a while and needs internet access.
+   If Docker says that port 5432 is already in use, another PostgreSQL runs on your computer: set `POSTGRES_PORT=5433` in `.env` and run the second line again.
 
 4. Open <http://localhost:8081> and create a character.
 
