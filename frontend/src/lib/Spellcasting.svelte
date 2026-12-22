@@ -1,10 +1,11 @@
-<!-- Save DC, attack bonus and slots of the classes that cast spells. All of it is calculated. -->
+<!-- Save DC and attack bonus of the classes that cast spells, and their slots to tick off. -->
 <script lang="ts">
-	import { ABILITIES, type Ability, type Sheet } from './api';
+	import { ABILITIES, type Ability, type CharacterDocument, type Sheet } from './api';
 	import { ORDINALS } from './spells';
+	import Ticks from './Ticks.svelte';
 	import Val from './Val.svelte';
 
-	let { sheet }: { sheet: Sheet | null } = $props();
+	let { doc = $bindable(), sheet }: { doc: CharacterDocument; sheet: Sheet | null } = $props();
 
 	const abilityName = (key: Ability) => ABILITIES.find((a) => a.key === key)?.label ?? key;
 </script>
@@ -39,6 +40,14 @@
 						value={slots}
 						why="spell slots by the levels of your spellcasting classes (multiclass table)"
 					/>
+					<Ticks
+						label="Used {ORDINALS[level]} level slot"
+						count={slots}
+						bind:value={
+							() => doc.usedSpellSlots[level + 1] ?? 0,
+							(used) => (doc.usedSpellSlots[level + 1] = used)
+						}
+					/>
 				</span>
 			{/if}
 		{/each}
@@ -50,15 +59,48 @@
 					value={sheet.pactMagic.slots}
 					why="pact magic slots by warlock level, regained on a short rest"
 				/>
+				<Ticks
+					label="Used pact magic slot"
+					count={sheet.pactMagic.slots}
+					bind:value={doc.usedPactSlots}
+				/>
 			</span>
 		{/if}
 	</div>
+	{#if sheet?.pactMagic || sheet?.spellSlots.some((slots) => slots > 0)}
+		<p class="muted">
+			Tick a slot when you use it. A long rest frees all of them{sheet.pactMagic
+				? ', a short rest only those of pact magic'
+				: ''}.
+		</p>
+		<div class="row">
+			{#if sheet.pactMagic}
+				<button type="button" onclick={() => (doc.usedPactSlots = 0)}>Short rest</button>
+			{/if}
+			<button
+				type="button"
+				onclick={() => {
+					doc.usedSpellSlots = {};
+					doc.usedPactSlots = 0;
+				}}
+			>
+				Long rest
+			</button>
+		</div>
+	{/if}
 </div>
 
 <style>
 	.slots {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+		gap: 0.6rem 1rem;
+	}
+	.slots > span {
+		display: grid;
+		grid-template-columns: 4rem 2.5rem auto;
+		justify-content: start;
+		align-items: center;
+		gap: 0.5rem;
 	}
 </style>

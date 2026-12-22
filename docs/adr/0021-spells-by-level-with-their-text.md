@@ -19,5 +19,5 @@ The spells of a character were a text box with one name per line. Nothing told a
 ## Consequences
 
 - The app does not check how many spells a character may know, or whether they are on the list of the class.
-- Used spell slots cannot be ticked off in the app, only in the exported PDF.
+- Used spell slots cannot be ticked off in the app, only in the exported PDF. Changed in ADR 24.
 - A character whose copy was made before this change gets its spells offline once its sheet was opened, or once it changed.

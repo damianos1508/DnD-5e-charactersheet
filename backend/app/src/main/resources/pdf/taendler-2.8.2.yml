@@ -142,6 +142,15 @@ fields:
   ZauberplätzeGesamt7: spellSlots.7
   ZauberplätzeGesamt8: spellSlots.8
   ZauberplätzeGesamt9: spellSlots.9
+  ZauberplätzeVerbraucht1: usedSpellSlots.1
+  ZauberplätzeVerbraucht2: usedSpellSlots.2
+  ZauberplätzeVerbraucht3: usedSpellSlots.3
+  ZauberplätzeVerbraucht4: usedSpellSlots.4
+  ZauberplätzeVerbraucht5: usedSpellSlots.5
+  ZauberplätzeVerbraucht6: usedSpellSlots.6
+  ZauberplätzeVerbraucht7: usedSpellSlots.7
+  ZauberplätzeVerbraucht8: usedSpellSlots.8
+  ZauberplätzeVerbraucht9: usedSpellSlots.9
 
   Persönlichkeitsmerkmale: personalityTraits
   Ideale: ideals

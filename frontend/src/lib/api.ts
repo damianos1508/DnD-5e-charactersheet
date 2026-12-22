@@ -215,6 +215,9 @@ export interface CharacterDocument {
 	temporaryHitPoints: number;
 	deathSaveSuccesses: number;
 	deathSaveFailures: number;
+	/** By spell level, since the last long rest. */
+	usedSpellSlots: Record<number, number>;
+	usedPactSlots: number;
 	inspiration: boolean;
 	personalityTraits: string;
 	ideals: string;
@@ -438,6 +441,8 @@ const BLANK: CharacterDocument = {
 	temporaryHitPoints: 0,
 	deathSaveSuccesses: 0,
 	deathSaveFailures: 0,
+	usedSpellSlots: {},
+	usedPactSlots: 0,
 	inspiration: false,
 	personalityTraits: '',
 	ideals: '',

@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
  *
  * @param abilityScoreIncreases increases the player chose, such as the half-elf's or those at level 4, on top of the
  *     fixed increases of the race
+ * @param usedSpellSlots how many slots of each spell level are used up since the last long rest
  * @param classes the starting class first
  * @param otherWeapons weapons outside the simple and martial groups, such as a bard's rapiers
  * @param tools tools and other proficiencies, one per entry like the lines of the sheet
@@ -48,6 +49,8 @@ public record CharacterDocument(
         int temporaryHitPoints,
         int deathSaveSuccesses,
         int deathSaveFailures,
+        Map<Integer, Integer> usedSpellSlots,
+        int usedPactSlots,
         boolean inspiration,
         String personalityTraits,
         String ideals,
@@ -77,6 +80,7 @@ public record CharacterDocument(
         spells = list(spells);
         feats = list(feats);
         modifiers = list(modifiers);
+        usedSpellSlots = map(usedSpellSlots);
         personalityTraits = text(personalityTraits);
         ideals = text(ideals);
         bonds = text(bonds);

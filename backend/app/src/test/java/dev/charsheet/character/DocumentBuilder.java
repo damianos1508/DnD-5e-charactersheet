@@ -99,7 +99,7 @@ final class DocumentBuilder {
         return new CharacterDocument("Test", null, null, trackers[0], race, null, classes, scores, increases,
                 savingThrows, skills, expertise, false, equipment, null, null, null, armor, shield, inventory, coins,
                 attacks, null, null, modifiers,
-                currentHitPoints, trackers[1], trackers[2], trackers[3], false, null, null, null, null, null, null,
-                null);
+                currentHitPoints, trackers[1], trackers[2], trackers[3], Map.of(), 0, false, null, null, null, null,
+                null, null, null);
     }
 }

@@ -338,7 +338,7 @@
 		</section>
 
 		<section class={section('spells')} aria-label="Spells">
-			<Spellcasting {sheet} />
+			<Spellcasting bind:doc {sheet} />
 			<div class="card">
 				<h2>Spells</h2>
 				<SpellList bind:spells={doc.spells} {readOnly} />

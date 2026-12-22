@@ -188,14 +188,9 @@ final class PdfValues {
         for (int level = 1; level <= 9; level++) {
             int slots = level <= sheet.spellSlots().size() ? sheet.spellSlots().get(level - 1) : 0;
             int pactSlots = pact != null && pact.slotLevel() == level ? pact.slots() : 0;
-            List<String> parts = new ArrayList<>();
-            if (slots > 0) {
-                parts.add(String.valueOf(slots));
-            }
-            if (pactSlots > 0) {
-                parts.add(pactSlots + " pact");
-            }
-            put("spellSlots." + level, String.join(" + ", parts));
+            put("spellSlots." + level, slots(slots, pactSlots));
+            put("usedSpellSlots." + level, slots(Math.min(document.usedSpellSlots().getOrDefault(level, 0), slots),
+                    Math.min(document.usedPactSlots(), pactSlots)));
         }
         Map<String, Integer> numbers = new HashMap<>();
         for (ContentRef spell : document.spells()) {
@@ -208,6 +203,18 @@ final class PdfValues {
             put(key + ".name", name);
             put(key + ".summary", name);
         }
+    }
+
+    /** Both kinds on one line, as they share a field: "2 + 1 pact". */
+    private static String slots(int slots, int pactSlots) {
+        List<String> parts = new ArrayList<>();
+        if (slots > 0) {
+            parts.add(String.valueOf(slots));
+        }
+        if (pactSlots > 0) {
+            parts.add(pactSlots + " pact");
+        }
+        return String.join(" + ", parts);
     }
 
     /** Names only: the full texts would not fit, and the rules are in the SRD. */
