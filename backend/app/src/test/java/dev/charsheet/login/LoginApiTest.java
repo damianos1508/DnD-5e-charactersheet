@@ -10,8 +10,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,6 +58,7 @@ class LoginApiTest {
     private static final RequestPostProcessor ALICE = player("1001", "alice", "Alice the Bold");
     private static final RequestPostProcessor BOB = player("1002", "bob", null);
     private static final RequestPostProcessor CAROL = player("1003", "carol", null);
+    private static final RequestPostProcessor DAVE = player("1004", "dave", null);
 
     @Autowired
     private WebApplicationContext context;
@@ -137,6 +143,20 @@ class LoginApiTest {
         assertThat(post("/api/characters", "{}", CAROL)).hasStatus(HttpStatus.CONFLICT);
         assertThat(mvc.delete().uri(first).with(CAROL).with(csrfToken())).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(post("/api/characters", "{}", CAROL)).as("after deleting one").hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void theLimitHoldsForRequestsAtTheSameTime() throws Exception {
+        Callable<Integer> request = () -> post("/api/characters", "{}", DAVE).getResponse().getStatus();
+
+        List<Integer> answers = new ArrayList<>();
+        try (var threads = Executors.newFixedThreadPool(20)) {
+            for (var answer : threads.invokeAll(Collections.nCopies(120, request))) {
+                answers.add(answer.get());
+            }
+        }
+
+        assertThat(Collections.frequency(answers, 201)).isEqualTo(100);
     }
 
     @Test
