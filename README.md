@@ -17,7 +17,7 @@ A web app to create and keep Dungeons & Dragons 5e characters (2014 rules, multi
 | --- | --- |
 | ![The explanation of her hit point maximum at the bottom of the sheet: 27 = Cleric 18 + Constitution 6 + Dwarven Toughness 3](docs/screenshots/derivation.png) | ![The first step of a new character: Hill Dwarf chosen as race, with its speed, ability increases and traits, and the trait Dwarven Toughness opened](docs/screenshots/creation.png) |
 
-**Contents:** [Use it on your own computer](#use-it-on-your-own-computer) · [Development](#development) · [Deployment](#deployment) · [Configuration](#configuration) · [Architecture](#architecture) · [Data sources and licences](#data-sources-and-licences) · [Licence](#licence)
+**Contents:** [Use it on your own computer](#use-it-on-your-own-computer) · [Development](#development) · [Deployment](#deployment) · [Configuration](#configuration) · [Architecture](#architecture) · [How it was built](#how-it-was-built) · [Data sources and licences](#data-sources-and-licences) · [Licence](#licence)
 
 ## Use it on your own computer
 
@@ -197,6 +197,12 @@ flowchart LR
 - **`frontend`** is a static SvelteKit app. A service worker and copies of the player's characters let the sheet be read offline ([ADR 18](docs/adr/0018-read-the-sheet-offline.md)). The page runs only scripts and styles of its own ([ADR 19](docs/adr/0019-content-security-policy-and-caching.md)).
 
 The decisions and their reasons are recorded in [docs/adr](docs/adr). M0 to M7 in there are the milestones in which the project was built.
+
+## How it was built
+
+I built this project with an AI assistant. I set the scope and the rules, chose between the options recorded in [docs/adr](docs/adr), and accepted each milestone before the next one began.
+
+I worked on the code of all three parts myself, so that I know my way around each of them: passive perception, multiclass spell slots and the total load in the rules engine, deleting characters in the backend, and the death saves in the frontend, as well as the coverage check in the build. The assistant wrote the rest.
 
 ## Data sources and licences
 
