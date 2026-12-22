@@ -16,6 +16,8 @@ COPY --from=frontend /frontend/build app/src/main/resources/static
 RUN --mount=type=cache,target=/root/.m2 mvn --batch-mode --no-transfer-progress package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
+# Fixes Alpine has published since the base image was built.
+RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=backend /backend/app/target/charsheet-app-*.jar app.jar
 USER nobody
