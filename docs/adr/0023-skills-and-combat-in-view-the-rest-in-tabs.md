@@ -8,11 +8,13 @@ On desktop all sections showed at once in up to three columns. The more a charac
 
 ## Decisions
 
-**What every turn needs stays in view.** From 1200 px wide the abilities with the skills, and combat with the attacks, stand still on the left; features, spells, gear and character share the third column as tabs. From 900 px only the abilities stand still, and combat is a tab too. On phones all six are tabs at the bottom, as before. Rejected: everything on one page without tabs, only more compact. It needs no click, but was still up to three windows high.
+**What every turn needs stays in view.** From 1200 px wide the abilities with the skills, and combat with the attacks, stand still on the left; features, spells, gear and character share the third column as tabs. From 768 px, such as a tablet or a phone held sideways, only the abilities stand still, and combat is a tab too. On phones held upright all six are tabs at the bottom, as before. Rejected: everything on one page without tabs, only more compact. It needs no click, but was still up to three windows high.
 
 **What is only entered once has a tab of its own.** "Character" takes the place of "Notes": the notes at the top, then race, classes, base scores, proficiencies, background and modifiers. The abilities tab keeps what is rolled. A draft that still misses its race, class or scores opens on this tab.
 
-**Lists have one line per entry.** The inventory names its columns once above the list instead of at every item, and leaves out where an item comes from. An attack takes two lines.
+**Lists have one line per entry.** The inventory names its columns once above the list instead of at every item, and leaves out where an item comes from. An attack takes two lines: what to roll to hit, then the damage dice with their bonus right beside them.
+
+**What is used most, or stays short, comes first.** Attacks stand above armor and death saves, and coins above the inventory, which grows with every find.
 
 ## Consequences
 
