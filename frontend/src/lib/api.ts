@@ -286,6 +286,9 @@ export class LoggedOutError extends Error {}
 /** The server does not accept what was sent, so sending the same again does not help. */
 export class RefusedError extends Error {}
 
+/** Someone else changed the character since it was loaded, so nothing was saved (ADR 27). */
+export class ChangedElsewhereError extends Error {}
+
 /** The account holds as many characters as the server allows. */
 export class FullError extends RefusedError {}
 
@@ -330,6 +333,9 @@ async function checked(response: Promise<Response>): Promise<Response> {
 	}
 	if (answer.status === 409) {
 		throw new FullError();
+	}
+	if (answer.status === 412) {
+		throw new ChangedElsewhereError();
 	}
 	if ([400, 413, 422].includes(answer.status)) {
 		throw new RefusedError(`${answer.status} ${answer.url}`);
@@ -385,12 +391,12 @@ export async function me(): Promise<Me> {
 /** One by one, so a character only leaves the browser once the server has it. */
 async function adoptGuestCharacters() {
 	for (const { id } of guest.list()) {
-		const json = guest.get(id);
-		if (json === null) {
+		const stored = guest.get(id);
+		if (stored === null) {
 			continue;
 		}
 		try {
-			await createOnServer(json);
+			await createOnServer(stored.json);
 			guest.remove(id);
 		} catch (error) {
 			// A refused one stays in the browser; it must not keep the player from the others and the account.
@@ -487,8 +493,9 @@ async function keepCopies(list: CharacterSummary[]) {
 				continue;
 			}
 			try {
-				const document = await getCharacter(summary.id);
-				if (document !== null) {
+				const stored = await getCharacter(summary.id);
+				if (stored !== null) {
+					const { document } = stored;
 					const calculation = await calculate(JSON.stringify(document));
 					await offline.keep({ ...summary, document, calculation });
 					// Asking for the texts keeps them too.
@@ -524,41 +531,78 @@ async function createOnServer(body: string): Promise<CharacterSummary> {
 	).json() as Promise<CharacterSummary>;
 }
 
+/** A character as it was loaded. */
+export interface StoredCharacter {
+	document: CharacterDocument;
+	/** When it was last changed, to be sent along when saving. */
+	version: string;
+}
+
 /** Null if there is no such character. */
-export async function getCharacter(id: string, load = fetch): Promise<CharacterDocument | null> {
+export async function getCharacter(id: string, load = fetch): Promise<StoredCharacter | null> {
+	// Copies kept before a field existed lack it, and so may a guest's character.
+	const complete = (document: Partial<CharacterDocument>, version: string) => ({
+		document: { ...BLANK, ...document },
+		version
+	});
 	if (await isGuest()) {
-		const json = guest.get(id);
-		return json === null ? null : { ...BLANK, ...(JSON.parse(json) as Partial<CharacterDocument>) };
+		const stored = guest.get(id);
+		return stored && complete(JSON.parse(stored.json) as CharacterDocument, stored.updatedAt);
 	}
 	return orOffline(
 		async () => {
 			const answer = await request(`/api/characters/${id}`, undefined, load);
 			return answer.status === 404
 				? null
-				: ((await (await checked(Promise.resolve(answer))).json()) as CharacterDocument);
+				: complete(
+						(await (await checked(Promise.resolve(answer))).json()) as CharacterDocument,
+						versionOf(answer)
+					);
 		},
 		async () => {
-			// A copy kept before a field existed lacks it, as a guest's character may.
-			const kept = (await offline.copy(id))?.document;
-			return kept ? { ...BLANK, ...kept } : null;
+			const kept = await offline.copy(id);
+			return kept && complete(kept.document, kept.updatedAt);
 		}
 	);
 }
 
-export async function saveCharacter(id: string, json: string): Promise<void> {
+const versionOf = (answer: Response) => answer.headers.get('Character-Version') ?? '';
+
+/**
+ * Saves a change made to that version, and returns the new one. The tab may be any text that only the open sheet has:
+ * the server takes another change from the one that saved last, even if it does not know its new version yet.
+ */
+export async function saveCharacter(
+	id: string,
+	json: string,
+	version: string,
+	tab: string
+): Promise<string> {
 	const pending = isGuest().then(async (inBrowser) => {
 		if (inBrowser) {
-			guest.save(id, json);
-			return;
+			const stored = guest.get(id);
+			if (!stored) {
+				throw new Error('The character is gone.');
+			}
+			if (stored.updatedAt !== version) {
+				throw new ChangedElsewhereError();
+			}
+			return guest.save(id, json).updatedAt;
 		}
-		const headers = await writeHeaders();
+		const headers = {
+			...(await writeHeaders()),
+			'Character-Version': version,
+			'Character-Tab': tab
+		};
 		// keepalive lets the last change still arrive when the tab is closed.
-		await checked(
-			request(`/api/characters/${id}`, { method: 'PUT', headers, body: json, keepalive: true })
+		return versionOf(
+			await checked(
+				request(`/api/characters/${id}`, { method: 'PUT', headers, body: json, keepalive: true })
+			)
 		);
 	});
 	saving = pending.catch(() => undefined);
-	await pending;
+	return pending;
 }
 
 /** Whether the server has a PDF template; without one there is no export, and guests store nothing there. */

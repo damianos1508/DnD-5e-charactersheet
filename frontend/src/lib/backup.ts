@@ -15,10 +15,10 @@ export class FileError extends Error {}
 export async function charactersAsText(): Promise<string> {
 	const documents = [];
 	for (const { id } of await listCharacters()) {
-		documents.push(await getCharacter(id));
+		documents.push((await getCharacter(id))?.document);
 	}
 	return JSON.stringify(
-		documents.filter((document) => document !== null), // deleted in another tab since
+		documents.filter((document) => document !== undefined), // deleted in another tab since
 		null,
 		'\t'
 	);

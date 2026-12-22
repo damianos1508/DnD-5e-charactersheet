@@ -57,8 +57,9 @@ describe('guest mode', () => {
 
 		const { id } = await api.createCharacter({ name: 'Thorn' });
 		const thorn = await api.getCharacter(id);
-		expect(thorn).toMatchObject({ name: 'Thorn', classes: [], coins: { gold: 0 } });
-		await api.saveCharacter(id, JSON.stringify({ ...thorn, name: 'Thorn the Second' }));
+		expect(thorn?.document).toMatchObject({ name: 'Thorn', classes: [], coins: { gold: 0 } });
+		const second = JSON.stringify({ ...thorn?.document, name: 'Thorn the Second' });
+		await api.saveCharacter(id, second, thorn?.version ?? '', 'tab');
 		expect(await api.listCharacters()).toMatchObject([{ id, name: 'Thorn the Second' }]);
 		expect(await api.pdfAvailable()).toBe(false);
 		await api.deleteCharacter(id);
@@ -97,13 +98,29 @@ describe('guest mode', () => {
 		expect(created).toHaveLength(1);
 	});
 
-	it('keeps a guest character within the size the server takes', async () => {
+	it('does not overwrite what another tab saved, nor bring back what it deleted', async () => {
 		const api = await load(GUEST);
 		const { id } = await api.createCharacter({ name: 'Thorn' });
+		const first = (await api.getCharacter(id))?.version ?? '';
+		await new Promise((resolve) => setTimeout(resolve, 5)); // the versions are times
 
-		await expect(
-			api.saveCharacter(id, JSON.stringify({ name: 'Thorn', backstory: 'x'.repeat(70_000) }))
-		).rejects.toThrow();
+		const second = await api.saveCharacter(id, '{"name":"One"}', first, 'one');
+		await expect(api.saveCharacter(id, '{"name":"Two"}', first, 'two')).rejects.toThrow(
+			api.ChangedElsewhereError
+		);
+		expect((await api.getCharacter(id))?.document.name).toBe('One');
+		await api.deleteCharacter(id);
+
+		await expect(api.saveCharacter(id, '{}', second, 'one')).rejects.toThrow();
+		expect(await api.listCharacters()).toEqual([]);
+	});
+
+	it('keeps a guest character within the size the server takes', async () => {
+		const api = await load(GUEST);
+		const { id, updatedAt } = await api.createCharacter({ name: 'Thorn' });
+		const huge = JSON.stringify({ name: 'Thorn', backstory: 'x'.repeat(70_000) });
+
+		await expect(api.saveCharacter(id, huge, updatedAt, 'tab')).rejects.toThrow('larger');
 		const loggedIn = await load(ALICE);
 		await loggedIn.me(); // so the takeover cannot get stuck on a character the server refuses
 

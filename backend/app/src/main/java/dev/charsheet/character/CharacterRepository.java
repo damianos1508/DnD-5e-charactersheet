@@ -1,6 +1,7 @@
 package dev.charsheet.character;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -33,13 +34,14 @@ public class CharacterRepository {
     }
 
     /** Empty also for a character of someone else, so others cannot tell that it exists. */
-    public Optional<CharacterDocument> findById(String owner, UUID id) {
-        return jdbc.sql("select data from player_character where id = ? and owner = ?")
+    public Optional<StoredCharacter> findById(String owner, UUID id) {
+        return jdbc.sql("select data, updated_at from player_character where id = ? and owner = ?")
                 .param(id)
                 .param(owner)
-                .query(String.class)
-                .optional()
-                .map(data -> json.readValue(data, CharacterDocument.class));
+                .query((row, rowNumber) -> new StoredCharacter(
+                        json.readValue(row.getString("data"), CharacterDocument.class),
+                        row.getObject("updated_at", OffsetDateTime.class).toInstant()))
+                .optional();
     }
 
     public CharacterSummary create(String owner, CharacterDocument document) {
@@ -57,18 +59,27 @@ public class CharacterRepository {
         return summary;
     }
 
-    /** False if the owner has no such character. */
-    public boolean update(String owner, UUID id, CharacterDocument document) {
+    /**
+     * Stores a change made to the version of that time, and returns the time of the new one. Empty if the owner has no
+     * such character, or if someone else has changed it since (ADR 27).
+     */
+    public Optional<Instant> update(String owner, UUID id, CharacterDocument document, Instant version, String tab) {
         return jdbc.sql("""
-                update player_character set name = :name, data = cast(:data as jsonb), updated_at = :updatedAt
-                where id = :id and owner = :owner
+                update player_character
+                set name = :name, data = cast(:data as jsonb), updated_at = :updatedAt, saved_by = :tab
+                where id = :id and owner = :owner and (updated_at = :version or saved_by = :tab)
+                returning updated_at
                 """)
                 .param("id", id)
                 .param("owner", owner)
                 .param("name", document.name())
                 .param("data", json.writeValueAsString(document))
-                .param("updatedAt", now())
-                .update() == 1;
+                .param("updatedAt", OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC))
+                .param("version", OffsetDateTime.ofInstant(version, ZoneOffset.UTC))
+                .param("tab", tab)
+                .query(OffsetDateTime.class)
+                .optional()
+                .map(OffsetDateTime::toInstant);
     }
 
     /** False if the owner has no such character. */
@@ -77,9 +88,5 @@ public class CharacterRepository {
                 .param(id)
                 .param(owner)
                 .update() == 1;
-    }
-
-    private OffsetDateTime now() {
-        return OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
     }
 }

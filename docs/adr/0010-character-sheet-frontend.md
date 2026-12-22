@@ -22,5 +22,5 @@ M3 part 2 shows the sheet in the browser. The project requires a mobile-first, o
 
 ## Consequences
 
-- Two tabs on the same character overwrite each other: the last save wins. Acceptable while every user has their own characters.
+- Two tabs on the same character overwrite each other: the last save wins. Acceptable while every user has their own characters. Changed in ADR 27.
 - Feats are stored but not looked up; their list is one name per line. The same went for spells until ADR 21.

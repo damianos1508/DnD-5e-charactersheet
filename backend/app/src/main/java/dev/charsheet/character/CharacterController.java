@@ -2,7 +2,9 @@ package dev.charsheet.character;
 
 import dev.charsheet.login.CurrentPlayer;
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -24,6 +27,9 @@ class CharacterController {
 
     /** Of one account, so that nobody can fill the disk of a server (ADR 16). */
     static final int MAX_CHARACTERS = 100;
+
+    /** When the character was last changed. Not an ETag, as proxies rewrite those when they compress (ADR 27). */
+    private static final String VERSION = "Character-Version";
 
     private final CharacterRepository characters;
     private final SheetCalculator calculator;
@@ -51,17 +57,24 @@ class CharacterController {
     }
 
     @GetMapping("/api/characters/{id}")
-    CharacterDocument get(@PathVariable UUID id) {
+    ResponseEntity<CharacterDocument> get(@PathVariable UUID id) {
         return characters.findById(player.owner(), id)
+                .map(stored -> ResponseEntity.ok()
+                        .header(VERSION, stored.updatedAt().toString())
+                        .body(stored.document()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
+    /** Refuses with 412 what is based on an older version than the stored one (ADR 27). */
     @PutMapping("/api/characters/{id}")
-    ResponseEntity<Void> update(@PathVariable UUID id, @RequestBody CharacterDocument document) {
-        if (!characters.update(player.owner(), id, document)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    ResponseEntity<Void> update(@PathVariable UUID id, @RequestHeader(VERSION) Instant version,
+            @RequestHeader("Character-Tab") String tab, @RequestBody CharacterDocument document) {
+        Optional<Instant> saved = characters.update(player.owner(), id, document, version, tab);
+        if (saved.isEmpty()) {
+            boolean exists = characters.findById(player.owner(), id).isPresent();
+            throw new ResponseStatusException(exists ? HttpStatus.PRECONDITION_FAILED : HttpStatus.NOT_FOUND);
         }
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent().header(VERSION, saved.get().toString()).build();
     }
 
     @DeleteMapping("/api/characters/{id}")

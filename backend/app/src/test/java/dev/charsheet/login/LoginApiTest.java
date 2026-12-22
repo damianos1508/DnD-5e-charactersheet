@@ -168,7 +168,9 @@ class LoginApiTest {
                 .containsExactly("Thorn");
         assertThat(mvc.get().uri("/api/characters").with(BOB)).bodyJson().extractingPath("$").asArray().isEmpty();
         assertThat(mvc.get().uri(thorn).with(BOB)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(mvc.put().uri(thorn).with(BOB).with(csrfToken()).contentType(MediaType.APPLICATION_JSON)
+        String version = mvc.get().uri(thorn).with(ALICE).exchange().getResponse().getHeader("Character-Version");
+        assertThat(mvc.put().uri(thorn).with(BOB).with(csrfToken()).header("Character-Version", version)
+                .header("Character-Tab", "tab").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\": \"Stolen\"}")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.delete().uri(thorn).with(BOB).with(csrfToken())).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri(thorn + "/pdf").with(BOB)).hasStatus(HttpStatus.NOT_FOUND);

@@ -87,9 +87,7 @@ class CharacterApiTest {
         String location = created.getResponse().getHeader(HttpHeaders.LOCATION);
 
         assertThat(mvc.get().uri(location)).hasStatusOk().bodyJson().extractingPath("$.classes").asArray().isEmpty();
-        assertThat(mvc.put().uri(location).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"name": "Vex the Bold"}
-                """)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(put(location, "Vex the Bold", version(location), "tab")).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(mvc.get().uri("/api/characters")).hasStatusOk().bodyJson().extractingPath("$[*].name").asArray()
                 .contains("Vex the Bold");
     }
@@ -99,8 +97,27 @@ class CharacterApiTest {
         String unknown = "/api/characters/" + UUID.randomUUID();
 
         assertThat(mvc.get().uri(unknown)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(mvc.put().uri(unknown).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put(unknown, "Vex", Instant.EPOCH.toString(), "tab")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void refusesAChangeToAnOlderVersionThanTheStoredOne() {
+        String vex = post("/api/characters", "{}").getResponse().getHeader(HttpHeaders.LOCATION);
+        String first = version(vex);
+
+        MvcTestResult laptop = put(vex, "Laptop", first, "laptop");
+        assertThat(laptop).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(laptop.getResponse().getHeader("Character-Version")).isEqualTo(version(vex)).isNotEqualTo(first);
+        assertThat(put(vex, "Phone", first, "phone")).hasStatus(HttpStatus.PRECONDITION_FAILED);
+        // Sent before the answer to its first change arrived.
+        assertThat(put(vex, "Laptop again", first, "laptop")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mvc.get().uri(vex)).bodyJson().extractingPath("$.name").isEqualTo("Laptop again");
+
+        assertThat(put(vex, "Phone", version(vex), "phone")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(put(vex, "Laptop", first, "laptop")).hasStatus(HttpStatus.PRECONDITION_FAILED);
+        assertThat(mvc.put().uri(vex).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri(vex)).bodyJson().extractingPath("$.name").isEqualTo("Phone");
     }
 
     @Test
@@ -260,6 +277,15 @@ class CharacterApiTest {
         }
         assertThat(post("/api/characters", line.formatted("1.5e-7")))
                 .as("a small number as JavaScript writes it").hasStatus(HttpStatus.CREATED);
+    }
+
+    private MvcTestResult put(String uri, String name, String version, String tab) {
+        return mvc.put().uri(uri).with(csrf()).header("Character-Version", version).header("Character-Tab", tab)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"" + name + "\"}").exchange();
+    }
+
+    private String version(String uri) {
+        return mvc.get().uri(uri).exchange().getResponse().getHeader("Character-Version");
     }
 
     private MvcTestResult post(String uri, String body) {

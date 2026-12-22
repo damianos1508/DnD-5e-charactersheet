@@ -7,14 +7,17 @@
 	import {
 		ABILITIES,
 		calculate,
+		ChangedElsewhereError,
+		getCharacter,
 		LoggedOutError,
 		OfflineError,
 		saveCharacter,
 		type CharacterDocument,
-		type Sheet
+		type Sheet,
+		type StoredCharacter
 	} from '#lib/api.js';
 	import { explanation } from '#lib/explanation.svelte.js';
-	import { copy, keep } from '#lib/offline.svelte.js';
+	import { copy, isOffline, keep } from '#lib/offline.svelte.js';
 	import { clamped } from '#lib/format.js';
 	import Abilities from '#lib/Abilities.svelte';
 	import CharacterDetails from '#lib/CharacterDetails.svelte';
@@ -42,7 +45,7 @@
 	let sheet = $state<Sheet | null>(data.copy?.calculation.sheet ?? null);
 	// svelte-ignore state_referenced_locally
 	let problems = $state<string[]>(data.copy?.calculation.problems ?? []);
-	let status = $state<'saved' | 'saving' | 'failed' | 'loggedOut'>('saved');
+	let status = $state<'saved' | 'saving' | 'failed' | 'loggedOut' | 'changedElsewhere'>('saved');
 	// A draft opens where its missing entries belong.
 	// svelte-ignore state_referenced_locally
 	let tab = $state(
@@ -81,6 +84,10 @@
 	// svelte-ignore state_referenced_locally
 	let saved = JSON.stringify(doc);
 	let calculation = 0;
+	// svelte-ignore state_referenced_locally
+	let version = data.version;
+	let saves = 0;
+	const openSheet = String(Math.random()); // tells this sheet from the same one open elsewhere
 
 	$effect(() => {
 		const json = JSON.stringify(doc);
@@ -135,19 +142,76 @@
 
 	async function save() {
 		const json = JSON.stringify(doc);
-		if (json === saved || readOnly) {
+		if (json === saved || readOnly || status === 'changedElsewhere') {
 			return;
 		}
-		const before = saved;
+		const current = ++saves;
 		saved = json;
 		status = 'saving';
 		try {
-			await saveCharacter(id, json);
-			status = 'saved';
+			const now = await saveCharacter(id, json, version, openSheet);
+			if (current === saves) {
+				version = now;
+				status = 'saved';
+			}
 		} catch (error) {
-			saved = before;
-			status = error instanceof LoggedOutError ? 'loggedOut' : 'failed';
+			if (current === saves) {
+				notSaved(error);
+			}
 		}
+	}
+
+	function notSaved(error: unknown) {
+		saved = ''; // so the next change tries again
+		status =
+			error instanceof LoggedOutError
+				? 'loggedOut'
+				: error instanceof ChangedElsewhereError
+					? 'changedElsewhere'
+					: 'failed';
+	}
+
+	function show(other: StoredCharacter) {
+		({ document: doc, version } = other);
+		saved = JSON.stringify(doc);
+		status = 'saved';
+	}
+
+	/** Shows what was saved elsewhere meanwhile, unless something here is not saved yet (ADR 27). */
+	async function refresh() {
+		const before = saved;
+		const untouched = () => saved === before && JSON.stringify(doc) === before;
+		if (document.hidden || readOnly || status === 'saving' || !untouched()) {
+			return;
+		}
+		const other = await getCharacter(id).catch(() => null);
+		if (other && other.version !== version && !isOffline() && untouched()) {
+			show(other);
+		}
+	}
+
+	/** The player's answer after a change elsewhere: go on with this version of the character, or with the other. */
+	async function decide(keepThis: boolean) {
+		try {
+			const other = await getCharacter(id);
+			if (isOffline()) {
+				return;
+			}
+			if (other && !keepThis) {
+				show(other);
+				return;
+			}
+			version = other?.version ?? version;
+			status = 'saving';
+			await save();
+		} catch (error) {
+			notSaved(error);
+		}
+	}
+
+	function reconnect() {
+		readOnly = false;
+		void refresh();
 	}
 
 	type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement;
@@ -188,19 +252,20 @@
 <svelte:head>
 	<title>{doc.name || 'Character'} · D&D 5e Character Sheet</title>
 </svelte:head>
-<svelte:window onpagehide={() => void save()} ononline={() => (readOnly = false)} />
+<svelte:window onpagehide={() => void save()} ononline={reconnect} onfocus={refresh} />
+<svelte:document onvisibilitychange={refresh} />
 
 <header class="top" bind:offsetHeight={headerHeight} {@attach lock(readOnly)}>
 	<div class="title">
 		<a href={resolve('/')} class="home" aria-label="All characters"><D20 size={30} /></a>
 		<input class="name" aria-label="Character name" placeholder="Name" bind:value={doc.name} />
 		<span
-			class={['status', { failed: status === 'failed' || status === 'loggedOut' || readOnly }]}
+			class={['status', { failed: (status !== 'saved' && status !== 'saving') || readOnly }]}
 			role="status"
 		>
 			{#if readOnly}
 				Offline, read only
-				<button type="button" class="retry" onclick={() => (readOnly = false)}>Retry</button>
+				<button type="button" class="retry" onclick={reconnect}>Retry</button>
 			{:else if status === 'loggedOut'}
 				Not saved,
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a server route, not a page -->
@@ -279,6 +344,16 @@
 			/>
 		</div>
 	</div>
+	{#if status === 'changedElsewhere'}
+		<div class="problems elsewhere" role="alert">
+			This character was changed in another tab or on another device. What you entered here since
+			then is not saved. Which version do you want to keep?
+			<div class="row">
+				<button type="button" onclick={() => decide(true)}>This one</button>
+				<button type="button" onclick={() => decide(false)}>The other one</button>
+			</div>
+		</div>
+	{/if}
 </header>
 
 {#if problems.length > 0 || (showWarnings && warnings.length > 0)}
@@ -475,6 +550,13 @@
 	.temp input {
 		width: 3rem;
 		padding: 0.1rem;
+	}
+	.elsewhere {
+		flex: 1 1 100%;
+		margin: 0;
+	}
+	.elsewhere .row {
+		margin-top: 0.5rem;
 	}
 	.notices {
 		padding: 0.5rem 0.75rem 0;

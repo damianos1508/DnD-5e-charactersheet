@@ -29,7 +29,10 @@ beforeEach(() => vi.resetAllMocks());
 test('a saved file brings the characters back, without one deleted in the meantime', async () => {
 	vi.mocked(listCharacters).mockResolvedValue([summary('1'), summary('2')]);
 	vi.mocked(getCharacter)
-		.mockResolvedValueOnce({ name: "Mira O'Neill 🗡", abilityScores: {} } as never)
+		.mockResolvedValueOnce({
+			document: { name: "Mira O'Neill 🗡", abilityScores: {} },
+			version: ''
+		} as never)
 		.mockResolvedValueOnce(null);
 	vi.mocked(createCharacter).mockResolvedValue(summary('3'));
 

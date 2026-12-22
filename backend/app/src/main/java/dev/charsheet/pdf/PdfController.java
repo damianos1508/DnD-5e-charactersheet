@@ -3,6 +3,7 @@ package dev.charsheet.pdf;
 import dev.charsheet.character.CharacterDocument;
 import dev.charsheet.character.CharacterRepository;
 import dev.charsheet.character.SheetCalculator;
+import dev.charsheet.character.StoredCharacter;
 import dev.charsheet.content.ContentProvider;
 import dev.charsheet.login.CurrentPlayer;
 import java.io.IOException;
@@ -50,6 +51,7 @@ class PdfController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The PDF export is not set up, see PDF_TEMPLATE");
         }
         CharacterDocument document = characters.findById(player.owner(), id)
+                .map(StoredCharacter::document)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         byte[] pdf = exporter.export(PdfValues.of(document, calculator.calculate(document), content));
         String name = document.name() == null || document.name().isBlank() ? "character" : document.name().strip();

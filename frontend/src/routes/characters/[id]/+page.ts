@@ -4,19 +4,19 @@ import { copy, isOffline } from '#lib/offline.svelte.js';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, fetch }) => {
-	const [document, pdf, guest] = await Promise.all([
+	const [stored, pdf, guest] = await Promise.all([
 		getCharacter(params.id, fetch),
 		pdfAvailable(fetch),
 		isGuest()
 	]);
-	if (!document) {
+	if (!stored) {
 		error(404, 'There is no such character.');
 	}
 	// Without a server, the sheet shows the values of the copy this browser kept.
 	const offline = isOffline();
 	return {
 		id: params.id,
-		document,
+		...stored,
 		pdf,
 		guest,
 		offline,

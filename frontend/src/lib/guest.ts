@@ -26,9 +26,9 @@ export function list(): CharacterSummary[] {
 		.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-/** The document as JSON, or null if there is no such character. */
-export function get(id: string): string | null {
-	return read()[id]?.json ?? null;
+/** Null if there is no such character. */
+export function get(id: string): Stored | null {
+	return read()[id] ?? null;
 }
 
 export function save(id: string, json: string): CharacterSummary {
