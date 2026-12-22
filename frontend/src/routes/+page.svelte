@@ -10,18 +10,19 @@
 		type Me
 	} from '#lib/api.js';
 	import D20 from '#lib/D20.svelte';
+	import Failure from '#lib/Failure.svelte';
 	import { isOffline } from '#lib/offline.svelte.js';
 
 	let characters = $state<CharacterSummary[]>([]);
 	let who = $state<Me | null>(null);
-	let error = $state('');
+	let error = $state.raw<unknown>(null);
 
 	async function attempt(action: () => Promise<void>) {
 		try {
-			error = '';
+			error = null;
 			await action();
-		} catch {
-			error = 'The server is not reachable. Try again in a moment.';
+		} catch (cause) {
+			error = cause;
 		}
 	}
 
@@ -82,7 +83,7 @@
 		</p>
 	{/if}
 	<h2>Your characters</h2>
-	{#if error}<p class="problems" role="alert">{error}</p>{/if}
+	<Failure {error} />
 	<ul>
 		{#each characters as character (character.id)}
 			<li>

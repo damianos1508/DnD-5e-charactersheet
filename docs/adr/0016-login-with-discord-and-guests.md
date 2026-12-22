@@ -21,7 +21,7 @@ M6 brings the public demo. The project requires a login with Discord, and every 
 
 **The login can be switched off for development.** Without `DISCORD_CLIENT_ID` there is no login, and every character belongs to the owner `local`. Characters stored before M6 belong to it too. Keeping the login always on was rejected: one security path, but every development machine would need a Discord application. The risk: a server without the variable runs without a login. The app logs a warning on start, and the production setup refuses to start without it. The private setup of ADR 17 uses this mode too, and only the computer it runs on can reach it.
 
-**Guests use everything, with their characters kept in the browser.** Without a login the wizard, the calculation and the search work, and characters are kept in the browser's storage. When a guest logs in, the characters in the browser move into the account automatically. Rejected:
+**Guests use everything, with their characters kept in the browser.** Without a login the wizard, the calculation and the search work, and characters are kept in the browser's storage. When a guest logs in, the characters in the browser move into the account automatically. One the server refuses, for a number out of range, stays in the browser and does not hold up the others. Rejected:
 
 - Only a start page with the login: visitors without Discord would see nothing.
 - A read-only sample character: less to try, and a sample to maintain.
@@ -32,6 +32,6 @@ M6 brings the public demo. The project requires a login with Discord, and every 
 ## Consequences
 
 - The API answers 401 instead of redirecting to a login page; the frontend offers the login itself.
-- After a restart or deploy, players log in again. A session lasts 12 hours without a request, long enough for a game evening. A refused request starts no session. When the session is gone, the sheet says "Not saved" with a link to log in again; it never falls back to the browser storage, which would split the player's characters.
+- After a restart or deploy, players log in again. A session lasts 12 hours without a request, long enough for a game evening. A refused request starts no session. When the session is gone, the sheet says "Not saved" with a link to log in again; it never falls back to the browser storage, which would split the player's characters. The creation steps and the list say so too, and open the login in a new tab, so that nothing entered is lost.
 - Guests lose their characters with the browser's data. On a shared computer, the next person who logs in takes them over.
 - The PDF export needs a stored character, so guests have none.

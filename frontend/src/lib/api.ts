@@ -252,6 +252,9 @@ function xsrfToken(): string | undefined {
 /** The server forgot the session, after a restart for instance. */
 export class LoggedOutError extends Error {}
 
+/** The server does not accept what was sent, so sending the same again does not help. */
+export class RefusedError extends Error {}
+
 /** No answer from the server: no network, or no app behind the proxy while it is updated. */
 export class OfflineError extends Error {}
 
@@ -290,6 +293,9 @@ async function checked(response: Promise<Response>): Promise<Response> {
 	const answer = await response;
 	if (answer.status === 401) {
 		throw new LoggedOutError();
+	}
+	if ([400, 413, 422].includes(answer.status)) {
+		throw new RefusedError(`${answer.status} ${answer.url}`);
 	}
 	if (!answer.ok) {
 		throw new Error(`${answer.status} ${answer.url}`);
@@ -341,9 +347,17 @@ export async function me(): Promise<Me> {
 async function adoptGuestCharacters() {
 	for (const { id } of guest.list()) {
 		const json = guest.get(id);
-		if (json !== null) {
+		if (json === null) {
+			continue;
+		}
+		try {
 			await createOnServer(json);
 			guest.remove(id);
+		} catch (error) {
+			// A refused one stays in the browser; it must not keep the player from the others and the account.
+			if (!(error instanceof RefusedError)) {
+				throw error;
+			}
 		}
 	}
 }

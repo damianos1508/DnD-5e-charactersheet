@@ -5,6 +5,8 @@ import type { Me } from './api';
 let items: Map<string, string>;
 /** The bodies the server got for new characters. */
 let created: string[];
+/** The status the server answers to a new character of that name instead of creating it. */
+let refusals: Record<string, number>;
 
 /** A fresh page load with the server answering /api/me as given. */
 async function load(me: Me) {
@@ -24,6 +26,10 @@ async function load(me: Me) {
 				if ((init.body as string).length > 64 * 1024) {
 					return Promise.resolve(new Response(null, { status: 413 }));
 				}
+				const { name } = JSON.parse(init.body as string) as { name: string };
+				if (refusals[name]) {
+					return Promise.resolve(new Response(null, { status: refusals[name] }));
+				}
 				created.push(init.body as string);
 				return Promise.resolve(Response.json({ id: `server-${created.length}` }, { status: 201 }));
 			}
@@ -34,11 +40,13 @@ async function load(me: Me) {
 }
 
 const GUEST = { loginEnabled: true, id: null, name: null };
+const ALICE = { loginEnabled: true, id: 'discord:1', name: 'Alice' };
 
 describe('guest mode', () => {
 	beforeEach(() => {
 		items = new Map();
 		created = [];
+		refusals = {};
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();
@@ -67,7 +75,7 @@ describe('guest mode', () => {
 		await asGuest.createCharacter({ name: 'Thorn' });
 		await asGuest.createCharacter({ name: 'Briar' });
 
-		const loggedIn = await load({ loginEnabled: true, id: 'discord:1', name: 'Alice' });
+		const loggedIn = await load(ALICE);
 		await loggedIn.me();
 
 		expect(created.map((body) => (JSON.parse(body) as { name: string }).name).sort()).toEqual([
@@ -84,10 +92,38 @@ describe('guest mode', () => {
 		await expect(
 			api.saveCharacter(id, JSON.stringify({ name: 'Thorn', backstory: 'x'.repeat(70_000) }))
 		).rejects.toThrow();
-		const loggedIn = await load({ loginEnabled: true, id: 'discord:1', name: 'Alice' });
+		const loggedIn = await load(ALICE);
 		await loggedIn.me(); // so the takeover cannot get stuck on a character the server refuses
 
 		expect(created).toHaveLength(1);
+	});
+
+	it('leaves a character the server refuses in the browser, and still moves the others', async () => {
+		const asGuest = await load(GUEST);
+		for (const name of ['Thorn', 'Broken', 'Briar']) {
+			await asGuest.createCharacter({ name });
+		}
+		refusals = { Broken: 400 };
+
+		await (await load(ALICE)).me();
+
+		expect(created).toHaveLength(2);
+		expect(await (await load(GUEST)).listCharacters()).toMatchObject([{ name: 'Broken' }]);
+	});
+
+	it('tells why a character was not created', async () => {
+		refusals = { NoSession: 401, BadNumber: 400, TooLarge: 413, NoServer: 503, Crash: 500 };
+		const api = await load(ALICE);
+		const failure = (name: string) =>
+			api.createCharacter({ name }).catch((error: unknown) => error);
+
+		expect(await failure('NoSession')).toBeInstanceOf(api.LoggedOutError);
+		expect(await failure('BadNumber')).toBeInstanceOf(api.RefusedError);
+		expect(await failure('TooLarge')).toBeInstanceOf(api.RefusedError);
+		expect(await failure('NoServer')).toBeInstanceOf(api.OfflineError);
+		const crash = await failure('Crash');
+		expect(crash).toBeInstanceOf(Error);
+		expect(crash).not.toBeInstanceOf(api.RefusedError);
 	});
 
 	it('stores on the server where there is no login', async () => {

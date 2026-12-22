@@ -21,6 +21,7 @@
 	} from '#lib/api.js';
 	import ContentInfo from '#lib/ContentInfo.svelte';
 	import D20 from '#lib/D20.svelte';
+	import Failure from '#lib/Failure.svelte';
 	import { parseNumbers, plainText, signed } from '#lib/format.js';
 	import { proficienciesFrom } from '#lib/proficiencies.js';
 	import RefInput from '#lib/RefInput.svelte';
@@ -41,11 +42,16 @@
 	let armor = $state<ContentRef | null>(null);
 	let shield = $state(false);
 	let inventory = $state<InventoryLine[]>([]);
-	let error = $state('');
+	let error = $state.raw<unknown>(null);
 
-	const raceInfo = $derived(race ? getRace(race.name) : null);
-	const classInfo = $derived(characterClass ? getClass(characterClass.name) : null);
-	const backgroundInfo = $derived(background ? getBackground(background.name) : null);
+	// Only hints: without the server they are missing, as an await that fails would replace the whole page.
+	const raceInfo = $derived(race ? getRace(race.name).catch(() => null) : null);
+	const classInfo = $derived(
+		characterClass ? getClass(characterClass.name).catch(() => null) : null
+	);
+	const backgroundInfo = $derived(
+		background ? getBackground(background.name).catch(() => null) : null
+	);
 	const pool = $derived(method === 'standard' ? STANDARD_ARRAY : parseNumbers(rolls));
 	const assigned = $derived(ABILITIES.flatMap((a) => scores[a.key] ?? []));
 	const spent = $derived(pointBuyCost(ABILITIES.map((a) => scores[a.key] ?? 8)));
@@ -76,8 +82,9 @@
 
 	async function finish() {
 		try {
-			error = '';
-			const details = await classInfo;
+			error = null;
+			// Not classInfo, which stays null if the server was away when the class was picked.
+			const details = characterClass ? await getClass(characterClass.name) : null;
 			const { equipment, otherWeapons } = proficienciesFrom(details?.proficiencies ?? '');
 			const character = {
 				name: name.trim(),
@@ -99,8 +106,8 @@
 				currentHitPoints: sheet?.hitPointMaximum.total ?? 0
 			});
 			await goto(resolve('/characters/[id]', { id }));
-		} catch {
-			error = 'The server is not reachable. Try again in a moment.';
+		} catch (cause) {
+			error = cause;
 		}
 	}
 </script>
@@ -297,7 +304,7 @@
 		{/if}
 	</section>
 
-	{#if error}<p class="problems" role="alert">{error}</p>{/if}
+	<Failure {error} />
 
 	<nav class="pager" aria-label="Steps">
 		<button type="button" disabled={step === 0} onclick={() => void go(step - 1)}>Back</button>
