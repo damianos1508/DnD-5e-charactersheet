@@ -1,15 +1,15 @@
 # D&D 5e Character Sheet
 
-A web app to create and keep Dungeons & Dragons 5e characters (2014 rules, multiclassing included). It calculates every derived value, shows how each one came about, and fills in a character sheet PDF.
+A web app to create and keep Dungeons & Dragons 5e characters (2014 rules, multiclassing included). It calculates every derived value, shows how each one came about, and can fill in your copy of a character sheet PDF.
 
 ![The character sheet of Brunna Stonehearth, a level 3 hill dwarf cleric: hit points, armor class, the six abilities, armor, attacks, spellcasting and background, all calculated](docs/screenshots/sheet.png)
 
 - **Create step by step:** race, class, abilities, background and equipment, with the rules text next to each choice.
 - **See where a number comes from:** a click on a value explains it, such as 27 hit points = Cleric 18 + Constitution 6 + Dwarven Toughness 3.
-- **Search the rules content:** races, classes, subclasses, spells and items of the free SRD 5.1, from a local copy.
+- **Search the rules content:** races, classes, subclasses, spells and items of the SRD 5.1, the part of the official rules that is free to use. It is smaller than the books, with one subclass per class for example.
 - **Get told what does not add up:** armor without proficiency, a missing subrace, more hit points than the maximum.
 - **Take it to the table:** made for the phone first, installable, and readable without a connection.
-- **Alone or with others:** without a login on your own computer, or on a server where players log in with Discord.
+- **Alone or with others:** without a login on your own computer, or on a server, where players log in with Discord and can use their phones.
 
 | The explanation of a value | The first step of a new character |
 | --- | --- |
@@ -23,7 +23,7 @@ You only need Docker. There is no account and no login, and your characters stay
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. On Linux, Docker with the Compose plugin is enough.
 2. Download this repository: **Code → Download ZIP** on GitHub, then unpack it. Or use `git clone`.
-3. Open a terminal in the folder and run:
+3. Open a terminal (on Windows: PowerShell) in the folder that contains `compose.yaml` and run:
 
    ```sh
    cp .env.example .env
@@ -34,32 +34,32 @@ You only need Docker. There is no account and no login, and your characters stay
 
 4. Open <http://localhost:8081> and create a character.
 
-From then on the app starts together with Docker Desktop. Only this computer can open it, because without a login everyone who reaches it could change your characters.
+From then on the app starts together with Docker Desktop. Only this computer can open it, not your phone, because without a login everyone who reaches it could change your characters. For your phone or your group, see [Deployment](#deployment).
 
 | To | Run in the folder |
 | --- | --- |
 | stop it | `docker compose --profile app stop` |
 | start it again, or apply a change in `.env` | `docker compose --profile app up -d` |
-| update it | get the new version, keep your `.env`, then `docker compose --profile app up -d --build` |
+| update it | get the new version, keep your `.env` and the folder `local/`, then `docker compose --profile app up -d --build` |
 | remove it, **with all characters** | `docker compose --profile app down -v` |
 
-Updating, stopping, or moving the folder keeps the characters. To put them into a file `backup.sql`:
+Updating, stopping, or moving the folder keeps the characters. To save them in a file `backup.sql` (`charsheet` is the database user and the database from `.env`):
 
 ```sh
 docker compose exec postgres pg_dump -U charsheet --clean --if-exists -f /tmp/backup.sql charsheet
 docker compose cp postgres:/tmp/backup.sql backup.sql
 ```
 
-To go back to that file, which replaces the characters of now:
+To restore that file, which replaces all current characters:
 
 ```sh
 docker compose cp backup.sql postgres:/tmp/backup.sql
 docker compose exec postgres psql -q -U charsheet -d charsheet -f /tmp/backup.sql
 ```
 
-Two extras are off until you turn them on in `.env`:
+Two extras are off. To turn one on, change `.env` and run `docker compose --profile app up -d` again:
 
-- **PDF export.** Put your own copy of the blank sheet (see [Data sources and licences](#data-sources-and-licences)) into the folder `local/` and set `PDF_TEMPLATE=local/<file name>`. The sheet then has a PDF button.
+- **PDF export.** It fills the German sheet by André Taendler, version 2.8.2, which you need to have yourself (see [Data sources and licences](#data-sources-and-licences)). Put the blank PDF into the folder `local/` next to `compose.yaml`, create the folder if it is missing, and set `PDF_TEMPLATE=local/<file name>`. Every character then has a PDF button.
 - **More content than the SRD,** such as the changeling or the Hexblade. Set `CONTENT_WIKIDOT_ENABLED=true`, and the search also offers races, classes, subclasses, backgrounds and spells from dnd5e.wikidot.com. While it is off, a character with such content shows "Unknown … from wikidot". For private use only.
 
 ## Development
@@ -83,7 +83,7 @@ Requirements: JDK 21 or newer, Maven 3.9, Node.js 24, Docker. Run all commands f
 
    The first start copies the SRD 5.1, about 600 entries, from Open5e into the database.
 
-3. Start the frontend on <http://localhost:5173>, which passes the API and the login on to the backend:
+3. Start the frontend in a second terminal, and open <http://localhost:5173>. It passes the API and the login on to the backend:
 
    ```sh
    npm --prefix frontend ci
@@ -129,7 +129,13 @@ docker compose -f compose.prod.yaml up -d
 To back up the characters, with the user and database name from `.env`:
 
 ```sh
-docker compose -f compose.prod.yaml exec postgres pg_dump -U charsheet charsheet > backup.sql
+docker compose -f compose.prod.yaml exec -T postgres pg_dump -U charsheet --clean --if-exists charsheet > backup.sql
+```
+
+To restore them, which replaces all current characters:
+
+```sh
+docker compose -f compose.prod.yaml exec -T postgres psql -q -U charsheet -d charsheet < backup.sql
 ```
 
 To try this setup on your own computer first, add the redirect `http://localhost/login/oauth2/code/discord` to the Discord application, keep `SITE_ADDRESS=http://localhost` and `CHARSHEET_IMAGE=charsheet:local`, start it with `docker compose -f compose.prod.yaml up -d --build`, and open <http://localhost>. It has a database of its own.
@@ -138,7 +144,7 @@ Keep the PDF export and Wikidot off on a public instance (see [Data sources and 
 
 ## Configuration
 
-All settings are in `.env`; `.env.example` lists them with explanations.
+All settings are in `.env`. `.env.example` explains them, and its values work on your own computer as they are.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -185,7 +191,7 @@ flowchart LR
 - **`backend/app`** holds the login, the characters, the PDF export and the content providers with their cache, and serves the built frontend. Derived values are never stored, only calculated.
 - **`frontend`** is a static SvelteKit app. A service worker and copies of the player's characters let the sheet be read offline ([ADR 18](docs/adr/0018-read-the-sheet-offline.md)). The page runs only scripts and styles of its own ([ADR 19](docs/adr/0019-content-security-policy-and-caching.md)).
 
-The decisions and their reasons are recorded in [docs/adr](docs/adr).
+The decisions and their reasons are recorded in [docs/adr](docs/adr). M0 to M7 in there are the milestones in which the project was built.
 
 ## Data sources and licences
 
@@ -198,13 +204,13 @@ Game content comes from content providers and is kept in PostgreSQL with its sou
 
 This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <https://dnd.wizards.com/resources/systems-reference-document>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <https://creativecommons.org/licenses/by/4.0/legalcode>. The app fetches it through the [Open5e API](https://open5e.com). The test data in `backend/app/src/test/resources/open5e` holds short excerpts under the same licence.
 
-**Why Wikidot is off by default:** the site contains material beyond the openly licensed SRD. The adapter is meant for private instances only, and content fetched from there is never committed to this repository. It fetches a page only when a name is missing from the SRD, at most one per second, and keeps it in the database ([ADR 15](docs/adr/0015-wikidot-pages-on-demand.md)).
+**Why Wikidot is off by default:** the site contains material beyond the openly licensed SRD. The adapter is meant for private instances only, and content fetched from there is never committed to this repository. It fetches each list of names once, and a page only when a name is missing from the SRD. It sends at most one request per second and keeps the answers in the database ([ADR 15](docs/adr/0015-wikidot-pages-on-demand.md)).
 
 **The PDF export** fills the German character sheet by André Taendler (v2.8.2, © 2022). The sheet is copyrighted and not part of this repository, so you need your own copy; `backend/app/src/main/resources/pdf/taendler-2.8.2.yml` only says which of its fields shows which value.
 
 ## Licence
 
-The code of this project is licensed under the [MIT License](LICENSE), and so are the D20 logo and the app icons, which were drawn for it. The licence does not cover:
+The code of this project is licensed under the [MIT License](LICENSE): you may use, change and share it, as long as the copyright notice stays with it. The same goes for the D20 logo and the app icons, which were drawn for this project. The licence does not cover:
 
 - the SRD 5.1 content, in the app, in the test data and in the screenshots: CC-BY-4.0, see above;
 - the font [Cinzel](https://github.com/NDISCOVER/Cinzel), © 2020 The Cinzel Project Authors, licensed under the [SIL Open Font License 1.1](https://openfontlicense.org) and bundled through [Fontsource](https://fontsource.org);
