@@ -29,6 +29,7 @@ public record Value(int total, List<Part> parts, boolean advantage, boolean disa
                 case PROFICIENCY_BONUS -> "Proficiency bonus";
                 case EXPERTISE -> "Expertise";
                 case JACK_OF_ALL_TRADES -> "Jack of All Trades";
+                case MINIMUM_PER_LEVEL -> "At least 1 per level";
                 case ADVANTAGE -> "Advantage";
                 case DISADVANTAGE -> "Disadvantage";
             };

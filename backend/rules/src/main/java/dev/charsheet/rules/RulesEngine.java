@@ -238,6 +238,8 @@ public final class RulesEngine {
     private List<Part> hitPointBase() {
         List<Part> parts = new ArrayList<>();
         List<ClassLevel> classes = build.classLevels();
+        int constitution = abilityModifier(Ability.CONSTITUTION);
+        int raised = 0;
         for (int i = 0; i < classes.size(); i++) {
             ClassLevel classLevel = classes.get(i);
             // The very first character level always gets the full hit die, every other level a roll or the average.
@@ -247,9 +249,15 @@ public final class RulesEngine {
             int hitPoints = maximumLevels * hitDie
                     + classLevel.hitPointRolls().stream().mapToInt(Integer::intValue).sum()
                     + averageLevels * (hitDie / 2 + 1);
+            // PHB errata: a level gained adds at least 1 hit point, however low Constitution is.
+            raised += classLevel.hitPointRolls().stream().mapToInt(roll -> Math.max(0, 1 - constitution - roll)).sum()
+                    + averageLevels * Math.max(0, 1 - constitution - (hitDie / 2 + 1));
             parts.add(new Part(new Source(Source.Type.CLASS, classLevel.characterClass().name()), hitPoints));
         }
-        parts.add(new Part(Ability.CONSTITUTION, abilityModifier(Ability.CONSTITUTION) * build.totalLevel()));
+        parts.add(new Part(Ability.CONSTITUTION, constitution * build.totalLevel()));
+        if (raised > 0) {
+            parts.add(new Part(Rule.MINIMUM_PER_LEVEL, raised));
+        }
         return parts;
     }
 

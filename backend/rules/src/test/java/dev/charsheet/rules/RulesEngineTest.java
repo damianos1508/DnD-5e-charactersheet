@@ -223,6 +223,19 @@ class RulesEngineTest {
     }
 
     @Test
+    void everyLevelGainedAddsAtLeastOneHitPoint() {
+        // Constitution 5 is -3: the rolls 1 and 3 count as 1 each, the roll 4 and the average 4 already give 1.
+        var engine = new RulesEngine(build(scores(10, 10, 5, 10, 10, 10),
+                List.of(new ClassLevel(WIZARD, 5, List.of(1, 3, 4)))));
+
+        assertThat(engine.derive(Stat.HIT_POINT_MAXIMUM).parts()).containsExactly(
+                new Part(new Source(Source.Type.CLASS, "Wizard"), 6 + 1 + 3 + 4 + 4),
+                new Part(CONSTITUTION, -3 * 5),
+                new Part(Rule.MINIMUM_PER_LEVEL, 3 + 1));
+        assertThat(engine.derive(Stat.HIT_POINT_MAXIMUM).total()).isEqualTo(3 + 4);
+    }
+
+    @Test
     void attackAddsProficiencyOnlyWhenProficientDamageNever() {
         var engine = engine(5, 18);
 
