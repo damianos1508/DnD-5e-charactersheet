@@ -43,6 +43,9 @@ public class SheetCalculator {
     private static final int SHIELD_BONUS = 2;
     private static final int MAX_SCORE = 30;
     private static final int DEATH_SAVES = 3;
+    /** Every line may ask the database, and guests may calculate too: far more than a character needs (ADR 16). */
+    private static final int MAX_INVENTORY_LINES = 200;
+    private static final int MAX_CLASSES = 20;
     private static final Source CHOSEN_INCREASE = new Source(Source.Type.MANUAL, "Ability score increase");
     private static final Source TICKED = new Source(Source.Type.MANUAL, "Proficiency");
     private static final String UNNAMED_MODIFIER = "Manual modifier";
@@ -56,6 +59,15 @@ public class SheetCalculator {
     /** @throws IncompleteCharacterException listing everything that is missing or wrong */
     public Sheet calculate(CharacterDocument document) {
         List<String> problems = new ArrayList<>();
+        if (document.inventory().size() > MAX_INVENTORY_LINES) {
+            problems.add("The inventory takes at most " + MAX_INVENTORY_LINES + " lines");
+        }
+        if (document.classes().size() > MAX_CLASSES) {
+            problems.add("A character has at most " + MAX_CLASSES + " classes");
+        }
+        if (!problems.isEmpty()) {
+            throw new IncompleteCharacterException(problems);
+        }
         List<String> warnings = new ArrayList<>();
         List<Modifier> modifiers = new ArrayList<>();
 

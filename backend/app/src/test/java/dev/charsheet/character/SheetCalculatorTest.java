@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.charsheet.content.Attribution;
@@ -29,6 +30,7 @@ import dev.charsheet.rules.Skill;
 import dev.charsheet.rules.Source;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -326,6 +328,23 @@ class SheetCalculatorTest {
                 .isThrownBy(() -> calculator.calculate(document))
                 .satisfies(e -> assertThat(e.problems()).singleElement().asString()
                         .startsWith("The first character level always has maximum hit points"));
+    }
+
+    @Test
+    void refusesMoreLinesThanACharacterNeedsBeforeAnyLookup() {
+        var line = new InventoryLine(ref("Rope"), null, 1, false);
+        var choice = new ClassChoice(ref("Warlock"), null, 1, List.of());
+        var tooMany = document(SHEET_SCORES, ref("Testling"), Collections.nCopies(21, choice))
+                .withInventory(Collections.nCopies(201, line).toArray(InventoryLine[]::new)).build();
+        var full = document(SHEET_SCORES, ref("Testling"), List.of(choice))
+                .withInventory(Collections.nCopies(200, line).toArray(InventoryLine[]::new)).build();
+
+        assertThatExceptionOfType(IncompleteCharacterException.class)
+                .isThrownBy(() -> calculator.calculate(tooMany))
+                .satisfies(e -> assertThat(e.problems()).containsExactly("The inventory takes at most 200 lines",
+                        "A character has at most 20 classes"));
+        verifyNoInteractions(content);
+        assertThat(calculator.calculate(full)).isNotNull();
     }
 
     @Test

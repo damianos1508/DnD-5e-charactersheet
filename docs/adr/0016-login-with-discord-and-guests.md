@@ -27,7 +27,7 @@ M6 brings the public demo. The project requires a login with Discord, and every 
 - A read-only sample character: less to try, and a sample to maintain.
 - A button to adopt the characters after the login: safer on a shared computer, but one more step.
 
-**Request bodies are limited to 64 KB.** A character document has a few kilobytes; a test character with three classes has 1.4 KB. Larger bodies are refused with 413 before they are read, bodies without a stated length with 411. The limit also protects the calculation, which guests can call. Size alone is not enough for that: a weight such as `1e600000000` is short, but adding to it takes minutes, so weights with more than 100 zeros or decimal places are refused.
+**Request bodies are limited to 64 KB.** A character document has a few kilobytes; a test character with three classes has 1.4 KB. Larger bodies are refused with 413 before they are read, bodies without a stated length with 411. The limit also protects the calculation, which guests can call. Size alone is not enough for that: a weight such as `1e600000000` is short, but adding to it takes minutes, so weights with more than 100 zeros or decimal places are refused. So are more than 200 inventory lines or 20 classes, because each may ask the database: 2,000 lines took almost four seconds.
 
 **An account holds up to 100 characters.** Anyone with a Discord account can log in, and without a limit one account stored about 40 GB per hour in a test. The next character is refused with 409, and the page says that the account is full; changing and deleting still work. Without a login there is no limit, because the only player owns the computer. Rejected: 30 characters, which someone who collects drafts could reach.
 
