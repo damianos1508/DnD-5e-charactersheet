@@ -27,6 +27,8 @@ The features behind these numbers reach us from Open5e only as prose ("While you
 | Dwarven Toughness (Hill Dwarf) | +1 HP per character level |
 | Dwarf speed | Heavy armor does not slow them |
 
+A barbarian and monk has only the Unarmored Defense of the class listed first, because the rules do not let a character gain it twice.
+
 These are the SRD features whose numbers a player of these classes and races expects on the sheet, and the ones the test run missed. The table sits in the app, not in the rules module, because it names content; the rules module only knows formulas and modifiers.
 
 Rejected:

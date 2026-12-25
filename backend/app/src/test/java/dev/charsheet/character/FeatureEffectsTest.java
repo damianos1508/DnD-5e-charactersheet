@@ -10,6 +10,7 @@ import dev.charsheet.rules.ArmorClassFormula;
 import dev.charsheet.rules.Modifier;
 import dev.charsheet.rules.Source;
 import dev.charsheet.rules.Stat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,7 +57,7 @@ class FeatureEffectsTest {
 
     @Test
     void unarmoredDefenseDependsOnClassSubclassAndShield() {
-        assertThat(FeatureEffects.armorClassFormulas(Map.of("Barbarian", 1, "Monk", 1), Set.of(), true))
+        assertThat(FeatureEffects.armorClassFormulas(Map.of("Barbarian", 1), Set.of(), true))
                 .extracting(ArmorClassFormula::abilities)
                 .containsExactly(List.of(DEXTERITY, CONSTITUTION));
         assertThat(FeatureEffects.armorClassFormulas(Map.of("Monk", 1), Set.of(), false))
@@ -66,6 +67,23 @@ class FeatureEffectsTest {
                 .extracting(ArmorClassFormula::base)
                 .containsExactly(13);
         assertThat(FeatureEffects.armorClassFormulas(Map.of("Sorcerer", 1), Set.of(), false)).isEmpty();
+    }
+
+    @Test
+    void unarmoredDefenseComesFromTheFirstClassThatHasIt() {
+        Map<String, Integer> monkFirst = new LinkedHashMap<>();
+        monkFirst.put("Fighter", 1);
+        monkFirst.put("Monk", 1);
+        monkFirst.put("Barbarian", 1);
+        Map<String, Integer> barbarianFirst = new LinkedHashMap<>();
+        barbarianFirst.put("Barbarian", 1);
+        barbarianFirst.put("Monk", 1);
+
+        assertThat(FeatureEffects.armorClassFormulas(monkFirst, Set.of(), false))
+                .extracting(ArmorClassFormula::abilities).containsExactly(List.of(DEXTERITY, WISDOM));
+        assertThat(FeatureEffects.armorClassFormulas(monkFirst, Set.of(), true)).isEmpty();
+        assertThat(FeatureEffects.armorClassFormulas(barbarianFirst, Set.of(), false))
+                .extracting(ArmorClassFormula::abilities).containsExactly(List.of(DEXTERITY, CONSTITUTION));
     }
 
     @Test

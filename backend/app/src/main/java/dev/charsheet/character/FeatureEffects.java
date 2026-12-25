@@ -61,15 +61,22 @@ final class FeatureEffects {
         return modifiers;
     }
 
-    /** Ways to calculate AC without armor; the rules engine uses the best one while no armor is worn. */
+    /**
+     * Ways to calculate AC without armor; the rules engine uses the best one while no armor is worn.
+     *
+     * @param classes in the order the character took them
+     */
     static List<ArmorClassFormula> armorClassFormulas(Map<String, Integer> classes, Set<String> subclasses,
             boolean shield) {
         List<ArmorClassFormula> formulas = new ArrayList<>();
-        if (classes.containsKey("Barbarian")) {
+        // Whoever has Unarmored Defense cannot gain it again from another class.
+        String unarmoredDefense = classes.keySet().stream()
+                .filter(name -> name.equals("Barbarian") || name.equals("Monk")).findFirst().orElse("");
+        if (unarmoredDefense.equals("Barbarian")) {
             formulas.add(new ArmorClassFormula(new Source(Source.Type.CLASS, "Unarmored Defense"), 10,
                     List.of(DEXTERITY, CONSTITUTION)));
         }
-        if (classes.containsKey("Monk") && !shield) {
+        if (unarmoredDefense.equals("Monk") && !shield) {
             formulas.add(new ArmorClassFormula(new Source(Source.Type.CLASS, "Unarmored Defense"), 10,
                     List.of(DEXTERITY, WISDOM)));
         }
